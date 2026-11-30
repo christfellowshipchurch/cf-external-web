@@ -6,6 +6,7 @@ import {
   JOURNEY_CHILDCARE_AGE_RANGES,
   JOURNEY_CHILDCARE_MAX_COUNT,
   JOURNEY_SESSION_NUMBERS,
+  journeySessionLabel,
   type JourneySessionOption,
 } from '~/lib/journey-sessions';
 
@@ -73,7 +74,7 @@ export const action: ActionFunction = async ({ request }) => {
       if (!option || option.isPast) {
         return data(
           {
-            error: `Session ${sessionNumber} is no longer available. Please choose another time.`,
+            error: `${journeySessionLabel(sessionNumber)} is no longer available. Please choose another time.`,
           },
           { status: 400 },
         );
@@ -81,7 +82,7 @@ export const action: ActionFunction = async ({ request }) => {
       if (option.isFull) {
         return data(
           {
-            error: `Session ${sessionNumber} is full. Please choose another time.`,
+            error: `${journeySessionLabel(sessionNumber)} is full. Please choose another time.`,
           },
           { status: 400 },
         );

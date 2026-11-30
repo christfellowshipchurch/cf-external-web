@@ -1,4 +1,7 @@
-import type { JourneySessionNumber } from '~/lib/journey-sessions';
+import {
+  journeySessionLabel,
+  type JourneySessionNumber,
+} from '~/lib/journey-sessions';
 
 /**
  * Journey registration text. Spanish shows once a Spanish campus is chosen.
@@ -12,9 +15,7 @@ export const JOURNEY_COPY = {
     intro: 'Journey includes three sessions. Complete all three in any order.',
     step: (n: number) => `Step ${n} of 3`,
     back: 'Back',
-    // Session 3 is also the Dream Team Kickoff, so its label says so.
-    session: (n: number) =>
-      n === 3 ? 'Session 3/Dream Team Kickoff' : `Session ${n}`,
+    session: (n: number) => journeySessionLabel(n),
     sessionDescriptions: {
       1: 'Discover the story behind Christ Fellowship and what it means to know God personally.',
       2: 'Find your place in the community and learn how faith grows through meaningful relationships.',
@@ -39,7 +40,7 @@ export const JOURNEY_COPY = {
     passed: 'Passed',
     full: 'Full',
     sameDay: 'Same Day',
-    sameDayAs: (n: number) => `Same day as Session ${n}`,
+    sameDayAs: (n: number) => `Same day as ${journeySessionLabel(n)}`,
     clearSelection: 'Clear selection',
     // Your Information
     informationHeading: 'Your Information',
@@ -54,7 +55,7 @@ export const JOURNEY_COPY = {
     registeredSessions: 'Registered Sessions',
     getDirections: 'Get Directions',
     addToCalendar: 'Add to Calendar',
-    calendarTitle: (n: number) => `CF Journey Session ${n}`,
+    calendarTitle: (n: number) => `CF Journey ${journeySessionLabel(n)}`,
     scheduledOfThree: (n: number) =>
       `You've scheduled ${n} of 3 Journey sessions. You can schedule the remaining sessions now or return later.`,
     scheduleAnother: 'Schedule Another Session',
@@ -66,8 +67,7 @@ export const JOURNEY_COPY = {
       'Journey incluye tres sesiones. Completa las tres en el orden que prefieras.',
     step: (n: number) => `Paso ${n} de 3`,
     back: 'Atrás',
-    session: (n: number) =>
-      n === 3 ? 'Sesión 3/Dream Team Kickoff' : `Sesión ${n}`,
+    session: (n: number) => journeySessionLabel(n, true),
     sessionDescriptions: {
       1: 'Descubre la historia detrás de Christ Fellowship y qué significa conocer a Dios personalmente.',
       2: 'Encuentra tu lugar en la comunidad y descubre cómo la fe crece a través de relaciones significativas.',
@@ -93,7 +93,8 @@ export const JOURNEY_COPY = {
     passed: 'Ya pasó',
     full: 'Lleno',
     sameDay: 'Mismo día',
-    sameDayAs: (n: number) => `Mismo día que la Sesión ${n}`,
+    sameDayAs: (n: number) =>
+      `Mismo día que la ${journeySessionLabel(n, true)}`,
     clearSelection: 'Quitar Selección',
     informationHeading: 'Tu Información',
     completeRegistration: 'Completar Inscripción',
@@ -106,7 +107,7 @@ export const JOURNEY_COPY = {
     registeredSessions: 'Sesiones Confirmadas',
     getDirections: 'Cómo Llegar',
     addToCalendar: 'Agregar al Calendario',
-    calendarTitle: (n: number) => `CF Journey Sesión ${n}`,
+    calendarTitle: (n: number) => `CF Journey ${journeySessionLabel(n, true)}`,
     scheduledOfThree: (n: number) =>
       `Programaste ${n} de 3 sesiones de Journey. Puedes programar las demás ahora o regresar más adelante.`,
     scheduleAnother: 'Programar Otra Sesión',
@@ -128,13 +129,14 @@ const SPANISH_SIGN_UP_ERRORS: [RegExp, (n: string) => string][] = [
     () => 'Selecciona al menos una sesión.',
   ],
   [
-    /^Session (\d) is no longer available\. Please choose another time\.$/,
+    /^Session (\d)(?:\/Dream Team Kickoff)? is no longer available\. Please choose another time\.$/,
     (n) =>
-      `La Sesión ${n} ya no está disponible. Por favor, elige otro horario.`,
+      `La ${journeySessionLabel(Number(n), true)} ya no está disponible. Por favor, elige otro horario.`,
   ],
   [
-    /^Session (\d) is full\. Please choose another time\.$/,
-    (n) => `La Sesión ${n} está llena. Por favor, elige otro horario.`,
+    /^Session (\d)(?:\/Dream Team Kickoff)? is full\. Please choose another time\.$/,
+    (n) =>
+      `La ${journeySessionLabel(Number(n), true)} está llena. Por favor, elige otro horario.`,
   ],
   [
     /^Please choose all sessions at the same campus\.$/,

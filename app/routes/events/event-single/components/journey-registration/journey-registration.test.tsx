@@ -205,7 +205,7 @@ describe('PlanYourJourneyStep', () => {
     const otherGroup = within(column(3)).getByText('6:00 PM').closest('label')!;
 
     expect(
-      within(session2Dec).getByText('Same day as Session 3'),
+      within(session2Dec).getByText('Same day as Session 3/Dream Team Kickoff'),
     ).toBeInTheDocument();
     expect(
       within(session3Dec).getByText('Same day as Session 2'),
@@ -649,16 +649,24 @@ describe('translateSignUpError', () => {
   it('keeps English as-is and translates known messages to Spanish', () => {
     expect(
       translateSignUpError(
-        'Session 3 is full. Please choose another time.',
+        'Session 3/Dream Team Kickoff is full. Please choose another time.',
         false,
       ),
-    ).toBe('Session 3 is full. Please choose another time.');
+    ).toBe('Session 3/Dream Team Kickoff is full. Please choose another time.');
     expect(
       translateSignUpError(
-        'Session 3 is no longer available. Please choose another time.',
+        'Session 3/Dream Team Kickoff is no longer available. Please choose another time.',
         true,
       ),
-    ).toBe('La Sesión 3 ya no está disponible. Por favor, elige otro horario.');
+    ).toBe(
+      'La Sesión 3/Dream Team Kickoff ya no está disponible. Por favor, elige otro horario.',
+    );
+    expect(
+      translateSignUpError(
+        'Session 2 is full. Please choose another time.',
+        true,
+      ),
+    ).toBe('La Sesión 2 está llena. Por favor, elige otro horario.');
     expect(
       translateSignUpError(
         'Please choose all sessions at the same campus.',

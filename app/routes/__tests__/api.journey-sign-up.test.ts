@@ -183,6 +183,12 @@ describe('journey sign up action', () => {
     const result = await submit({ session3Group: 'dec' });
 
     expect(statusOf(result)).toBe(400);
+    expect(result).toMatchObject({
+      data: {
+        error:
+          'Session 3/Dream Team Kickoff is full. Please choose another time.',
+      },
+    });
     expect(launchRockWorkflow).not.toHaveBeenCalled();
   });
 
