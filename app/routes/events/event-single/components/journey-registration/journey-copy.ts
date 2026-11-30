@@ -1,4 +1,5 @@
 import {
+  JOURNEY_SESSION_NUMBERS,
   journeySessionLabel,
   type JourneySessionNumber,
 } from '~/lib/journey-sessions';
@@ -122,21 +123,43 @@ export type JourneyCopy = (typeof JOURNEY_COPY)['English'];
  * text. Matched here rather than changed in the action, which launches the
  * Rock workflow. A message not listed falls back to the generic one.
  */
-const SPANISH_SIGN_UP_ERRORS: [RegExp, (n: string) => string][] = [
+
+/** Maps the action's English session label back through `journeySessionLabel`, so the two can't drift. */
+const withSpanishLabel = (
+  englishLabel: string,
+  toSpanish: (spanishLabel: string) => string,
+) => {
+  const n = JOURNEY_SESSION_NUMBERS.find(
+    (session) => journeySessionLabel(session) === englishLabel,
+  );
+  return n ? toSpanish(journeySessionLabel(n, true)) : undefined;
+};
+
+const SPANISH_SIGN_UP_ERRORS: [
+  RegExp,
+  (captured: string) => string | undefined,
+][] = [
   [/^Missing required fields$/, () => 'Faltan campos obligatorios.'],
   [
     /^Please select at least one session\.$/,
     () => 'Selecciona al menos una sesión.',
   ],
   [
-    /^Session (\d)(?:\/Dream Team Kickoff)? is no longer available\. Please choose another time\.$/,
-    (n) =>
-      `La ${journeySessionLabel(Number(n), true)} ya no está disponible. Por favor, elige otro horario.`,
+    /^(.+) is no longer available\. Please choose another time\.$/,
+    (label) =>
+      withSpanishLabel(
+        label,
+        (es) =>
+          `La ${es} ya no está disponible. Por favor, elige otro horario.`,
+      ),
   ],
   [
-    /^Session (\d)(?:\/Dream Team Kickoff)? is full\. Please choose another time\.$/,
-    (n) =>
-      `La ${journeySessionLabel(Number(n), true)} está llena. Por favor, elige otro horario.`,
+    /^(.+) is full\. Please choose another time\.$/,
+    (label) =>
+      withSpanishLabel(
+        label,
+        (es) => `La ${es} está llena. Por favor, elige otro horario.`,
+      ),
   ],
   [
     /^Please choose all sessions at the same campus\.$/,
@@ -153,7 +176,8 @@ export const translateSignUpError = (message: string, isSpanish: boolean) => {
   if (!isSpanish) return message;
   for (const [pattern, toSpanish] of SPANISH_SIGN_UP_ERRORS) {
     const match = pattern.exec(message);
-    if (match) return toSpanish(match[1] ?? '');
+    const spanish = match && toSpanish(match[1] ?? '');
+    if (spanish) return spanish;
   }
   return SPANISH_GENERIC_ERROR;
 };

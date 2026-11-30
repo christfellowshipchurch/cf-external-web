@@ -5,6 +5,7 @@ import { RouterProvider } from 'react-router/dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   JOURNEY_SESSION_NUMBERS,
+  journeySessionLabel,
   type JourneySessionNumber,
   type JourneySessionOption,
   type JourneySessionSelection,
@@ -673,6 +674,27 @@ describe('translateSignUpError', () => {
         true,
       ),
     ).toBe('Por favor, elige todas las sesiones en el mismo campus.');
+  });
+
+  // Built from the helper the action uses, so a label change can't silently
+  // drop Spanish visitors onto the generic error.
+  it('translates session errors for every label journeySessionLabel builds', () => {
+    for (const n of JOURNEY_SESSION_NUMBERS) {
+      expect(
+        translateSignUpError(
+          `${journeySessionLabel(n)} is full. Please choose another time.`,
+          true,
+        ),
+      ).toBe(
+        `La ${journeySessionLabel(n, true)} está llena. Por favor, elige otro horario.`,
+      );
+    }
+    expect(
+      translateSignUpError(
+        'Session 9 is full. Please choose another time.',
+        true,
+      ),
+    ).toBe('Algo salió mal. Por favor, inténtalo de nuevo.');
   });
 
   // A message the action adds later must not reach a Spanish page in English.
