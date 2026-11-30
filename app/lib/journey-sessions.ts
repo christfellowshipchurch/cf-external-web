@@ -10,6 +10,12 @@ export type JourneySessionNumber = 1 | 2 | 3;
 
 export const JOURNEY_SESSION_NUMBERS: JourneySessionNumber[] = [1, 2, 3];
 
+/** "Session 2". Session 3 is also the Dream Team Kickoff, so its label says so. */
+export const journeySessionLabel = (n: number, spanish = false) => {
+  const label = `${spanish ? 'Sesión' : 'Session'} ${n}`;
+  return n === 3 ? `${label}/Dream Team Kickoff` : label;
+};
+
 export type JourneyCampus = {
   id: number;
   name: string;

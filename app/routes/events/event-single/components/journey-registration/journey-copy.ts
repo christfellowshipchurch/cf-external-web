@@ -1,4 +1,8 @@
-import type { JourneySessionNumber } from '~/lib/journey-sessions';
+import {
+  JOURNEY_SESSION_NUMBERS,
+  journeySessionLabel,
+  type JourneySessionNumber,
+} from '~/lib/journey-sessions';
 
 /**
  * Journey registration text. Spanish shows once a Spanish campus is chosen.
@@ -12,7 +16,7 @@ export const JOURNEY_COPY = {
     intro: 'Journey includes three sessions. Complete all three in any order.',
     step: (n: number) => `Step ${n} of 3`,
     back: 'Back',
-    session: (n: number) => `Session ${n}`,
+    session: (n: number) => journeySessionLabel(n),
     sessionDescriptions: {
       1: 'Discover the story behind Christ Fellowship and what it means to know God personally.',
       2: 'Find your place in the community and learn how faith grows through meaningful relationships.',
@@ -37,7 +41,7 @@ export const JOURNEY_COPY = {
     passed: 'Passed',
     full: 'Full',
     sameDay: 'Same Day',
-    sameDayAs: (n: number) => `Same day as Session ${n}`,
+    sameDayAs: (n: number) => `Same day as ${journeySessionLabel(n)}`,
     clearSelection: 'Clear selection',
     // Your Information
     informationHeading: 'Your Information',
@@ -52,7 +56,7 @@ export const JOURNEY_COPY = {
     registeredSessions: 'Registered Sessions',
     getDirections: 'Get Directions',
     addToCalendar: 'Add to Calendar',
-    calendarTitle: (n: number) => `CF Journey Session ${n}`,
+    calendarTitle: (n: number) => `CF Journey ${journeySessionLabel(n)}`,
     scheduledOfThree: (n: number) =>
       `You've scheduled ${n} of 3 Journey sessions. You can schedule the remaining sessions now or return later.`,
     scheduleAnother: 'Schedule Another Session',
@@ -64,7 +68,7 @@ export const JOURNEY_COPY = {
       'Journey incluye tres sesiones. Completa las tres en el orden que prefieras.',
     step: (n: number) => `Paso ${n} de 3`,
     back: 'Atrás',
-    session: (n: number) => `Sesión ${n}`,
+    session: (n: number) => journeySessionLabel(n, true),
     sessionDescriptions: {
       1: 'Descubre la historia detrás de Christ Fellowship y qué significa conocer a Dios personalmente.',
       2: 'Encuentra tu lugar en la comunidad y descubre cómo la fe crece a través de relaciones significativas.',
@@ -90,7 +94,8 @@ export const JOURNEY_COPY = {
     passed: 'Ya pasó',
     full: 'Lleno',
     sameDay: 'Mismo día',
-    sameDayAs: (n: number) => `Mismo día que la Sesión ${n}`,
+    sameDayAs: (n: number) =>
+      `Mismo día que la ${journeySessionLabel(n, true)}`,
     clearSelection: 'Quitar Selección',
     informationHeading: 'Tu Información',
     completeRegistration: 'Completar Inscripción',
@@ -103,7 +108,7 @@ export const JOURNEY_COPY = {
     registeredSessions: 'Sesiones Confirmadas',
     getDirections: 'Cómo Llegar',
     addToCalendar: 'Agregar al Calendario',
-    calendarTitle: (n: number) => `CF Journey Sesión ${n}`,
+    calendarTitle: (n: number) => `CF Journey ${journeySessionLabel(n, true)}`,
     scheduledOfThree: (n: number) =>
       `Programaste ${n} de 3 sesiones de Journey. Puedes programar las demás ahora o regresar más adelante.`,
     scheduleAnother: 'Programar Otra Sesión',
@@ -118,20 +123,43 @@ export type JourneyCopy = (typeof JOURNEY_COPY)['English'];
  * text. Matched here rather than changed in the action, which launches the
  * Rock workflow. A message not listed falls back to the generic one.
  */
-const SPANISH_SIGN_UP_ERRORS: [RegExp, (n: string) => string][] = [
+
+/** Maps the action's English session label back through `journeySessionLabel`, so the two can't drift. */
+const withSpanishLabel = (
+  englishLabel: string,
+  toSpanish: (spanishLabel: string) => string,
+) => {
+  const n = JOURNEY_SESSION_NUMBERS.find(
+    (session) => journeySessionLabel(session) === englishLabel,
+  );
+  return n ? toSpanish(journeySessionLabel(n, true)) : undefined;
+};
+
+const SPANISH_SIGN_UP_ERRORS: [
+  RegExp,
+  (captured: string) => string | undefined,
+][] = [
   [/^Missing required fields$/, () => 'Faltan campos obligatorios.'],
   [
     /^Please select at least one session\.$/,
     () => 'Selecciona al menos una sesión.',
   ],
   [
-    /^Session (\d) is no longer available\. Please choose another time\.$/,
-    (n) =>
-      `La Sesión ${n} ya no está disponible. Por favor, elige otro horario.`,
+    /^(.+) is no longer available\. Please choose another time\.$/,
+    (label) =>
+      withSpanishLabel(
+        label,
+        (es) =>
+          `La ${es} ya no está disponible. Por favor, elige otro horario.`,
+      ),
   ],
   [
-    /^Session (\d) is full\. Please choose another time\.$/,
-    (n) => `La Sesión ${n} está llena. Por favor, elige otro horario.`,
+    /^(.+) is full\. Please choose another time\.$/,
+    (label) =>
+      withSpanishLabel(
+        label,
+        (es) => `La ${es} está llena. Por favor, elige otro horario.`,
+      ),
   ],
   [
     /^Please choose all sessions at the same campus\.$/,
@@ -148,7 +176,8 @@ export const translateSignUpError = (message: string, isSpanish: boolean) => {
   if (!isSpanish) return message;
   for (const [pattern, toSpanish] of SPANISH_SIGN_UP_ERRORS) {
     const match = pattern.exec(message);
-    if (match) return toSpanish(match[1] ?? '');
+    const spanish = match && toSpanish(match[1] ?? '');
+    if (spanish) return spanish;
   }
   return SPANISH_GENERIC_ERROR;
 };

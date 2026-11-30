@@ -259,7 +259,7 @@ const SessionColumn = ({
                   <label
                     key={`${option.groupGuid}-${option.startsAt}`}
                     className={cn(
-                      'flex items-center gap-3 rounded-md px-2 py-2 text-sm',
+                      'flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md px-2 py-2 text-sm',
                       isSelected && 'bg-ocean-subdued',
                       isUnavailable
                         ? 'cursor-not-allowed text-neutral-light'

@@ -5,6 +5,7 @@ import { RouterProvider } from 'react-router/dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   JOURNEY_SESSION_NUMBERS,
+  journeySessionLabel,
   type JourneySessionNumber,
   type JourneySessionOption,
   type JourneySessionSelection,
@@ -114,8 +115,9 @@ const Harness = ({
 };
 
 const column = (n: number) =>
-  screen.getByRole('heading', { name: `Session ${n}` }).closest('div')!
-    .parentElement!;
+  screen
+    .getByRole('heading', { name: new RegExp(`^Session ${n}`) })
+    .closest('div')!.parentElement!;
 
 const pickFirstOpen = (n: number) => {
   const radio = within(column(n))
@@ -128,6 +130,16 @@ const continueButton = () =>
   screen.getByRole('button', { name: 'Continue to Your Information' });
 
 describe('PlanYourJourneyStep', () => {
+  it('labels Session 3 as the Dream Team Kickoff', () => {
+    render(<Harness />);
+    expect(
+      screen.getByRole('heading', { name: 'Session 3/Dream Team Kickoff' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: 'Session 1' }),
+    ).toBeInTheDocument();
+  });
+
   it('blocks Continue until at least one session is chosen', () => {
     render(<Harness />);
     expect(continueButton()).toBeDisabled();
@@ -194,7 +206,7 @@ describe('PlanYourJourneyStep', () => {
     const otherGroup = within(column(3)).getByText('6:00 PM').closest('label')!;
 
     expect(
-      within(session2Dec).getByText('Same day as Session 3'),
+      within(session2Dec).getByText('Same day as Session 3/Dream Team Kickoff'),
     ).toBeInTheDocument();
     expect(
       within(session3Dec).getByText('Same day as Session 2'),
@@ -638,22 +650,51 @@ describe('translateSignUpError', () => {
   it('keeps English as-is and translates known messages to Spanish', () => {
     expect(
       translateSignUpError(
-        'Session 3 is full. Please choose another time.',
+        'Session 3/Dream Team Kickoff is full. Please choose another time.',
         false,
       ),
-    ).toBe('Session 3 is full. Please choose another time.');
+    ).toBe('Session 3/Dream Team Kickoff is full. Please choose another time.');
     expect(
       translateSignUpError(
-        'Session 3 is no longer available. Please choose another time.',
+        'Session 3/Dream Team Kickoff is no longer available. Please choose another time.',
         true,
       ),
-    ).toBe('La Sesión 3 ya no está disponible. Por favor, elige otro horario.');
+    ).toBe(
+      'La Sesión 3/Dream Team Kickoff ya no está disponible. Por favor, elige otro horario.',
+    );
+    expect(
+      translateSignUpError(
+        'Session 2 is full. Please choose another time.',
+        true,
+      ),
+    ).toBe('La Sesión 2 está llena. Por favor, elige otro horario.');
     expect(
       translateSignUpError(
         'Please choose all sessions at the same campus.',
         true,
       ),
     ).toBe('Por favor, elige todas las sesiones en el mismo campus.');
+  });
+
+  // Built from the helper the action uses, so a label change can't silently
+  // drop Spanish visitors onto the generic error.
+  it('translates session errors for every label journeySessionLabel builds', () => {
+    for (const n of JOURNEY_SESSION_NUMBERS) {
+      expect(
+        translateSignUpError(
+          `${journeySessionLabel(n)} is full. Please choose another time.`,
+          true,
+        ),
+      ).toBe(
+        `La ${journeySessionLabel(n, true)} está llena. Por favor, elige otro horario.`,
+      );
+    }
+    expect(
+      translateSignUpError(
+        'Session 9 is full. Please choose another time.',
+        true,
+      ),
+    ).toBe('Algo salió mal. Por favor, inténtalo de nuevo.');
   });
 
   // A message the action adds later must not reach a Spanish page in English.
