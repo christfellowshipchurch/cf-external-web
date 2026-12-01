@@ -238,7 +238,25 @@ const sixthGradeCampusUrls = [
 export const getKidsGrade = (campusUrl?: string): '5th' | '6th' =>
   campusUrl && sixthGradeCampusUrls.includes(campusUrl) ? '6th' : '5th';
 
-export const expectEnglishItems = (kidsGrade: '5th' | '6th') => [
+// Campuses where CF Kids runs during only one Sunday service; the rest run it
+// during every service.
+const kidsServiceTimeByCampusUrl: Record<string, string> = {
+  trinity: '10AM',
+};
+
+export const getKidsServiceTime = (campusUrl?: string): string | undefined =>
+  campusUrl ? kidsServiceTimeByCampusUrl[campusUrl] : undefined;
+
+// The Mix (5th & 6th grade) isn't offered at these campuses.
+const campusUrlsWithoutTheMix = ['trinity'];
+
+export const hasTheMix = (campusUrl?: string) =>
+  !(campusUrl && campusUrlsWithoutTheMix.includes(campusUrl));
+
+export const expectEnglishItems = (
+  kidsGrade: '5th' | '6th',
+  kidsServiceTime?: string,
+) => [
   {
     title: 'Friendly Faces and Helpful People',
     description:
@@ -251,7 +269,7 @@ export const expectEnglishItems = (kidsGrade: '5th' | '6th') => [
   },
   {
     title: 'Fun for the Whole Family!',
-    description: `Safe and engaging programs are available every Sunday for newborns through ${kidsGrade} grade during service.`,
+    description: `Safe and engaging programs are available every Sunday for newborns through ${kidsGrade} grade during ${kidsServiceTime ? `the ${kidsServiceTime} service` : 'service'}.`,
   },
   {
     title: 'Wondering What to Wear?',

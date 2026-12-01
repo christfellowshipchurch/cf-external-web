@@ -363,10 +363,10 @@ const CampusTabsWrapper = ({
 
   const FamiliesTabPanel = useMemo(() => {
     function FamiliesTabPanel() {
-      return <ForFamilies isSpanish={isSpanish} />;
+      return <ForFamilies isSpanish={isSpanish} campusUrl={campusUrl} />;
     }
     return FamiliesTabPanel;
-  }, [isSpanish]);
+  }, [isSpanish, campusUrl]);
 
   const tabs = useMemo(
     () =>
