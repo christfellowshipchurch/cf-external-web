@@ -1,5 +1,6 @@
 import type { LoaderFunction } from 'react-router';
 import { fetchCampuses } from '~/lib/.server/rock-campuses';
+import { readFormOptions } from '~/lib/.server/form-options';
 
 export type ClassInterestCampus = {
   id: number;
@@ -12,11 +13,13 @@ export type ClassInterestLoaderData = {
 };
 
 export const loader: LoaderFunction = async () => {
-  const campuses = await fetchCampuses<ClassInterestCampus>({ active: true }, [
-    'Id',
-    'Name',
-    'Guid',
-  ]);
+  const campuses = await readFormOptions('campuses', () =>
+    fetchCampuses<ClassInterestCampus>({ active: true }, [
+      'Id',
+      'Name',
+      'Guid',
+    ]),
+  );
 
   return {
     campuses,
