@@ -1,14 +1,20 @@
 import { renderSection } from '~/routes/page-builder/page-builder-page';
 import { getCarouselCollectionBackgrounds } from '~/routes/page-builder/components/builder-utils';
 import {
-  familiesMappedChildren,
+  getFamiliesChildren,
   spanishFamiliesMappedChildren,
 } from './tabs.data';
 
-export const ForFamilies = ({ isSpanish }: { isSpanish?: boolean }) => {
+export const ForFamilies = ({
+  isSpanish,
+  campusUrl,
+}: {
+  isSpanish?: boolean;
+  campusUrl?: string;
+}) => {
   const children = isSpanish
     ? spanishFamiliesMappedChildren
-    : familiesMappedChildren;
+    : getFamiliesChildren(campusUrl);
   const backgrounds = getCarouselCollectionBackgrounds(children);
 
   return (

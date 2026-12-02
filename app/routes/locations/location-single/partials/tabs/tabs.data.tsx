@@ -1,4 +1,22 @@
 import { ContentBlockData } from '~/routes/page-builder/types';
+import { getKidsServiceTime, hasTheMix } from '../../location-single-data';
+
+const KIDS_BLOCK_ID = '19038';
+const THE_MIX_BLOCK_IDS = ['19047', '19048'];
+
+/** English Families tab, adjusted for campuses with one kids service or no Mix. */
+export const getFamiliesChildren = (campusUrl?: string): ContentBlockData[] => {
+  const kidsServiceTime = getKidsServiceTime(campusUrl);
+  const showTheMix = hasTheMix(campusUrl);
+
+  return familiesMappedChildren
+    .filter((block) => showTheMix || !THE_MIX_BLOCK_IDS.includes(block.id))
+    .map((block) =>
+      block.id === KIDS_BLOCK_ID && kidsServiceTime
+        ? { ...block, subtitle: `During the ${kidsServiceTime} Service` }
+        : block,
+    );
+};
 
 export const familiesMappedChildren: ContentBlockData[] = [
   {

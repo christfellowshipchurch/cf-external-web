@@ -11,6 +11,7 @@ import {
   expectOnlineItems,
   expectSpanishItems,
   getKidsGrade,
+  getKidsServiceTime,
 } from '../../../location-single-data';
 
 export const WhatToExpect = ({
@@ -29,7 +30,10 @@ export const WhatToExpect = ({
     ? expectSpanishItems
     : isOnline
       ? expectOnlineItems
-      : expectEnglishItems(getKidsGrade(campusUrl));
+      : expectEnglishItems(
+          getKidsGrade(campusUrl),
+          getKidsServiceTime(campusUrl),
+        );
   const { isSmall } = useResponsive();
 
   return (

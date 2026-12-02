@@ -183,12 +183,12 @@ const faqTrinityData = [
   },
   {
     title: 'Is childcare provided?',
-    content: `Yes! We have a fun, safe, and clean area for kids & students (newborn–grade 5). <br/> <br/> <b> New to Christ Fellowship Kids?</b> <br/> We’d love to meet you! Let us know a little about your family using this <a target="_blank" href="${ROCK_PUBLIC_SITE_ORIGIN}/CFKidsPlanaVisit">brief form</a> so that our team can help get you connected when you arrive. <br/> <br/> You can learn more about Christ Fellowship Kids programming <a target="_blank" href="/ministries/kids">here</a>!`,
+    content: `Yes! During the 10AM service, we have a fun, safe, and clean area for kids (newborn–grade 5). <br/> <br/> <b> New to Christ Fellowship Kids?</b> <br/> We’d love to meet you! Let us know a little about your family using this <a target="_blank" href="${ROCK_PUBLIC_SITE_ORIGIN}/CFKidsPlanaVisit">brief form</a> so that our team can help get you connected when you arrive. <br/> <br/> You can learn more about Christ Fellowship Kids programming <a target="_blank" href="/ministries/kids">here</a>!`,
   },
   {
     title: 'Is there anything available for students and young adults?',
     content:
-      'Yes! There is programming for middle and high school students available just down the street at Christ Fellowship Palm Beach Gardens. <br/> <br/><a target="_blank" href="https://www.christfellowship.church/students"> CFStudents</a> (6th–12th grade) meet regionally at Christ Fellowship Palm Beach Gardens every Wednesday night at 6:30PM. <br/> <br/>Christ Fellowship Young Adults gatherings for <a target="_blank" href="https://www.christfellowship.church/events/20s-30s">20s + 30s</a> happen regionally at Christ Fellowship Palm Beach Gardens every Tuesday night at 7PM. <br/> <br/>Young Adults also hosts <a href="https://www.christfellowship.church/events/college-nights">College Nights</a> right here at the Christ Fellowship Trinity location every Thursday night at 7:30PM in the fall and spring semesters.',
+      'Yes! There is programming for middle and high school students available just down the street at Christ Fellowship Palm Beach Gardens. <br/> <br/><a target="_blank" href="/ministries/students">CFStudents</a> (6th–12th grade) meet regionally at Christ Fellowship Palm Beach Gardens every Wednesday night at 6:30PM. <br/> <br/>Christ Fellowship Young Adults gatherings for <a target="_blank" href="https://www.christfellowship.church/events/20s-30s">20s + 30s</a> happen regionally at Christ Fellowship Palm Beach Gardens every Tuesday night at 7PM. <br/> <br/>Young Adults also hosts <a href="https://www.christfellowship.church/events/college-nights">College Nights</a> right here at the Christ Fellowship Trinity location every Thursday night at 7:30PM in the fall and spring semesters.',
   },
 ];
 
