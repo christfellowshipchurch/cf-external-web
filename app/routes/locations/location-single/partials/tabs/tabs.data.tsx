@@ -29,7 +29,7 @@ export const familiesMappedChildren: ContentBlockData[] = [
     subtitle: 'During ALL Sunday Services',
     callsToAction: '',
     coverImage:
-      'https://cloudfront.christfellowship.church/GetImage.ashx/GetImage.ashx?id=3190351',
+      'https://cloudfront.christfellowship.church/GetImage.ashx/GetImage.ashx?id=3215504',
     featureVideo: undefined,
     aspectRatio: '4by5',
     imageLayout: 'RIGHT',
@@ -92,7 +92,7 @@ export const familiesMappedChildren: ContentBlockData[] = [
     subtitle: '',
     callsToAction: '',
     coverImage:
-      'https://cloudfront.christfellowship.church/GetImage.ashx/GetImage.ashx?guid=21ec2053-0e07-4530-a35e-80069decee34',
+      'https://cloudfront.christfellowship.church/GetImage.ashx/GetImage.ashx?id=3191681',
     featureVideo: undefined,
     aspectRatio: '16by9',
     imageLayout: 'RIGHT',
@@ -217,7 +217,7 @@ export const spanishFamiliesMappedChildren: ContentBlockData[] = [
     subtitle: '',
     callsToAction: '',
     coverImage:
-      'https://cloudfront.christfellowship.church/GetImage.ashx/GetImage.ashx?guid=21ec2053-0e07-4530-a35e-80069decee34',
+      'https://cloudfront.christfellowship.church/GetImage.ashx/GetImage.ashx?id=3191681',
     featureVideo: undefined,
     aspectRatio: '16by9',
     imageLayout: 'RIGHT',
