@@ -9,19 +9,39 @@ const MAX_CARD_TAGS = 3;
 
 export type GroupCardTheme = 'light' | 'sky' | 'dark' | 'gray';
 
-export const GROUP_CARD_THEMES: GroupCardTheme[] = [
-  'light',
-  'sky',
-  'dark',
-  'gray',
-];
+const GROUP_CARD_THEMES: GroupCardTheme[] = ['light', 'sky', 'dark', 'gray'];
 
-/** Cycles the four themes so neighbouring cards in a grid differ. */
-export function groupCardThemeAt(index: number): GroupCardTheme {
-  return GROUP_CARD_THEMES[
-    ((index % GROUP_CARD_THEMES.length) + GROUP_CARD_THEMES.length) %
-      GROUP_CARD_THEMES.length
-  ];
+function hashString(value: string): number {
+  let hash = 0;
+  for (let i = 0; i < value.length; i++) {
+    hash = (hash * 31 + value.charCodeAt(i)) >>> 0;
+  }
+  return hash;
+}
+
+/**
+ * Themes for a list of cards: each run of four gets all four themes in a
+ * shuffled order, so rows don't repeat one pattern. Seeded by the group ids
+ * (not Math.random) so server and client render the same colors. A run never
+ * starts with the color the previous run ended on.
+ */
+export function groupCardThemesFor(ids: string[]): GroupCardTheme[] {
+  const themes: GroupCardTheme[] = [];
+  const size = GROUP_CARD_THEMES.length;
+
+  for (let start = 0; start < ids.length; start += size) {
+    let seed = hashString(ids.slice(start, start + size).join('|'));
+    const run = [...GROUP_CARD_THEMES];
+    for (let i = run.length - 1; i > 0; i--) {
+      const j = seed % (i + 1);
+      seed = Math.floor(seed / (i + 1));
+      [run[i], run[j]] = [run[j], run[i]];
+    }
+    if (run[0] === themes[themes.length - 1]) run.push(run.shift()!);
+    themes.push(...run.slice(0, ids.length - start));
+  }
+
+  return themes;
 }
 
 const THEME_CLASSES: Record<

@@ -9,7 +9,7 @@ import {
 } from '../components/group-finder-no-results.component';
 import {
   GroupHitV2,
-  groupCardThemeAt,
+  groupCardThemesFor,
 } from '../components/group-hit-v2.component';
 
 /**
@@ -46,6 +46,7 @@ export function GroupFinderResultsV2({
 }) {
   // Only a true zero-hit search is empty; a page past the end still has hits.
   const hasNoResults = groupNbHits === 0 && !isLoading;
+  const themes = groupCardThemesFor(groupHits.map((hit) => hit.objectID));
 
   return (
     <div className='flex flex-col bg-white pt-4 pb-8 md:pt-12 md:pb-20 w-full content-padding'>
@@ -72,7 +73,7 @@ export function GroupFinderResultsV2({
                   isGeoSearch={isGeoSearch}
                   isVirtualFilterActive={isVirtualFilterActive}
                   campusCityByName={campusCityByName}
-                  theme={groupCardThemeAt(index)}
+                  theme={themes[index]}
                   alignRowsInGrid
                 />
               ))}
@@ -80,7 +81,7 @@ export function GroupFinderResultsV2({
           )}
         </div>
         {pagination}
-        {groupHits.length > 0 && (
+        {groupNbHits > 0 && (
           <div className='mt-10 md:mt-16'>
             <GroupFinderHelpStrip />
           </div>
