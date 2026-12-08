@@ -1,5 +1,5 @@
 import type { LoaderFunctionArgs } from 'react-router';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('~/lib/.server/error-types', () => ({
   AuthenticationError: class AuthenticationError extends Error {},
@@ -76,5 +76,40 @@ describe('group-single loader', () => {
 
     expect(mockFetchGroup).not.toHaveBeenCalled();
     expect(data.group).toBeNull();
+  });
+
+  describe('groupFinderV2 flag', () => {
+    const KEYS = [
+      'GROUP_FINDER_V2',
+      'VERCEL_ENV',
+      'CONTEXT',
+      'SHOW_UNAPPROVED_CONTENT',
+    ] as const;
+    const saved: Record<string, string | undefined> = {};
+
+    beforeEach(() => {
+      for (const key of KEYS) {
+        saved[key] = process.env[key];
+        delete process.env[key];
+      }
+    });
+
+    afterEach(() => {
+      for (const key of KEYS) {
+        if (saved[key] === undefined) delete process.env[key];
+        else process.env[key] = saved[key];
+      }
+    });
+
+    it('is false when GROUP_FINDER_V2 is unset outside dev and previews', async () => {
+      const data = await loadJson('not-a-group');
+      expect(data.groupFinderV2).toBe(false);
+    });
+
+    it('is true when GROUP_FINDER_V2 is true', async () => {
+      process.env.GROUP_FINDER_V2 = 'true';
+      const data = await loadJson('not-a-group');
+      expect(data.groupFinderV2).toBe(true);
+    });
   });
 });
