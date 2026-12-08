@@ -1,6 +1,7 @@
 import { LoaderFunctionArgs } from 'react-router';
 import { AuthenticationError } from '~/lib/.server/error-types';
 import { getServerAlgoliaIndexes } from '~/lib/.server/algolia-indexes.server';
+import { isGroupFinderV2Enabled } from '~/lib/.server/feature-flags';
 import { GroupType } from '../group-finder/types';
 import type { AlgoliaIndexMap } from '~/lib/algolia-indexes';
 import {
@@ -20,6 +21,8 @@ export type LoaderReturnType = {
    * Related-groups search still uses Algolia, which never indexes Private groups.
    */
   isPublic: boolean;
+  /** Groups Finder 2.0 flag (`GROUP_FINDER_V2`). */
+  groupFinderV2: boolean;
 };
 
 export { normalizeGroupGuid };
@@ -53,5 +56,6 @@ export async function loader({ params }: LoaderFunctionArgs) {
     groupGuid: normalizedGuid,
     group: detail?.group ?? null,
     isPublic: detail?.isPublic ?? true,
+    groupFinderV2: isGroupFinderV2Enabled(),
   } satisfies LoaderReturnType);
 }

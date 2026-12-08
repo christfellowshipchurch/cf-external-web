@@ -24,18 +24,8 @@ import {
 import { GroupFinderQueryInput } from '../components/group-finder-query-input.component';
 import type { LoaderReturnType } from '../loader';
 import type { GroupType } from '../types';
-import { GroupHit, groupCardThemeAt } from '../components/group-hit.component';
-import {
-  GroupFinderHelpStrip,
-  GroupFinderNoResults,
-} from '../components/group-finder-no-results.component';
-import {
-  GroupFinderLoadError,
-  GroupFinderResultsCountSkeleton,
-  GroupHitSkeleton,
-  getGroupFinderResultsView,
-  useLoadTimedOut,
-} from '../components/group-finder-loading-states.component';
+import { GroupHit } from '../components/group-hit.component';
+import { GroupFinderResultsV2 } from '../v2/partials/group-finder-results-v2.partial';
 import {
   useCallback,
   useEffect,
@@ -137,6 +127,7 @@ export const GroupSearch = () => {
     algoliaIndexes,
     campusCityByName,
     showGroupsLaunchNotify,
+    groupFinderV2,
   } = loaderData;
   const groupIndexName = algoliaIndexes.groups;
   const [searchParams, setSearchParams] = useSearchParams();
@@ -461,6 +452,7 @@ export const GroupSearch = () => {
               isVirtualFilterActive={isVirtualFilterActive}
               campusCityByName={campusCityByName}
               showGroupsLaunchNotify={showGroupsLaunchNotify}
+              groupFinderV2={groupFinderV2}
               query={urlState.query}
             />
           </InstantSearch>
@@ -476,6 +468,7 @@ function GroupFinderInstantSearchResults({
   isVirtualFilterActive,
   campusCityByName,
   showGroupsLaunchNotify,
+  groupFinderV2,
   query,
 }: {
   fromGroupFinderUrl: string;
@@ -483,23 +476,15 @@ function GroupFinderInstantSearchResults({
   isVirtualFilterActive: boolean;
   campusCityByName: LoaderReturnType['campusCityByName'];
   showGroupsLaunchNotify: boolean;
+  groupFinderV2: boolean;
   query?: string;
 }) {
   const { items } = useHits<GroupType>();
   const { nbHits } = useStats();
-  // catchError: a failed Algolia request shows the error state instead of throwing.
-  const { status, refresh } = useInstantSearch({ catchError: true });
+  const { status } = useInstantSearch();
   const { currentRefinement, nbPages, isFirstPage, isLastPage, refine } =
     usePagination();
   const isLoading = status === 'loading' || status === 'stalled';
-  const [loadAttempt, setLoadAttempt] = useState(0);
-  const timedOut = useLoadTimedOut(isLoading, loadAttempt);
-  const hasLoadError = status === 'error' || timedOut;
-
-  const retrySearch = () => {
-    setLoadAttempt((n) => n + 1);
-    refresh();
-  };
 
   const scrollToSearchTop = () => {
     window.requestAnimationFrame(() => {
@@ -513,6 +498,38 @@ function GroupFinderInstantSearchResults({
     scrollToSearchTop();
   };
 
+  if (groupFinderV2) {
+    return (
+      <GroupFinderResultsV2
+        groupHits={items}
+        groupNbHits={nbHits}
+        isLoading={isLoading}
+        fromGroupFinderUrl={fromGroupFinderUrl}
+        isGeoSearch={isGeoSearch}
+        isVirtualFilterActive={isVirtualFilterActive}
+        campusCityByName={campusCityByName}
+        query={query}
+        onAdjustFilters={scrollToSearchTop}
+        header={
+          <GroupFinderResultsHeader
+            hitCount={nbHits}
+            showGroupsLaunchNotify={showGroupsLaunchNotify}
+          />
+        }
+        showHeader={nbHits > 0 || showGroupsLaunchNotify}
+        pagination={
+          <GroupFinderPagination
+            groupNbPages={nbPages}
+            groupPage={currentRefinement}
+            isFirstPage={isFirstPage}
+            isLastPage={isLastPage}
+            onPageChange={goToPage}
+          />
+        }
+      />
+    );
+  }
+
   return (
     <GroupFinderResultsLayout
       groupHits={items}
@@ -522,17 +539,12 @@ function GroupFinderInstantSearchResults({
       isFirstPage={isFirstPage}
       isLastPage={isLastPage}
       isLoading={isLoading}
-      isStalled={status === 'stalled'}
-      hasLoadError={hasLoadError}
-      onRetry={retrySearch}
       fromGroupFinderUrl={fromGroupFinderUrl}
       onPageChange={goToPage}
       isGeoSearch={isGeoSearch}
       isVirtualFilterActive={isVirtualFilterActive}
       campusCityByName={campusCityByName}
       showGroupsLaunchNotify={showGroupsLaunchNotify}
-      query={query}
-      onAdjustFilters={scrollToSearchTop}
     />
   );
 }
@@ -542,9 +554,6 @@ function GroupFinderRefinementCollector({ attribute }: { attribute: string }) {
   return null;
 }
 
-const GROUP_RESULTS_GRID_CLASS =
-  'grid w-full grid-cols-1 gap-x-6 gap-y-8 sm:grid-cols-2 lg:grid-cols-3 min-[77.5rem]:grid-cols-4';
-
 function GroupFinderResultsLayout({
   groupHits,
   groupNbHits,
@@ -553,17 +562,12 @@ function GroupFinderResultsLayout({
   isFirstPage,
   isLastPage,
   isLoading,
-  isStalled,
-  hasLoadError,
-  onRetry,
   fromGroupFinderUrl,
   onPageChange,
   isGeoSearch,
   isVirtualFilterActive,
   campusCityByName,
   showGroupsLaunchNotify,
-  query,
-  onAdjustFilters,
 }: {
   groupHits: GroupType[];
   groupNbHits: number;
@@ -572,73 +576,33 @@ function GroupFinderResultsLayout({
   isFirstPage: boolean;
   isLastPage: boolean;
   isLoading: boolean;
-  isStalled: boolean;
-  hasLoadError: boolean;
-  onRetry: () => void;
   fromGroupFinderUrl: string;
   onPageChange: (nextPage: number) => void;
   isGeoSearch: boolean;
   isVirtualFilterActive: boolean;
   campusCityByName: LoaderReturnType['campusCityByName'];
   showGroupsLaunchNotify: boolean;
-  query?: string;
-  onAdjustFilters: () => void;
 }) {
-  const view = getGroupFinderResultsView({
-    hasLoadError,
-    isLoading,
-    isStalled,
-    nbHits: groupNbHits,
-    shownHitCount: groupHits.length,
-  });
-  const hasNoResults = view === 'empty';
-  const showSkeletons = view === 'skeleton';
-
   return (
-    <div className='flex flex-col bg-white pt-4 pb-8 md:pt-12 md:pb-20 w-full content-padding'>
-      <div className='max-w-screen-content mx-auto w-full'>
-        {showSkeletons && !showGroupsLaunchNotify ? (
-          <GroupFinderResultsCountSkeleton />
-        ) : (
-          !hasLoadError &&
-          (!hasNoResults || showGroupsLaunchNotify) && (
-            <GroupFinderResultsHeader
-              hitCount={groupNbHits}
-              showGroupsLaunchNotify={showGroupsLaunchNotify}
-            />
-          )
-        )}
+    <div className='flex flex-col bg-gray pt-4 pb-8 md:pt-12 md:pb-20 w-full content-padding'>
+      <div className='max-w-screen-content mx-auto md:w-full'>
+        <GroupFinderResultsHeader
+          hitCount={groupNbHits}
+          showGroupsLaunchNotify={showGroupsLaunchNotify}
+        />
         <div className='min-h-[320px]'>
-          {hasLoadError ? (
-            <GroupFinderLoadError onRetry={onRetry} />
-          ) : hasNoResults ? (
-            <GroupFinderNoResults
-              query={query}
-              onAdjustFilters={onAdjustFilters}
-            />
-          ) : showSkeletons ? (
-            <div
-              role='status'
-              aria-label='Loading groups'
-              className={GROUP_RESULTS_GRID_CLASS}
-            >
-              {Array.from(
-                {
-                  length: groupHits.length || GROUP_FINDER_LOADER_HITS_PER_PAGE,
-                },
-                (_, i) => (
-                  <GroupHitSkeleton key={i} />
-                ),
-              )}
-            </div>
+          {groupHits.length === 0 && !isLoading ? (
+            <p className='text-text-secondary text-center py-8'>
+              No groups found. Try adjusting your filters or search.
+            </p>
           ) : (
             <div
               className={cn(
-                GROUP_RESULTS_GRID_CLASS,
+                'grid w-full max-w-[900px] items-stretch lg:max-w-[1296px] gap-y-6 sm:gap-x-6 md:gap-x-6 md:gap-y-8 lg:gap-x-4 lg:gap-y-12 xl:gap-x-6 grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 mx-auto md:mx-0',
                 isLoading && 'opacity-60 pointer-events-none',
               )}
             >
-              {groupHits.map((hit, index) => (
+              {groupHits.map((hit) => (
                 <GroupHit
                   key={hit.objectID}
                   hit={hit}
@@ -646,46 +610,63 @@ function GroupFinderResultsLayout({
                   isGeoSearch={isGeoSearch}
                   isVirtualFilterActive={isVirtualFilterActive}
                   campusCityByName={campusCityByName}
-                  theme={groupCardThemeAt(index)}
-                  alignRowsInGrid
                 />
               ))}
             </div>
           )}
         </div>
-        {!hasLoadError && groupNbPages > 1 && (
-          <div className='mt-6 flex items-center justify-center gap-2 md:justify-start'>
-            <GroupFinderPaginationButton
-              isDisabled={isFirstPage}
-              onClick={() => onPageChange(groupPage - 1)}
-            >
-              <Icon
-                name='chevronLeft'
-                size={32}
-                color={isFirstPage ? '#CECECE' : '#0092BC'}
-              />
-            </GroupFinderPaginationButton>
-            <p>
-              {groupPage + 1} of {groupNbPages}
-            </p>
-            <GroupFinderPaginationButton
-              isDisabled={isLastPage}
-              onClick={() => onPageChange(groupPage + 1)}
-            >
-              <Icon
-                name='chevronRight'
-                size={32}
-                color={isLastPage ? '#CECECE' : '#0092BC'}
-              />
-            </GroupFinderPaginationButton>
-          </div>
-        )}
-        {!hasLoadError && groupHits.length > 0 && (
-          <div className='mt-10 md:mt-16'>
-            <GroupFinderHelpStrip />
-          </div>
-        )}
+        <GroupFinderPagination
+          groupNbPages={groupNbPages}
+          groupPage={groupPage}
+          isFirstPage={isFirstPage}
+          isLastPage={isLastPage}
+          onPageChange={onPageChange}
+        />
       </div>
+    </div>
+  );
+}
+
+function GroupFinderPagination({
+  groupNbPages,
+  groupPage,
+  isFirstPage,
+  isLastPage,
+  onPageChange,
+}: {
+  groupNbPages: number;
+  groupPage: number;
+  isFirstPage: boolean;
+  isLastPage: boolean;
+  onPageChange: (nextPage: number) => void;
+}) {
+  if (groupNbPages <= 1) return null;
+
+  return (
+    <div className='mt-6 flex items-center justify-center gap-2 md:justify-start'>
+      <GroupFinderPaginationButton
+        isDisabled={isFirstPage}
+        onClick={() => onPageChange(groupPage - 1)}
+      >
+        <Icon
+          name='chevronLeft'
+          size={32}
+          color={isFirstPage ? '#CECECE' : '#0092BC'}
+        />
+      </GroupFinderPaginationButton>
+      <p>
+        {groupPage + 1} of {groupNbPages}
+      </p>
+      <GroupFinderPaginationButton
+        isDisabled={isLastPage}
+        onClick={() => onPageChange(groupPage + 1)}
+      >
+        <Icon
+          name='chevronRight'
+          size={32}
+          color={isLastPage ? '#CECECE' : '#0092BC'}
+        />
+      </GroupFinderPaginationButton>
     </div>
   );
 }

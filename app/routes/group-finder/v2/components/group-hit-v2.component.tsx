@@ -1,0 +1,395 @@
+import { Link } from 'react-router';
+
+import { cn, withRockGetImageSizing } from '~/lib/utils';
+import Icon from '~/primitives/icon';
+import { GroupType, splitGroupTopics } from '../../types';
+
+const MAX_CARD_PHOTOS = 3;
+const MAX_CARD_TAGS = 3;
+
+export type GroupCardTheme = 'light' | 'sky' | 'dark' | 'gray';
+
+export const GROUP_CARD_THEMES: GroupCardTheme[] = [
+  'light',
+  'sky',
+  'dark',
+  'gray',
+];
+
+/** Cycles the four themes so neighbouring cards in a grid differ. */
+export function groupCardThemeAt(index: number): GroupCardTheme {
+  return GROUP_CARD_THEMES[
+    ((index % GROUP_CARD_THEMES.length) + GROUP_CARD_THEMES.length) %
+      GROUP_CARD_THEMES.length
+  ];
+}
+
+const THEME_CLASSES: Record<
+  GroupCardTheme,
+  {
+    card: string;
+    heading: string;
+    body: string;
+    accent: string;
+    tag: string;
+    photoBorder: string;
+  }
+> = {
+  light: {
+    card: 'bg-[#ddf3fa]',
+    heading: 'text-[#0b2e44]',
+    body: 'text-[#2c4a5c]',
+    accent: 'text-[#007da3] border-[#007da3]',
+    tag: 'text-[#0b2e44] border-[#0b2e44]',
+    photoBorder: 'border-white',
+  },
+  sky: {
+    card: 'bg-[#a9ddf3]',
+    heading: 'text-[#0b2e44]',
+    body: 'text-[#1e3d50]',
+    accent: 'text-[#005f80] border-[#005f80]',
+    tag: 'text-[#0b2e44] border-[#0b2e44]',
+    photoBorder: 'border-white',
+  },
+  dark: {
+    card: 'bg-[#0b3a52]',
+    heading: 'text-white',
+    body: 'text-[#d7e8f0]',
+    accent: 'text-[#8fd8f2] border-[#8fd8f2]',
+    tag: 'text-white border-white',
+    photoBorder: 'border-[#f3eee3]',
+  },
+  gray: {
+    card: 'bg-[#f1f3f4]',
+    heading: 'text-[#0b2e44]',
+    body: 'text-[#2c4a5c]',
+    accent: 'text-[#007da3] border-[#007da3]',
+    tag: 'text-[#0b2e44] border-[#0b2e44]',
+    photoBorder: 'border-white',
+  },
+};
+
+/** Spanish campuses use a long "Christ Fellowship Español …" label; shorten to "CFE …" on cards. */
+function formatGroupHitCampusName(campusName: string): string {
+  const marker = 'Español';
+  const i = campusName.indexOf(marker);
+  if (i === -1) return campusName;
+  const afterMarker = campusName.slice(i + marker.length).trim();
+  return afterMarker ? `CFE ${afterMarker}` : 'CFE';
+}
+
+/**
+ * City for the location line: the group's own meeting city when set
+ * (`meetingLocation` is "City, FL 33458"), else the campus city, else the
+ * campus name itself.
+ */
+function groupHitCityLabel(
+  hit: GroupType,
+  campusCityByName: Record<string, string>,
+): string {
+  const meetingCity = (hit.meetingLocation || '').split(',')[0]?.trim();
+  if (meetingCity) return meetingCity;
+  return (
+    campusCityByName[hit.campusName] ?? formatGroupHitCampusName(hit.campusName)
+  );
+}
+
+/** Whole miles from 10 up, one decimal below (e.g. "2.4 mi away", "12 mi away"). */
+export function formatDistanceMiles(meters: number): string {
+  const miles = meters / 1609.344;
+  const rounded = miles < 10 ? Math.round(miles * 10) / 10 : Math.round(miles);
+  return `${rounded} mi away`;
+}
+
+function hasKnownGroupHitGeoloc(
+  geoloc: GroupType['_geoloc'],
+): geoloc is { lat: number; lng: number } {
+  return (
+    geoloc != null &&
+    typeof geoloc.lat === 'number' &&
+    typeof geoloc.lng === 'number' &&
+    Number.isFinite(geoloc.lat) &&
+    Number.isFinite(geoloc.lng)
+  );
+}
+
+const WEEKDAYS = [
+  'Monday',
+  'Tuesday',
+  'Wednesday',
+  'Thursday',
+  'Friday',
+  'Saturday',
+  'Sunday',
+];
+
+/**
+ * "7:00 PM" / "19:00" / "6:30pm EST" -> "7 PM" / "7 PM" / "6:30 PM".
+ * Unparseable values are returned trimmed, as Rock stores free text here.
+ */
+function formatCardTime(raw: string | null | undefined): string {
+  const value = (raw ?? '').replace(/\bE[SD]?T\b/g, '').trim();
+  const match = value.match(/^(\d{1,2})(?::(\d{2}))?\s*(am|pm)?$/i);
+  if (!match) return value;
+
+  let hours = Number(match[1]);
+  const minutes = Number(match[2] ?? 0);
+  let period = match[3]?.toUpperCase();
+  // A 24-hour value wins over a stray AM/PM ("19:00 PM").
+  if (!period || hours > 12) {
+    period = hours >= 12 ? 'PM' : 'AM';
+    hours = hours % 12 || 12;
+  }
+  return minutes
+    ? `${hours}:${String(minutes).padStart(2, '0')} ${period}`
+    : `${hours} ${period}`;
+}
+
+/** "Tuesday" + "6:00 PM" -> "Tuesdays at 6 PM"; drops whichever half is unset. */
+export function formatGroupCardSchedule(
+  meetingDay: string | null | undefined,
+  meetingTime: string | null | undefined,
+): string {
+  const rawDay = (meetingDay ?? '').trim();
+  const day = WEEKDAYS.includes(rawDay)
+    ? `${rawDay}s`
+    : rawDay === 'Not Specified'
+      ? ''
+      : rawDay;
+  const time = formatCardTime(meetingTime);
+
+  // Free-text times ("After service") read badly after "at".
+  if (day && time) return `${day}${/^\d/.test(time) ? ' at ' : ' · '}${time}`;
+  return day || time;
+}
+
+type CardPhoto = { src: string; alt: string };
+
+/** Leader photos first, then the cover image to fill, up to three. */
+function getCardPhotos(hit: GroupType): CardPhoto[] {
+  const leaders = Array.isArray(hit.leaders) ? hit.leaders : [];
+  const leaderPhotos = leaders.flatMap((leader) => {
+    const uri = leader.photo?.sources?.[0]?.uri;
+    return uri
+      ? [
+          {
+            src: withRockGetImageSizing(uri, {
+              maxwidth: 400,
+              maxheight: 400,
+              quality: 80,
+            }),
+            alt: leader.firstName,
+          },
+        ]
+      : [];
+  });
+  const cover = hit.coverImage?.sources?.[0]?.uri;
+  const coverPhoto = cover ? [{ src: cover, alt: '' }] : [];
+  return [...leaderPhotos, ...coverPhoto].slice(0, MAX_CARD_PHOTOS);
+}
+
+/**
+ * Size and tilt of each photo in the collage, by how many photos there are.
+ * Widths are a share of the card so the collage shrinks on narrow cards; the
+ * px caps are the Figma sizes.
+ */
+const COLLAGE_LAYOUTS: Record<number, { photo: string; rotations: string[] }> =
+  {
+    1: {
+      photo: 'w-[65%] max-w-[196px] aspect-[196/150]',
+      rotations: ['-rotate-4'],
+    },
+    2: {
+      photo: 'w-[45%] max-w-[134px] aspect-[134/138]',
+      rotations: ['-rotate-5', 'rotate-4 -ml-[4%] mt-2'],
+    },
+    3: {
+      photo: 'w-[32%] max-w-[96px] aspect-[96/118]',
+      rotations: ['-rotate-6', '-ml-[1%] -mt-4', 'rotate-6 -ml-[1%] mt-4'],
+    },
+  };
+
+function PhotoCollage({
+  photos,
+  borderClass,
+}: {
+  photos: CardPhoto[];
+  borderClass: string;
+}) {
+  const layout = COLLAGE_LAYOUTS[photos.length];
+  // An empty div, not null, so the card keeps its six grid rows.
+  if (!layout) return <div />;
+
+  return (
+    <div className='flex w-full items-center justify-center py-3'>
+      {photos.map((photo, i) => (
+        <img
+          key={`${photo.src}-${i}`}
+          src={photo.src}
+          alt={photo.alt}
+          loading='lazy'
+          className={cn(
+            'min-w-0 rounded-[14px] border-[1.5px] object-cover shadow-[0px_6px_14px_0px_rgba(0,26,46,0.22)]',
+            layout.photo,
+            layout.rotations[i],
+            borderClass,
+          )}
+        />
+      ))}
+    </div>
+  );
+}
+
+export function GroupHitV2({
+  hit,
+  backUrl,
+  isGeoSearch = false,
+  isVirtualFilterActive = false,
+  campusCityByName = {},
+  theme = 'light',
+  alignRowsInGrid = false,
+}: {
+  hit: GroupType;
+  backUrl?: string;
+  isGeoSearch?: boolean;
+  /** When the "Virtual" meeting-type filter is active, the location line reads
+   * "Online" instead of a physical meeting location. */
+  isVirtualFilterActive?: boolean;
+  campusCityByName?: Record<string, string>;
+  theme?: GroupCardTheme;
+  /** In a CSS grid, line the card's rows up with the other cards in its grid row. */
+  alignRowsInGrid?: boolean;
+}) {
+  const styles = THEME_CLASSES[theme];
+
+  // Forward the active Group Search filters (its URL query string) to the detail
+  // page as a stateless `from` param, so the back button can restore the filtered
+  // results across refreshes and shared links.
+  const qIndex = backUrl?.indexOf('?') ?? -1;
+  const fromSearch = qIndex >= 0 ? backUrl!.slice(qIndex + 1) : '';
+  const groupSingleUrl = fromSearch
+    ? `/group-finder/${hit.groupGuid}?from=${encodeURIComponent(fromSearch)}`
+    : `/group-finder/${hit.groupGuid}`;
+
+  // Algolia can return groups with blank-string `_geoloc` (no real coordinates),
+  // so only show a distance when geoloc is numeric and a finite geoDistance exists.
+  const distanceLabel =
+    isGeoSearch &&
+    hasKnownGroupHitGeoloc(hit._geoloc) &&
+    typeof hit._rankingInfo?.geoDistance === 'number' &&
+    Number.isFinite(hit._rankingInfo.geoDistance)
+      ? formatDistanceMiles(hit._rankingInfo.geoDistance)
+      : null;
+
+  // An online group has no physical location, so it never shows a city or
+  // distance, whatever the filters or search mode.
+  const meetingType = hit.meetingType?.trim().toLowerCase();
+  const isOnline =
+    meetingType === 'virtual' ||
+    meetingType === 'online' ||
+    isVirtualFilterActive;
+
+  const cityLabel = groupHitCityLabel(hit, campusCityByName);
+  const locationLabel = isOnline
+    ? 'Online · meets by video'
+    : distanceLabel
+      ? `${cityLabel} · ${distanceLabel}`
+      : cityLabel;
+
+  const schedule = formatGroupCardSchedule(hit.meetingDay, hit.meetingTime);
+  const photos = getCardPhotos(hit);
+  const groupFor = hit.groupFor?.trim();
+  const tags = [
+    ...new Set([
+      ...(groupFor && groupFor !== 'Anyone' ? [groupFor] : []),
+      ...splitGroupTopics(hit.topics),
+    ]),
+  ].slice(0, MAX_CARD_TAGS);
+  const campusLabel = formatGroupHitCampusName(hit.campusName || '');
+
+  return (
+    <Link
+      prefetch='intent'
+      to={groupSingleUrl}
+      className={cn(
+        // Six rows: where & when, photos, title, summary, tags, footer.
+        'group relative grid h-full w-full gap-y-3 rounded-[24px] p-5',
+        alignRowsInGrid
+          ? 'row-span-6 grid-rows-subgrid'
+          : 'grid-rows-[auto_auto_auto_auto_auto_1fr]',
+        'transition-transform duration-300 ease-out hover:-translate-y-1',
+        styles.card,
+      )}
+    >
+      {/* Where & when: pin = where it meets, globe = online (never the campus) */}
+      <div className='flex flex-col gap-0.5'>
+        <div className={cn('flex items-center gap-1.5', styles.heading)}>
+          <Icon
+            name={isOnline ? 'globe' : 'mapFilled'}
+            size={18}
+            color='currentColor'
+          />
+          <p className='text-[17px] font-extrabold leading-[1.3]'>
+            {locationLabel}
+          </p>
+        </div>
+        {schedule && (
+          <p className={cn('text-base font-medium leading-[1.3]', styles.body)}>
+            {schedule}
+          </p>
+        )}
+      </div>
+
+      <PhotoCollage photos={photos} borderClass={styles.photoBorder} />
+
+      <h3
+        className={cn(
+          'text-[30px] font-extrabold leading-[1.05] tracking-[-0.3px] line-clamp-3 break-words',
+          styles.heading,
+        )}
+      >
+        {hit.title}
+      </h3>
+
+      {/* Summary and tags always render (even empty) to keep the six grid rows. */}
+      <p className={cn('text-[15px] leading-[1.45] line-clamp-3', styles.body)}>
+        {hit.summary}
+      </p>
+
+      <div className='flex flex-wrap content-start gap-2'>
+        {tags.map((tag) => (
+          <span
+            key={tag}
+            className={cn(
+              'rounded-full border-[1.5px] px-3 py-1.5 text-sm font-semibold leading-[1.2]',
+              styles.tag,
+            )}
+          >
+            {tag}
+          </span>
+        ))}
+      </div>
+
+      {/* Footer: campus pill (people icon = campus community) + open arrow */}
+      <div className='flex items-end self-end pr-12'>
+        {campusLabel && (
+          <span
+            className={cn(
+              'flex items-center gap-[7px] rounded-full border-[1.5px] py-1.5 pl-2.5 pr-3.5 text-[15px] font-bold leading-[1.3]',
+              styles.accent,
+            )}
+          >
+            <Icon name='group' size={18} color='currentColor' />
+            {campusLabel}
+          </span>
+        )}
+      </div>
+      <span
+        aria-hidden
+        className='absolute bottom-3 right-3 flex size-11 items-center justify-center rounded-full bg-ocean transition-colors group-hover:bg-navy'
+      >
+        <Icon name='arrowRight' size={20} color='white' />
+      </span>
+    </Link>
+  );
+}
