@@ -1,0 +1,55 @@
+# Groups Finder 2.0 feature flag
+
+Groups Finder 2.0 (epic CFDP-4594) ships to `main` behind one flag, so each Tier 1 ticket can merge and deploy while the current finder stays live. Launch day is turning the flag on, and rollback is turning it off. Ticket: CFDP-4610.
+
+## How it works
+
+- The flag is the `GROUP_FINDER_V2` env var, read by `isGroupFinderV2Enabled()` in `app/lib/.server/feature-flags.ts`.
+- Loaders pass it to components as `groupFinderV2: boolean`. Today that's the finder (`group-finder/loader.tsx`) and the group detail page (`group-single/loader.tsx`). The About groups page doesn't exist yet: the ticket that builds it reads the flag in its loader the same way.
+- Components never read `process.env`. Each Tier 1 ticket renders its new UI only when `groupFinderV2` is true, and leaves the current UI unchanged when it is false.
+
+| `GROUP_FINDER_V2`        | Result                                                                                                                                                                                      |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `true`                   | On, everywhere                                                                                                                                                                              |
+| `false`                  | Off, everywhere (use this to check the old finder on a preview)                                                                                                                             |
+| unset or any other value | On for local dev (`NODE_ENV=development`), Vercel previews (`VERCEL_ENV=preview`), and the preview domain (`SHOW_UNAPPROVED_CONTENT=true`). Off everywhere else, which includes production. |
+
+## How Tier 1 tickets use the flag
+
+Routes can't switch files based on the flag: `app/routes.ts` is `flatRoutes()`, so the route-to-file mapping is fixed at build time, and pointing `/group-finder` at a new file would put 2.0 live for everyone. Keep the same `route.tsx` and pick what to render from the loader's `groupFinderV2`.
+
+**A redesigned screen** goes in its own file under a `v2/` folder in the route (for example `group-finder/v2/group-finder-v2.tsx`, with its own `components/` and `partials/`). The route's default export chooses the page:
+
+```tsx
+// app/routes/group-finder/route.tsx
+export default function GroupFinderRoute() {
+  const { groupFinderV2 } = useLoaderData<LoaderReturnType>();
+  return groupFinderV2 ? <GroupFinderV2Page /> : <GroupFinderPage />;
+}
+```
+
+The old page and its components stay untouched. Do the same for `group-single` and the About groups page.
+
+**A small change to a shared piece** (such as the New group badge on the existing card) doesn't need a new page. Pass `groupFinderV2` to that component as a prop and branch there.
+
+Also:
+
+- **Loader data.** If 2.0 needs data the old finder doesn't (new facets, distance), branch inside the loader on `isGroupFinderV2Enabled()`, so production doesn't run queries only 2.0 uses. Return the same type either way, with the 2.0-only fields optional.
+- **`meta` and `shouldRevalidate`** belong to the route, so both pages share them. If 2.0 changes the title or description, read `groupFinderV2` from loader data in `meta`. If 2.0 handles URL changes differently, branch `shouldRevalidate` the same way.
+- **Tests.** Cover both values of the flag wherever you branch on it, so the old UI can't break while it's still what production serves.
+
+## Launch day
+
+1. Set `GROUP_FINDER_V2=true` for Production on Vercel.
+2. Redeploy production. Env changes only apply to new deploys.
+3. Check `/group-finder` and a group detail page.
+
+No cache invalidation is needed: the flag is read on every request and isn't cached. Algolia and Rock data the finder reads are unaffected.
+
+## Rollback
+
+Set `GROUP_FINDER_V2=false` (or delete it) for Production on Vercel and redeploy. The old finder renders again.
+
+## After launch
+
+A later ticket removes the flag and the old finder code, then deletes `GROUP_FINDER_V2` from Vercel. With the structure above, that means deleting the old page files, moving each `v2/` page up a level and rendering it directly, and dropping the `groupFinderV2` props and branches.

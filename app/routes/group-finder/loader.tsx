@@ -4,6 +4,7 @@ import type { LoaderFunctionArgs } from 'react-router';
 import { AuthenticationError } from '~/lib/.server/error-types';
 import { createAuditedServerAlgoliaClient } from '~/lib/.server/algolia-request-audit.server';
 import { getServerAlgoliaIndexes } from '~/lib/.server/algolia-indexes.server';
+import { isGroupFinderV2Enabled } from '~/lib/.server/feature-flags';
 import type { AlgoliaIndexMap } from '~/lib/algolia-indexes';
 import { ContentItemIds } from '~/lib/rock-config';
 
@@ -23,6 +24,8 @@ export type LoaderReturnType = {
   campusCityByName: Record<string, string>;
   /** True when Rock ContentChannelItem 21402 is within its active date window and approved. */
   showGroupsLaunchNotify: boolean;
+  /** Groups Finder 2.0 flag (`GROUP_FINDER_V2`). */
+  groupFinderV2: boolean;
 };
 
 type CampusCityHit = {
@@ -131,5 +134,6 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     minMaxAgeValues,
     campusCityByName,
     showGroupsLaunchNotify,
+    groupFinderV2: isGroupFinderV2Enabled(),
   } satisfies LoaderReturnType);
 };
