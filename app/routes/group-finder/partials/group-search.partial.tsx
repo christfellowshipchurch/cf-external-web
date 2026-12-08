@@ -24,7 +24,11 @@ import {
 import { GroupFinderQueryInput } from '../components/group-finder-query-input.component';
 import type { LoaderReturnType } from '../loader';
 import type { GroupType } from '../types';
-import { GroupHit } from '../components/group-hit.component';
+import { GroupHit, groupCardThemeAt } from '../components/group-hit.component';
+import {
+  GroupFinderHelpStrip,
+  GroupFinderNoResults,
+} from '../components/group-finder-no-results.component';
 import {
   useCallback,
   useEffect,
@@ -450,6 +454,7 @@ export const GroupSearch = () => {
               isVirtualFilterActive={isVirtualFilterActive}
               campusCityByName={campusCityByName}
               showGroupsLaunchNotify={showGroupsLaunchNotify}
+              query={urlState.query}
             />
           </InstantSearch>
         </InstantSearchSSRProvider>
@@ -464,12 +469,14 @@ function GroupFinderInstantSearchResults({
   isVirtualFilterActive,
   campusCityByName,
   showGroupsLaunchNotify,
+  query,
 }: {
   fromGroupFinderUrl: string;
   isGeoSearch: boolean;
   isVirtualFilterActive: boolean;
   campusCityByName: LoaderReturnType['campusCityByName'];
   showGroupsLaunchNotify: boolean;
+  query?: string;
 }) {
   const { items } = useHits<GroupType>();
   const { nbHits } = useStats();
@@ -478,12 +485,16 @@ function GroupFinderInstantSearchResults({
     usePagination();
   const isLoading = status === 'loading' || status === 'stalled';
 
-  const goToPage = (nextPage: number) => {
-    refine(Math.max(0, nextPage));
+  const scrollToSearchTop = () => {
     window.requestAnimationFrame(() => {
       const scrollTarget = document.querySelector('.pagination-scroll-to');
       scrollTarget?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
+  };
+
+  const goToPage = (nextPage: number) => {
+    refine(Math.max(0, nextPage));
+    scrollToSearchTop();
   };
 
   return (
@@ -501,6 +512,8 @@ function GroupFinderInstantSearchResults({
       isVirtualFilterActive={isVirtualFilterActive}
       campusCityByName={campusCityByName}
       showGroupsLaunchNotify={showGroupsLaunchNotify}
+      query={query}
+      onAdjustFilters={scrollToSearchTop}
     />
   );
 }
@@ -524,6 +537,8 @@ function GroupFinderResultsLayout({
   isVirtualFilterActive,
   campusCityByName,
   showGroupsLaunchNotify,
+  query,
+  onAdjustFilters,
 }: {
   groupHits: GroupType[];
   groupNbHits: number;
@@ -538,27 +553,34 @@ function GroupFinderResultsLayout({
   isVirtualFilterActive: boolean;
   campusCityByName: LoaderReturnType['campusCityByName'];
   showGroupsLaunchNotify: boolean;
+  query?: string;
+  onAdjustFilters: () => void;
 }) {
+  const hasNoResults = groupNbHits === 0 && !isLoading;
+
   return (
-    <div className='flex flex-col bg-gray pt-4 pb-8 md:pt-12 md:pb-20 w-full content-padding'>
-      <div className='max-w-screen-content mx-auto md:w-full'>
-        <GroupFinderResultsHeader
-          hitCount={groupNbHits}
-          showGroupsLaunchNotify={showGroupsLaunchNotify}
-        />
+    <div className='flex flex-col bg-white pt-4 pb-8 md:pt-12 md:pb-20 w-full content-padding'>
+      <div className='max-w-screen-content mx-auto w-full'>
+        {(!hasNoResults || showGroupsLaunchNotify) && (
+          <GroupFinderResultsHeader
+            hitCount={groupNbHits}
+            showGroupsLaunchNotify={showGroupsLaunchNotify}
+          />
+        )}
         <div className='min-h-[320px]'>
-          {groupHits.length === 0 && !isLoading ? (
-            <p className='text-text-secondary text-center py-8'>
-              No groups found. Try adjusting your filters or search.
-            </p>
+          {hasNoResults ? (
+            <GroupFinderNoResults
+              query={query}
+              onAdjustFilters={onAdjustFilters}
+            />
           ) : (
             <div
               className={cn(
-                'grid w-full max-w-[900px] items-stretch lg:max-w-[1296px] gap-y-6 sm:gap-x-6 md:gap-x-6 md:gap-y-8 lg:gap-x-4 lg:gap-y-12 xl:gap-x-6 grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 mx-auto md:mx-0',
+                'mx-auto grid w-full grid-cols-1 items-stretch gap-6 sm:grid-cols-2 md:grid-cols-3 min-[1240px]:grid-cols-4',
                 isLoading && 'opacity-60 pointer-events-none',
               )}
             >
-              {groupHits.map((hit) => (
+              {groupHits.map((hit, index) => (
                 <GroupHit
                   key={hit.objectID}
                   hit={hit}
@@ -566,6 +588,7 @@ function GroupFinderResultsLayout({
                   isGeoSearch={isGeoSearch}
                   isVirtualFilterActive={isVirtualFilterActive}
                   campusCityByName={campusCityByName}
+                  theme={groupCardThemeAt(index)}
                 />
               ))}
             </div>
@@ -596,6 +619,11 @@ function GroupFinderResultsLayout({
                 color={isLastPage ? '#CECECE' : '#0092BC'}
               />
             </GroupFinderPaginationButton>
+          </div>
+        )}
+        {groupHits.length > 0 && (
+          <div className='mt-10 md:mt-16'>
+            <GroupFinderHelpStrip />
           </div>
         )}
       </div>

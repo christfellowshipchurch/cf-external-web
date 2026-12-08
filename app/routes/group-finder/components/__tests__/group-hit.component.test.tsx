@@ -3,7 +3,12 @@ import { MemoryRouter } from 'react-router';
 import { describe, expect, it } from 'vitest';
 
 import type { GroupType } from '../../types';
-import { GroupHit } from '../group-hit.component';
+import {
+  formatDistanceMiles,
+  formatGroupCardSchedule,
+  GroupHit,
+  groupCardThemeAt,
+} from '../group-hit.component';
 
 function createGroupHit(overrides: Partial<GroupType> = {}): GroupType {
   return {
@@ -41,7 +46,7 @@ function renderGroupHit(hit: GroupType) {
 }
 
 describe('GroupHit', () => {
-  it('falls back to the group/campus city (not "Location Varies") when Algolia returns blank geolocation values', () => {
+  it('falls back to the group/campus city when Algolia returns blank geolocation values', () => {
     renderGroupHit(
       createGroupHit({
         meetingLocation: 'Jupiter, FL 33458',
@@ -51,27 +56,18 @@ describe('GroupHit', () => {
     );
 
     expect(screen.getByText('Jupiter')).toBeInTheDocument();
-    expect(screen.queryByText('Location Varies')).not.toBeInTheDocument();
-    expect(screen.queryByText(/miles away/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/mi away/i)).not.toBeInTheDocument();
   });
 
-  it('shows "Online" for a virtual group with blank geolocation during a geo search', () => {
-    renderGroupHit(
-      createGroupHit({
-        meetingType: 'Virtual',
-        _geoloc: { lat: '', lng: '' },
-      }),
-    );
+  it('shows the city and distance for numeric geolocation values', () => {
+    renderGroupHit(createGroupHit({ meetingLocation: 'Jupiter, FL 33458' }));
 
-    expect(screen.getByText('Online')).toBeInTheDocument();
-    expect(screen.queryByText('Location Varies')).not.toBeInTheDocument();
-    expect(screen.queryByText(/miles away/i)).not.toBeInTheDocument();
+    expect(screen.getByText('Jupiter · 1 mi away')).toBeInTheDocument();
   });
 
-  // An online group has no physical location, so the footer must read "Online"
-  // even when nothing about the search hints at it: no Virtual filter, and a
-  // geo search that did compute a distance from the affiliated campus.
-  it('shows "Online" for a virtual group during a geo search that produced a distance', () => {
+  // An online group has no physical location, so it never shows a city or a
+  // distance, even when a geo search computed one from its campus.
+  it('shows "Online · meets by video" for a virtual group during a geo search', () => {
     renderGroupHit(
       createGroupHit({
         meetingType: 'Virtual',
@@ -79,79 +75,135 @@ describe('GroupHit', () => {
       }),
     );
 
-    expect(screen.getByText('Online')).toBeInTheDocument();
-    expect(screen.queryByText(/miles away/i)).not.toBeInTheDocument();
-    expect(screen.queryByText('Jupiter')).not.toBeInTheDocument();
+    expect(screen.getByText('Online · meets by video')).toBeInTheDocument();
+    expect(screen.queryByText(/Jupiter/)).not.toBeInTheDocument();
   });
 
-  it('shows "Online" for a virtual group outside a geo search with no filter active', () => {
+  it('shows "Online · meets by video" when the Virtual filter is active', () => {
     render(
       <MemoryRouter>
         <GroupHit
-          hit={createGroupHit({
-            meetingType: 'Virtual',
-            meetingLocation: '',
-          })}
-        />
-      </MemoryRouter>,
-    );
-
-    expect(screen.getByText('Online')).toBeInTheDocument();
-    expect(screen.queryByText('Palm Beach Gardens')).not.toBeInTheDocument();
-  });
-
-  it('shows distance for numeric geolocation values', () => {
-    renderGroupHit(createGroupHit());
-
-    expect(screen.getByText('1.0 miles away')).toBeInTheDocument();
-  });
-
-  it('shows "Online" in the footer when the Virtual filter is active, overriding location/distance', () => {
-    render(
-      <MemoryRouter>
-        <GroupHit
-          hit={createGroupHit({
-            meetingType: 'Virtual',
-            meetingLocation: 'Jupiter, FL 33458',
-          })}
+          hit={createGroupHit({ meetingLocation: 'Jupiter, FL 33458' })}
           isGeoSearch
           isVirtualFilterActive
         />
       </MemoryRouter>,
     );
 
-    expect(screen.getByText('Online')).toBeInTheDocument();
-    expect(screen.queryByText(/miles away/i)).not.toBeInTheDocument();
-    expect(screen.queryByText('Jupiter')).not.toBeInTheDocument();
+    expect(screen.getByText('Online · meets by video')).toBeInTheDocument();
+    expect(screen.queryByText(/mi away/i)).not.toBeInTheDocument();
   });
-  // Four leaders would otherwise crowd the cover image, so the card caps the
-  // avatars at two and summarizes the rest.
-  it('shows at most two leader avatars and a "+N" badge for the rest', () => {
+
+  // Spec 5: the campus is the community the group belongs to, shown in its own
+  // pill, separate from where the group meets.
+  it('shows the campus in its own pill, apart from the meeting city', () => {
+    renderGroupHit(
+      createGroupHit({
+        campusName: 'Palm Beach Gardens',
+        meetingLocation: 'Jupiter, FL 33458',
+        _geoloc: null,
+      }),
+    );
+
+    expect(screen.getByText('Jupiter')).toBeInTheDocument();
+    expect(screen.getByText('Palm Beach Gardens')).toBeInTheDocument();
+  });
+
+  it('shows up to three leader photos, then nothing more', () => {
     renderGroupHit(
       createGroupHit({
         leaders: ['Ana', 'Ben', 'Cara', 'Dan'].map((firstName, i) => ({
           id: i + 1,
           firstName,
           lastName: 'Leader',
+          photo: { sources: [{ uri: `/leader-${i}.jpg` }] },
         })),
       }),
     );
 
     expect(screen.getByAltText('Ana')).toBeInTheDocument();
     expect(screen.getByAltText('Ben')).toBeInTheDocument();
-    expect(screen.queryByAltText('Cara')).not.toBeInTheDocument();
+    expect(screen.getByAltText('Cara')).toBeInTheDocument();
     expect(screen.queryByAltText('Dan')).not.toBeInTheDocument();
-    expect(screen.getByText('+2')).toBeInTheDocument();
   });
 
-  it('shows no "+N" badge when a group has two or fewer leaders', () => {
-    renderGroupHit(
+  it('fills the collage with the cover image when leaders have no photos', () => {
+    const { container } = renderGroupHit(
       createGroupHit({
         leaders: [{ id: 1, firstName: 'Ana', lastName: 'Leader' }],
       }),
     );
 
-    expect(screen.getByAltText('Ana')).toBeInTheDocument();
-    expect(screen.queryByText(/^\+\d+$/)).not.toBeInTheDocument();
+    const images = container.querySelectorAll('img');
+    expect(images).toHaveLength(1);
+    expect(images[0]).toHaveAttribute('src', '/test-group-image.jpg');
+  });
+
+  it('shows at most three tags, leading with who the group is for', () => {
+    renderGroupHit(
+      createGroupHit({
+        groupFor: 'Women',
+        topics: ['Prayer', 'Bible Study', 'Finances'],
+      }),
+    );
+
+    expect(screen.getByText('Women')).toBeInTheDocument();
+    expect(screen.getByText('Prayer')).toBeInTheDocument();
+    expect(screen.getByText('Bible Study')).toBeInTheDocument();
+    expect(screen.queryByText('Finances')).not.toBeInTheDocument();
+  });
+
+  it('shows a repeated topic only once', () => {
+    renderGroupHit(
+      createGroupHit({
+        groupFor: 'Women',
+        topics: ['Women', 'Prayer', 'Prayer'],
+      }),
+    );
+
+    expect(screen.getAllByText('Women')).toHaveLength(1);
+    expect(screen.getAllByText('Prayer')).toHaveLength(1);
+  });
+
+  it('shows the day and time as "Mondays at 7 PM"', () => {
+    renderGroupHit(createGroupHit());
+
+    expect(screen.getByText('Mondays at 7 PM')).toBeInTheDocument();
+  });
+});
+
+describe('formatGroupCardSchedule', () => {
+  it.each([
+    ['Tuesday', '6:00 PM', 'Tuesdays at 6 PM'],
+    ['Tuesday', '6:30pm EST', 'Tuesdays at 6:30 PM'],
+    ['Saturday', '08:00', 'Saturdays at 8 AM'],
+    ['Thursday', '19:15', 'Thursdays at 7:15 PM'],
+    ['Thursday', '19:00 PM', 'Thursdays at 7 PM'],
+    ['Friday', 'Est. 7pm', 'Fridays · Est. 7pm'],
+    ['Daily', '7:00 AM', 'Daily at 7 AM'],
+    ['Not Specified', '7:00 PM', '7 PM'],
+    ['', '', ''],
+    ['Sunday', 'After service', 'Sundays · After service'],
+  ])('%s + %s -> %s', (day, time, expected) => {
+    expect(formatGroupCardSchedule(day, time)).toBe(expected);
+  });
+});
+
+describe('formatDistanceMiles', () => {
+  it('keeps one decimal under 10 miles and rounds from 10 up', () => {
+    expect(formatDistanceMiles(2.44 * 1609.344)).toBe('2.4 mi away');
+    expect(formatDistanceMiles(12.6 * 1609.344)).toBe('13 mi away');
+  });
+});
+
+describe('groupCardThemeAt', () => {
+  it('cycles light, sky, dark, gray', () => {
+    expect([0, 1, 2, 3, 4].map(groupCardThemeAt)).toEqual([
+      'light',
+      'sky',
+      'dark',
+      'gray',
+      'light',
+    ]);
   });
 });
