@@ -165,6 +165,25 @@ describe('GroupHitV2', () => {
     expect(screen.getAllByText('Prayer')).toHaveLength(1);
   });
 
+  it('marks matched and missing tags from the picked filters', () => {
+    render(
+      <MemoryRouter>
+        <GroupHitV2
+          hit={createGroupHit({ topics: ['Bible Study', 'Prayer'] })}
+          selectedTagFilters={{ topics: ['Bible Study', 'Sports'] }}
+        />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByText('Bible Study')).toHaveTextContent(
+      'Matches your filter: Bible Study',
+    );
+    expect(screen.getByText('Sports')).toHaveTextContent(
+      'Does not match your filter: Sports',
+    );
+    expect(screen.getByText('Prayer')).toHaveTextContent(/^Prayer$/);
+  });
+
   it('shows the day and time as "Mondays at 7 PM"', () => {
     renderGroupHit(createGroupHit());
 

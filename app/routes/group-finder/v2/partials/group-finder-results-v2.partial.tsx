@@ -4,6 +4,7 @@ import { cn } from '~/lib/utils';
 import { GROUP_FINDER_LOADER_HITS_PER_PAGE } from '../../components/build-group-finder-algolia-search';
 import type { LoaderReturnType } from '../../loader';
 import type { GroupType } from '../../types';
+import type { GroupCardTagFilters } from '../group-card-tags';
 import {
   GroupFinderHelpStrip,
   GroupFinderNoResults,
@@ -42,6 +43,7 @@ export function GroupFinderResultsV2({
   showHeader,
   showGroupsLaunchNotify = false,
   pagination,
+  selectedTagFilters = {},
 }: {
   groupHits: GroupType[];
   groupNbHits: number;
@@ -58,6 +60,8 @@ export function GroupFinderResultsV2({
   /** The header then carries the launch prompt, so it stays up while loading. */
   showGroupsLaunchNotify?: boolean;
   pagination: ReactNode;
+  /** Picked tag filter values, so each card can mark its tags as match or missing. */
+  selectedTagFilters?: GroupCardTagFilters;
 }) {
   const { isStalled, hasLoadError, retry } = useGroupFinderLoadState();
   const view = getGroupFinderResultsView({
@@ -117,6 +121,7 @@ export function GroupFinderResultsV2({
                   campusCityByName={campusCityByName}
                   theme={themes[index]}
                   alignRowsInGrid
+                  selectedTagFilters={selectedTagFilters}
                 />
               ))}
             </div>

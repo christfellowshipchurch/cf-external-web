@@ -25,6 +25,7 @@ import { GroupFinderQueryInput } from '../components/group-finder-query-input.co
 import type { LoaderReturnType } from '../loader';
 import type { GroupType } from '../types';
 import { GroupHit } from '../components/group-hit.component';
+import { GROUP_CARD_TAG_ATTRIBUTES } from '../v2/group-card-tags';
 import { GroupFinderResultsV2 } from '../v2/partials/group-finder-results-v2.partial';
 import {
   useCallback,
@@ -481,7 +482,7 @@ function GroupFinderInstantSearchResults({
 }) {
   const { items } = useHits<GroupType>();
   const { nbHits } = useStats();
-  const { status } = useInstantSearch();
+  const { status, indexUiState } = useInstantSearch();
   const { currentRefinement, nbPages, isFirstPage, isLastPage, refine } =
     usePagination();
   const isLoading = status === 'loading' || status === 'stalled';
@@ -518,6 +519,12 @@ function GroupFinderInstantSearchResults({
         }
         showHeader={nbHits > 0 || showGroupsLaunchNotify}
         showGroupsLaunchNotify={showGroupsLaunchNotify}
+        selectedTagFilters={Object.fromEntries(
+          GROUP_CARD_TAG_ATTRIBUTES.map((attribute) => [
+            attribute,
+            indexUiState.refinementList?.[attribute] ?? [],
+          ]),
+        )}
         pagination={
           <GroupFinderPagination
             groupNbPages={nbPages}
