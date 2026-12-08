@@ -194,27 +194,26 @@ function getCardPhotos(hit: GroupType): CardPhoto[] {
   return [...leaderPhotos, ...coverPhoto].slice(0, MAX_CARD_PHOTOS);
 }
 
-/** Size and tilt of each photo in the collage, by how many photos there are. */
-const COLLAGE_LAYOUTS: Record<
-  number,
-  { height: string; photo: string; rotations: string[] }
-> = {
-  1: {
-    height: 'h-[176px]',
-    photo: 'h-[150px] w-[196px]',
-    rotations: ['-rotate-4'],
-  },
-  2: {
-    height: 'h-[160px]',
-    photo: 'h-[138px] w-[134px]',
-    rotations: ['-rotate-5', 'rotate-4 -ml-3 mt-2'],
-  },
-  3: {
-    height: 'h-[150px]',
-    photo: 'h-[118px] w-[96px]',
-    rotations: ['-rotate-6', '-ml-1 -mt-4', 'rotate-6 -ml-1 mt-4'],
-  },
-};
+/**
+ * Size and tilt of each photo in the collage, by how many photos there are.
+ * Widths are a share of the card so the collage shrinks on narrow cards; the
+ * px caps are the Figma sizes.
+ */
+const COLLAGE_LAYOUTS: Record<number, { photo: string; rotations: string[] }> =
+  {
+    1: {
+      photo: 'w-[65%] max-w-[196px] aspect-[196/150]',
+      rotations: ['-rotate-4'],
+    },
+    2: {
+      photo: 'w-[45%] max-w-[134px] aspect-[134/138]',
+      rotations: ['-rotate-5', 'rotate-4 -ml-[4%] mt-2'],
+    },
+    3: {
+      photo: 'w-[32%] max-w-[96px] aspect-[96/118]',
+      rotations: ['-rotate-6', '-ml-[1%] -mt-4', 'rotate-6 -ml-[1%] mt-4'],
+    },
+  };
 
 function PhotoCollage({
   photos,
@@ -227,9 +226,7 @@ function PhotoCollage({
   if (!layout) return null;
 
   return (
-    <div
-      className={cn('flex w-full items-center justify-center', layout.height)}
-    >
+    <div className='flex w-full items-center justify-center py-3'>
       {photos.map((photo, i) => (
         <img
           key={`${photo.src}-${i}`}
@@ -237,7 +234,7 @@ function PhotoCollage({
           alt={photo.alt}
           loading='lazy'
           className={cn(
-            'shrink-0 rounded-[14px] border-[1.5px] object-cover shadow-[0px_6px_14px_0px_rgba(0,26,46,0.22)]',
+            'min-w-0 rounded-[14px] border-[1.5px] object-cover shadow-[0px_6px_14px_0px_rgba(0,26,46,0.22)]',
             layout.photo,
             layout.rotations[i],
             borderClass,

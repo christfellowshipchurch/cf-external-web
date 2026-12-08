@@ -576,7 +576,7 @@ function GroupFinderResultsLayout({
           ) : (
             <div
               className={cn(
-                'mx-auto grid w-full grid-cols-1 items-stretch gap-6 sm:grid-cols-2 md:grid-cols-3 min-[1240px]:grid-cols-4',
+                'mx-auto grid w-full grid-cols-1 items-stretch gap-6 sm:grid-cols-2 lg:grid-cols-3 min-[1240px]:grid-cols-4',
                 isLoading && 'opacity-60 pointer-events-none',
               )}
             >
