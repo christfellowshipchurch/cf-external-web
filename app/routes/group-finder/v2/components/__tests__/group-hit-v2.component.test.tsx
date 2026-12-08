@@ -207,8 +207,8 @@ describe('groupCardThemesFor', () => {
     }
   });
 
-  it('does not repeat one order across runs', () => {
-    expect(new Set(runs.map((run) => run.join())).size).toBeGreaterThan(1);
+  it('never repeats the previous run order', () => {
+    runs.slice(1).forEach((run, i) => expect(run).not.toEqual(runs[i]));
   });
 
   it('never gives neighbouring cards the same theme', () => {

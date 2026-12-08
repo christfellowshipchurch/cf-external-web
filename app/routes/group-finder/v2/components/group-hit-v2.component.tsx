@@ -11,23 +11,27 @@ export type GroupCardTheme = 'light' | 'sky' | 'dark' | 'gray';
 
 const GROUP_CARD_THEMES: GroupCardTheme[] = ['light', 'sky', 'dark', 'gray'];
 
+/** FNV-1a with a murmur3 finish, so similar ids still give unrelated seeds. */
 function hashString(value: string): number {
-  let hash = 0;
+  let hash = 0x811c9dc5;
   for (let i = 0; i < value.length; i++) {
-    hash = (hash * 31 + value.charCodeAt(i)) >>> 0;
+    hash = Math.imul(hash ^ value.charCodeAt(i), 0x01000193);
   }
-  return hash;
+  hash = Math.imul(hash ^ (hash >>> 16), 0x85ebca6b);
+  hash = Math.imul(hash ^ (hash >>> 13), 0xc2b2ae35);
+  return (hash ^ (hash >>> 16)) >>> 0;
 }
 
 /**
  * Themes for a list of cards: each run of four gets all four themes in a
- * shuffled order, so rows don't repeat one pattern. Seeded by the group ids
- * (not Math.random) so server and client render the same colors. A run never
- * starts with the color the previous run ended on.
+ * shuffled order. Seeded by the group ids (not Math.random) so server and
+ * client render the same colors. A run never repeats the previous run's order
+ * or starts with the color the previous run ended on.
  */
 export function groupCardThemesFor(ids: string[]): GroupCardTheme[] {
   const themes: GroupCardTheme[] = [];
   const size = GROUP_CARD_THEMES.length;
+  let previousRun: GroupCardTheme[] = [];
 
   for (let start = 0; start < ids.length; start += size) {
     let seed = hashString(ids.slice(start, start + size).join('|'));
@@ -37,7 +41,14 @@ export function groupCardThemesFor(ids: string[]): GroupCardTheme[] {
       seed = Math.floor(seed / (i + 1));
       [run[i], run[j]] = [run[j], run[i]];
     }
-    if (run[0] === themes[themes.length - 1]) run.push(run.shift()!);
+    // Of the run's four rotations, at most two clash, so this always ends.
+    while (
+      run.join() === previousRun.join() ||
+      run[0] === previousRun[size - 1]
+    ) {
+      run.push(run.shift()!);
+    }
+    previousRun = run;
     themes.push(...run.slice(0, ids.length - start));
   }
 
