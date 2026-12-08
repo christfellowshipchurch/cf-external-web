@@ -6,7 +6,6 @@ const KEYS = [
   'GROUP_FINDER_V2',
   'NODE_ENV',
   'VERCEL_ENV',
-  'CONTEXT',
   'SHOW_UNAPPROVED_CONTENT',
 ] as const;
 
@@ -30,7 +29,6 @@ describe('isGroupFinderV2Enabled', () => {
 
   it('is off on production when the flag is unset', () => {
     process.env.VERCEL_ENV = 'production';
-    process.env.CONTEXT = 'production';
     expect(isGroupFinderV2Enabled()).toBe(false);
   });
 
@@ -47,8 +45,6 @@ describe('isGroupFinderV2Enabled', () => {
   it.each([
     ['NODE_ENV', 'development'],
     ['VERCEL_ENV', 'preview'],
-    ['CONTEXT', 'deploy-preview'],
-    ['CONTEXT', 'branch-deploy'],
     ['SHOW_UNAPPROVED_CONTENT', 'true'],
   ])('is on by default when %s is %s', (key, value) => {
     process.env[key] = value;

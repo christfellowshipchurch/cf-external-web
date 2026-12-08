@@ -82,7 +82,6 @@ describe('group-single loader', () => {
     const KEYS = [
       'GROUP_FINDER_V2',
       'VERCEL_ENV',
-      'CONTEXT',
       'SHOW_UNAPPROVED_CONTENT',
     ] as const;
     const saved: Record<string, string | undefined> = {};
