@@ -16,6 +16,30 @@ Groups Finder 2.0 (epic CFDP-4594) ships to `main` behind one flag, so each Tier
 
 If Netlify doesn't expose `CONTEXT` to the server function, set `GROUP_FINDER_V2=true` on Netlify scoped to the Deploy Previews and Branch deploys contexts.
 
+## How Tier 1 tickets use the flag
+
+Routes can't switch files based on the flag: `app/routes.ts` is `flatRoutes()`, so the route-to-file mapping is fixed at build time, and pointing `/group-finder` at a new file would put 2.0 live for everyone. Keep the same `route.tsx` and pick what to render from the loader's `groupFinderV2`.
+
+**A redesigned screen** goes in its own file under a `v2/` folder in the route (for example `group-finder/v2/group-finder-v2.tsx`, with its own `components/` and `partials/`). The route's default export chooses the page:
+
+```tsx
+// app/routes/group-finder/route.tsx
+export default function GroupFinderRoute() {
+  const { groupFinderV2 } = useLoaderData<LoaderReturnType>();
+  return groupFinderV2 ? <GroupFinderV2Page /> : <GroupFinderPage />;
+}
+```
+
+The old page and its components stay untouched. Do the same for `group-single` and the About groups page.
+
+**A small change to a shared piece** (such as the New group badge on the existing card) doesn't need a new page. Pass `groupFinderV2` to that component as a prop and branch there.
+
+Also:
+
+- **Loader data.** If 2.0 needs data the old finder doesn't (new facets, distance), branch inside the loader on `isGroupFinderV2Enabled()`, so production doesn't run queries only 2.0 uses. Return the same type either way, with the 2.0-only fields optional.
+- **`meta` and `shouldRevalidate`** belong to the route, so both pages share them. If 2.0 changes the title or description, read `groupFinderV2` from loader data in `meta`. If 2.0 handles URL changes differently, branch `shouldRevalidate` the same way.
+- **Tests.** Cover both values of the flag wherever you branch on it, so the old UI can't break while it's still what production serves.
+
 ## Launch day
 
 1. Set `GROUP_FINDER_V2=true` for Production on **both** Vercel and Netlify. On Netlify, its scopes must include Functions, or the server never sees it.
@@ -30,4 +54,4 @@ Set `GROUP_FINDER_V2=false` (or delete it) for Production on both hosts and rede
 
 ## After launch
 
-A later ticket removes the flag and the old finder code, then deletes `GROUP_FINDER_V2` from both hosts.
+A later ticket removes the flag and the old finder code, then deletes `GROUP_FINDER_V2` from both hosts. With the structure above, that means deleting the old page files, moving each `v2/` page up a level and rendering it directly, and dropping the `groupFinderV2` props and branches.
