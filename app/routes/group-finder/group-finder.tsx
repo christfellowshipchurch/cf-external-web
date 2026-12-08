@@ -1,3 +1,5 @@
+import { HelpMeFindAGroupModal } from '~/components/modals';
+import { Button } from '~/primitives/button/button.primitive';
 import { GroupSearch } from './partials/group-search.partial';
 import { FinderHero } from '../../components/finders/hero';
 
@@ -18,6 +20,19 @@ export function GroupFinderPage() {
             desktopDescription="Small groups are all about real life change through authentic relationships. God created us for community, and Groups are where we connect with others, grow in our faith, and take our next step in following Jesus. Whether you're looking for a Bible study, an activity group, or people to do life with, there's a group for you. Life is better together, and we can't wait for you to experience the difference that biblical community can make."
             ctas={[
               {
+                key: 'help-me-find-a-group',
+                render: () => (
+                  <HelpMeFindAGroupModal>
+                    <Button
+                      intent='secondaryWhite'
+                      className='text-base font-normal'
+                    >
+                      Help me find a group
+                    </Button>
+                  </HelpMeFindAGroupModal>
+                ),
+              },
+              {
                 href: leadGroupUrl,
                 title: 'Host a group',
                 intent: 'primary',
@@ -37,6 +52,16 @@ export function GroupFinderPage() {
             mobileDescription="Small groups are all about real life change through authentic relationships. God created us for community, and Groups are where we connect with others, grow in our faith, and take our next step in following Jesus. Whether you're looking for a Bible study, an activity group, or people to do life with, there's a group for you. Life is better together, and we can't wait for you to experience the difference that biblical community can make."
             desktopDescription="Small groups are all about real life change through authentic relationships. God created us for community, and Groups are where we connect with others, grow in our faith, and take our next step in following Jesus. Whether you're looking for a Bible study, an activity group, or people to do life with, there's a group for you. Life is better together, and we can't wait for you to experience the difference that biblical community can make."
             ctas={[
+              {
+                key: 'help-me-find-a-group',
+                render: () => (
+                  <HelpMeFindAGroupModal>
+                    <Button intent='white' className='text-base font-normal'>
+                      Help me find a group
+                    </Button>
+                  </HelpMeFindAGroupModal>
+                ),
+              },
               {
                 href: leadGroupUrl,
                 title: 'Host a group',
