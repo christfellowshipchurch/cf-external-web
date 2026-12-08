@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useInstantSearch } from 'react-instantsearch';
 
 import { HelpMeFindAGroupModal } from '~/components/modals';
 import { cn } from '~/lib/utils';
@@ -7,7 +8,8 @@ import Icon from '~/primitives/icon';
 export type GroupFinderResultsView = 'error' | 'empty' | 'skeleton' | 'results';
 
 /**
- * Which results block to show. An error beats everything. Fast searches keep
+ * Which results block to show. An error beats everything. Only a finished
+ * zero-hit search is empty; a page past the end still has hits. Fast searches keep
  * the current cards (dimmed) to avoid a skeleton flash; skeletons take over
  * once InstantSearch marks the search stalled, or at once with no cards to keep.
  */
@@ -52,6 +54,27 @@ export function useLoadTimedOut(
   }, [isLoading, attempt, timeoutMs]);
 
   return timedOut;
+}
+
+/**
+ * Stalled, failed and timed-out state of the finder's search, plus a retry that
+ * reruns the same search (InstantSearch keeps the query and filters).
+ */
+export function useGroupFinderLoadState() {
+  // catchError: a failed Algolia request sets status 'error' instead of throwing.
+  const { status, refresh } = useInstantSearch({ catchError: true });
+  const isLoading = status === 'loading' || status === 'stalled';
+  const [attempt, setAttempt] = useState(0);
+  const timedOut = useLoadTimedOut(isLoading, attempt);
+
+  return {
+    isStalled: status === 'stalled',
+    hasLoadError: status === 'error' || timedOut,
+    retry: () => {
+      setAttempt((n) => n + 1);
+      refresh();
+    },
+  };
 }
 
 function Bar({ className }: { className?: string }) {

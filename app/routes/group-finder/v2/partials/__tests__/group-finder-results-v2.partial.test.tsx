@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import type { ComponentProps } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -12,6 +12,24 @@ vi.mock('../../components/group-finder-no-results.component', () => ({
 vi.mock('../../components/group-hit-v2.component', () => ({
   GroupHitV2: ({ hit }: { hit: GroupType }) => <div>card {hit.objectID}</div>,
   groupCardThemesFor: (ids: string[]) => ids.map(() => 'light'),
+}));
+
+const loadState = vi.hoisted(() => ({
+  isStalled: false,
+  hasLoadError: false,
+  retry: vi.fn(),
+}));
+vi.mock(
+  '../../components/group-finder-loading-states.component',
+  async (importOriginal) => ({
+    ...(await importOriginal<object>()),
+    useGroupFinderLoadState: () => loadState,
+  }),
+);
+vi.mock('~/components/modals', () => ({
+  HelpMeFindAGroupModal: ({ children }: { children: React.ReactNode }) => (
+    <>{children}</>
+  ),
 }));
 
 const hit = { objectID: 'g1' } as GroupType;
@@ -40,6 +58,8 @@ function renderResults(
 describe('GroupFinderResultsV2', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    loadState.isStalled = false;
+    loadState.hasLoadError = false;
   });
 
   it('shows the cards and the help strip when there are hits', () => {
@@ -70,5 +90,48 @@ describe('GroupFinderResultsV2', () => {
   it('does not show the no-results state while loading', () => {
     renderResults({ groupHits: [], groupNbHits: 0, isLoading: true });
     expect(screen.queryByText('no results state')).not.toBeInTheDocument();
+  });
+
+  it('keeps the current cards, dimmed, while a fast search loads', () => {
+    renderResults({ isLoading: true });
+    expect(screen.getByText('card g1')).toBeInTheDocument();
+    expect(
+      screen.queryByRole('status', { name: 'Loading groups' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('swaps the cards and count for skeletons once the search stalls', () => {
+    loadState.isStalled = true;
+    renderResults({ isLoading: true });
+    expect(
+      screen.getByRole('status', { name: 'Loading groups' }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText('card g1')).not.toBeInTheDocument();
+    expect(screen.queryByText('results header')).not.toBeInTheDocument();
+  });
+
+  it('keeps the header, with its launch prompt, while a search stalls', () => {
+    loadState.isStalled = true;
+    renderResults({ isLoading: true, showGroupsLaunchNotify: true });
+    expect(screen.getByText('results header')).toBeInTheDocument();
+  });
+
+  it('shows the error state, without header, pagination or help strip, and retries', () => {
+    loadState.hasLoadError = true;
+    renderResults({
+      groupHits: [],
+      groupNbHits: 0,
+      pagination: <div>pages</div>,
+    });
+    expect(
+      screen.getByRole('heading', { name: 'We couldn’t load groups' }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText('no results state')).not.toBeInTheDocument();
+    expect(screen.queryByText('results header')).not.toBeInTheDocument();
+    expect(screen.queryByText('pages')).not.toBeInTheDocument();
+    expect(screen.queryByText('help strip')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /try again/i }));
+    expect(loadState.retry).toHaveBeenCalledTimes(1);
   });
 });

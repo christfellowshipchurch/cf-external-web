@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 
 import { cn } from '~/lib/utils';
+import { GROUP_FINDER_LOADER_HITS_PER_PAGE } from '../../components/build-group-finder-algolia-search';
 import type { LoaderReturnType } from '../../loader';
 import type { GroupType } from '../../types';
 import {
@@ -11,10 +12,21 @@ import {
   GroupHitV2,
   groupCardThemesFor,
 } from '../components/group-hit-v2.component';
+import {
+  GroupFinderLoadError,
+  GroupFinderResultsCountSkeleton,
+  GroupHitSkeleton,
+  getGroupFinderResultsView,
+  useGroupFinderLoadState,
+} from '../components/group-finder-loading-states.component';
+
+const RESULTS_GRID_CLASS =
+  'grid w-full grid-cols-1 gap-x-6 gap-y-8 sm:grid-cols-2 lg:grid-cols-3 min-[77.5rem]:grid-cols-4';
 
 /**
- * Groups Finder 2.0 results: themed card grid, the no-results state, and the
- * help strip. Header and pagination come from the shared search partial.
+ * Groups Finder 2.0 results: themed card grid, loading skeletons, the load
+ * error and no-results states, and the help strip. Header and pagination come
+ * from the shared search partial.
  */
 export function GroupFinderResultsV2({
   groupHits,
@@ -28,6 +40,7 @@ export function GroupFinderResultsV2({
   onAdjustFilters,
   header,
   showHeader,
+  showGroupsLaunchNotify = false,
   pagination,
 }: {
   groupHits: GroupType[];
@@ -42,26 +55,55 @@ export function GroupFinderResultsV2({
   header: ReactNode;
   /** Kept in the empty state when the launch "Get Notified" prompt is on. */
   showHeader: boolean;
+  /** The header then carries the launch prompt, so it stays up while loading. */
+  showGroupsLaunchNotify?: boolean;
   pagination: ReactNode;
 }) {
-  // Only a true zero-hit search is empty; a page past the end still has hits.
-  const hasNoResults = groupNbHits === 0 && !isLoading;
+  const { isStalled, hasLoadError, retry } = useGroupFinderLoadState();
+  const view = getGroupFinderResultsView({
+    hasLoadError,
+    isLoading,
+    isStalled,
+    nbHits: groupNbHits,
+    shownHitCount: groupHits.length,
+  });
   const themes = groupCardThemesFor(groupHits.map((hit) => hit.objectID));
 
   return (
     <div className='flex flex-col bg-white pt-4 pb-8 md:pt-12 md:pb-20 w-full content-padding'>
       <div className='max-w-screen-content mx-auto w-full'>
-        {showHeader && header}
+        {view === 'skeleton' && !showGroupsLaunchNotify ? (
+          <GroupFinderResultsCountSkeleton />
+        ) : (
+          view !== 'error' && showHeader && header
+        )}
         <div className='min-h-[320px]'>
-          {hasNoResults ? (
+          {view === 'error' ? (
+            <GroupFinderLoadError onRetry={retry} />
+          ) : view === 'empty' ? (
             <GroupFinderNoResults
               query={query}
               onAdjustFilters={onAdjustFilters}
             />
+          ) : view === 'skeleton' ? (
+            <div
+              role='status'
+              aria-label='Loading groups'
+              className={RESULTS_GRID_CLASS}
+            >
+              {Array.from(
+                {
+                  length: groupHits.length || GROUP_FINDER_LOADER_HITS_PER_PAGE,
+                },
+                (_, i) => (
+                  <GroupHitSkeleton key={i} />
+                ),
+              )}
+            </div>
           ) : (
             <div
               className={cn(
-                'grid w-full grid-cols-1 gap-x-6 gap-y-8 sm:grid-cols-2 lg:grid-cols-3 min-[77.5rem]:grid-cols-4',
+                RESULTS_GRID_CLASS,
                 isLoading && 'opacity-60 pointer-events-none',
               )}
             >
@@ -80,8 +122,8 @@ export function GroupFinderResultsV2({
             </div>
           )}
         </div>
-        {pagination}
-        {groupNbHits > 0 && (
+        {view !== 'error' && pagination}
+        {view !== 'error' && groupNbHits > 0 && (
           <div className='mt-10 md:mt-16'>
             <GroupFinderHelpStrip />
           </div>
