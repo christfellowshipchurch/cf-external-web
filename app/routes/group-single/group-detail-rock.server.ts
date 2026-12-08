@@ -102,6 +102,8 @@ export type GroupDetailFromRock = {
   group: GroupType;
   /** Rock `IsPublic`. False means the group is unlisted (direct link only). */
   isPublic: boolean;
+  /** Next date the schedule meets, `YYYY-MM-DD` (Eastern), or null. */
+  nextMeetingDate: string | null;
 };
 
 export function isRockGroupGuid(value: string): boolean {
@@ -229,17 +231,186 @@ function meetingFrequencyFromIcal(iCal: string): GroupMeetingFrequency | '' {
   return 'Once';
 }
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+const ICAL_WEEKDAYS = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'];
+/** How far ahead to look for the next meeting. */
+const NEXT_MEETING_HORIZON_DAYS = 400;
+
+/** `20261202` or `20261202T180000` -> that calendar date as a UTC-midnight timestamp. */
+function icalDate(value: string): number | null {
+  const m = value.match(/^(\d{4})(\d{2})(\d{2})/);
+  return m ? Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : null;
+}
+
+/** Dates listed on every `RDATE` or `EXDATE` line. */
+function icalDateList(iCal: string, property: 'RDATE' | 'EXDATE'): number[] {
+  const lines = iCal.match(new RegExp(`^${property}[^:]*:.+$`, 'gim')) ?? [];
+  return lines
+    .flatMap((line) => line.slice(line.indexOf(':') + 1).split(','))
+    .map((value) => icalDate(value.trim()))
+    .filter((value): value is number => value != null);
+}
+
+/** Today's date and time on the church's clock (Rock schedules are Eastern). */
+function easternNow(now: Date): { day: number; time: string } {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/New_York',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hourCycle: 'h23',
+  }).formatToParts(now);
+  const part = (type: string) =>
+    parts.find((p) => p.type === type)?.value ?? '00';
+  return {
+    day: Date.UTC(
+      Number(part('year')),
+      Number(part('month')) - 1,
+      Number(part('day')),
+    ),
+    time: `${part('hour')}${part('minute')}${part('second')}`,
+  };
+}
+
+/**
+ * Next date a Rock schedule meets, as `YYYY-MM-DD` (Eastern), or null when the
+ * schedule has ended or has no date in the next ~13 months. Reads DTSTART,
+ * RDATE, EXDATE and an RRULE of DAILY, WEEKLY or MONTHLY with INTERVAL, BYDAY,
+ * BYMONTHDAY, UNTIL and COUNT. Today counts until the start time has passed.
+ * Not supported: BYSETPOS, negative BYMONTHDAY, and BYDAY on a DAILY rule.
+ */
+export function nextMeetingDateFromIcal(
+  rawICal: string,
+  now: Date = new Date(),
+): string | null {
+  // RFC 5545 folds long lines; a continuation line starts with a space or tab.
+  const iCal = rawICal.replace(/\r?\n[ \t]/g, '');
+  const dtstart = iCal.match(/DTSTART[^:]*:(\d{8})(?:T(\d{6}))?/i);
+  const startDay = dtstart ? icalDate(dtstart[1]) : null;
+  if (startDay == null) return null;
+  const startTime = dtstart?.[2] ?? '000000';
+
+  const today = easternNow(now);
+  const firstDay = today.time < startTime ? today.day : today.day + DAY_MS;
+  const lastDay = firstDay + NEXT_MEETING_HORIZON_DAYS * DAY_MS;
+
+  const rrule = iCal.match(/^RRULE:(.+)$/im)?.[1] ?? '';
+  const rule = (key: string) =>
+    rrule.match(new RegExp(`(?:^|;)${key}=([^;]+)`, 'i'))?.[1]?.trim() ?? '';
+  const freq = rule('FREQ').toUpperCase();
+  const interval = Math.max(1, Number(rule('INTERVAL')) || 1);
+  const until = icalDate(rule('UNTIL'));
+  const count = Number(rule('COUNT')) || null;
+  const byDay = rule('BYDAY')
+    .split(',')
+    .map((value) =>
+      value
+        .trim()
+        .toUpperCase()
+        .match(/^([+-]?\d+)?([A-Z]{2})$/),
+    )
+    .filter((m): m is RegExpMatchArray => !!m)
+    .map((m) => ({
+      nth: m[1] ? Number(m[1]) : null,
+      weekday: ICAL_WEEKDAYS.indexOf(m[2]),
+    }));
+  const byMonthDay = rule('BYMONTHDAY')
+    .split(',')
+    .map(Number)
+    .filter((n) => Number.isInteger(n) && n > 0);
+  const exdates = new Set(icalDateList(iCal, 'EXDATE'));
+
+  const start = new Date(startDay);
+  // Weeks start on Monday (iCal WKST default).
+  const weekStart = (day: number) =>
+    day - ((new Date(day).getUTCDay() + 6) % 7) * DAY_MS;
+
+  const inRule = (day: number): boolean => {
+    const date = new Date(day);
+    const weekday = date.getUTCDay();
+    if (freq === 'DAILY') {
+      return Math.round((day - startDay) / DAY_MS) % interval === 0;
+    }
+    if (freq === 'WEEKLY') {
+      const weekdays = byDay.length
+        ? byDay.map((d) => d.weekday)
+        : [start.getUTCDay()];
+      const weeks = Math.round(
+        (weekStart(day) - weekStart(startDay)) / (7 * DAY_MS),
+      );
+      return weekdays.includes(weekday) && weeks % interval === 0;
+    }
+    if (freq === 'MONTHLY') {
+      const months =
+        (date.getUTCFullYear() - start.getUTCFullYear()) * 12 +
+        date.getUTCMonth() -
+        start.getUTCMonth();
+      if (months % interval !== 0) return false;
+      const dayOfMonth = date.getUTCDate();
+      if (byMonthDay.length) return byMonthDay.includes(dayOfMonth);
+      if (byDay.length) {
+        const daysInMonth = new Date(
+          Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 0),
+        ).getUTCDate();
+        const nthFromStart = Math.ceil(dayOfMonth / 7);
+        const nthFromEnd = -Math.ceil((daysInMonth - dayOfMonth + 1) / 7);
+        return byDay.some(
+          (d) =>
+            d.weekday === weekday &&
+            (d.nth == null || d.nth === nthFromStart || d.nth === nthFromEnd),
+        );
+      }
+      return dayOfMonth === start.getUTCDate();
+    }
+    return false;
+  };
+
+  let next: number | null = null;
+  if (freq) {
+    // COUNT is counted from DTSTART, so walk from there; otherwise from today.
+    let seen = 0;
+    for (
+      let day = count ? startDay : Math.max(startDay, firstDay);
+      day <= lastDay && (until == null || day <= until);
+      day += DAY_MS
+    ) {
+      if (!inRule(day)) continue;
+      seen += 1;
+      if (count && seen > count) break;
+      if (day >= firstDay && !exdates.has(day)) {
+        next = day;
+        break;
+      }
+    }
+  } else if (startDay >= firstDay && !exdates.has(startDay)) {
+    next = startDay;
+  }
+
+  for (const day of icalDateList(iCal, 'RDATE')) {
+    if (day >= firstDay && day <= lastDay && (next == null || day < next)) {
+      next = day;
+    }
+  }
+
+  return next == null ? null : new Date(next).toISOString().slice(0, 10);
+}
+
 function parseSchedule(schedule: RockSchedule | null): {
   meetingFrequency: GroupMeetingFrequency | '';
   meetingTime: string;
+  nextMeetingDate: string | null;
 } {
   const iCal = schedule?.iCalendarContent ?? '';
   if (!iCal.trim()) {
-    return { meetingFrequency: '', meetingTime: '' };
+    return { meetingFrequency: '', meetingTime: '', nextMeetingDate: null };
   }
   return {
     meetingFrequency: meetingFrequencyFromIcal(iCal),
     meetingTime: formatMeetingTimeFromIcal(iCal),
+    nextMeetingDate: nextMeetingDateFromIcal(iCal),
   };
 }
 
@@ -539,7 +710,8 @@ export async function fetchGroupDetailFromRock(
     fetchMeetingLocation(locationGuid),
     row.id != null ? fetchLeaders(row.id) : Promise.resolve([]),
   ]);
-  const { meetingFrequency, meetingTime } = parseSchedule(schedule);
+  const { meetingFrequency, meetingTime, nextMeetingDate } =
+    parseSchedule(schedule);
 
   return {
     group: mapGroup(row, {
@@ -550,5 +722,6 @@ export async function fetchGroupDetailFromRock(
       leaders,
     }),
     isPublic,
+    nextMeetingDate,
   };
 }
