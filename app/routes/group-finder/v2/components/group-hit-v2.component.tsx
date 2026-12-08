@@ -9,19 +9,50 @@ const MAX_CARD_TAGS = 3;
 
 export type GroupCardTheme = 'light' | 'sky' | 'dark' | 'gray';
 
-export const GROUP_CARD_THEMES: GroupCardTheme[] = [
-  'light',
-  'sky',
-  'dark',
-  'gray',
-];
+const GROUP_CARD_THEMES: GroupCardTheme[] = ['light', 'sky', 'dark', 'gray'];
 
-/** Cycles the four themes so neighbouring cards in a grid differ. */
-export function groupCardThemeAt(index: number): GroupCardTheme {
-  return GROUP_CARD_THEMES[
-    ((index % GROUP_CARD_THEMES.length) + GROUP_CARD_THEMES.length) %
-      GROUP_CARD_THEMES.length
-  ];
+/** FNV-1a with a murmur3 finish, so similar ids still give unrelated seeds. */
+function hashString(value: string): number {
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < value.length; i++) {
+    hash = Math.imul(hash ^ value.charCodeAt(i), 0x01000193);
+  }
+  hash = Math.imul(hash ^ (hash >>> 16), 0x85ebca6b);
+  hash = Math.imul(hash ^ (hash >>> 13), 0xc2b2ae35);
+  return (hash ^ (hash >>> 16)) >>> 0;
+}
+
+/**
+ * Themes for a list of cards: each run of four gets all four themes in a
+ * shuffled order. Seeded by the group ids (not Math.random) so server and
+ * client render the same colors. A run never repeats the previous run's order
+ * or starts with the color the previous run ended on.
+ */
+export function groupCardThemesFor(ids: string[]): GroupCardTheme[] {
+  const themes: GroupCardTheme[] = [];
+  const size = GROUP_CARD_THEMES.length;
+  let previousRun: GroupCardTheme[] = [];
+
+  for (let start = 0; start < ids.length; start += size) {
+    let seed = hashString(ids.slice(start, start + size).join('|'));
+    const run = [...GROUP_CARD_THEMES];
+    for (let i = run.length - 1; i > 0; i--) {
+      const j = seed % (i + 1);
+      seed = Math.floor(seed / (i + 1));
+      [run[i], run[j]] = [run[j], run[i]];
+    }
+    // Of the run's four rotations, at most two clash, so this always ends.
+    while (
+      run.join() === previousRun.join() ||
+      run[0] === previousRun[size - 1]
+    ) {
+      run.push(run.shift()!);
+    }
+    previousRun = run;
+    themes.push(...run.slice(0, ids.length - start));
+  }
+
+  return themes;
 }
 
 const THEME_CLASSES: Record<

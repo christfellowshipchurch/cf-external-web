@@ -7,7 +7,7 @@ import {
   formatDistanceMiles,
   formatGroupCardSchedule,
   GroupHitV2,
-  groupCardThemeAt,
+  groupCardThemesFor,
 } from '../group-hit-v2.component';
 
 function createGroupHit(overrides: Partial<GroupType> = {}): GroupType {
@@ -196,14 +196,30 @@ describe('formatDistanceMiles', () => {
   });
 });
 
-describe('groupCardThemeAt', () => {
-  it('cycles light, sky, dark, gray', () => {
-    expect([0, 1, 2, 3, 4].map(groupCardThemeAt)).toEqual([
-      'light',
-      'sky',
-      'dark',
-      'gray',
-      'light',
-    ]);
+describe('groupCardThemesFor', () => {
+  const ids = Array.from({ length: 12 }, (_, i) => `group-${i}`);
+  const themes = groupCardThemesFor(ids);
+  const runs = [0, 4, 8].map((start) => themes.slice(start, start + 4));
+
+  it('uses all four themes in every run of four', () => {
+    for (const run of runs) {
+      expect([...run].sort()).toEqual(['dark', 'gray', 'light', 'sky']);
+    }
+  });
+
+  it('never repeats the previous run order', () => {
+    runs.slice(1).forEach((run, i) => expect(run).not.toEqual(runs[i]));
+  });
+
+  it('never gives neighbouring cards the same theme', () => {
+    themes.slice(1).forEach((theme, i) => expect(theme).not.toBe(themes[i]));
+  });
+
+  it('is the same for the same groups, so SSR and hydration match', () => {
+    expect(groupCardThemesFor(ids)).toEqual(themes);
+  });
+
+  it('returns one theme per card for a partial last run', () => {
+    expect(groupCardThemesFor(ids.slice(0, 6))).toHaveLength(6);
   });
 });
