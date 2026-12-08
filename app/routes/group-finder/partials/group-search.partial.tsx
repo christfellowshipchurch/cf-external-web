@@ -30,6 +30,13 @@ import {
   GroupFinderNoResults,
 } from '../components/group-finder-no-results.component';
 import {
+  GroupFinderLoadError,
+  GroupFinderResultsCountSkeleton,
+  GroupHitSkeleton,
+  getGroupFinderResultsView,
+  useLoadTimedOut,
+} from '../components/group-finder-loading-states.component';
+import {
   useCallback,
   useEffect,
   useMemo,
@@ -480,10 +487,19 @@ function GroupFinderInstantSearchResults({
 }) {
   const { items } = useHits<GroupType>();
   const { nbHits } = useStats();
-  const { status } = useInstantSearch();
+  // catchError: a failed Algolia request shows the error state instead of throwing.
+  const { status, refresh } = useInstantSearch({ catchError: true });
   const { currentRefinement, nbPages, isFirstPage, isLastPage, refine } =
     usePagination();
   const isLoading = status === 'loading' || status === 'stalled';
+  const [loadAttempt, setLoadAttempt] = useState(0);
+  const timedOut = useLoadTimedOut(isLoading, loadAttempt);
+  const hasLoadError = status === 'error' || timedOut;
+
+  const retrySearch = () => {
+    setLoadAttempt((n) => n + 1);
+    refresh();
+  };
 
   const scrollToSearchTop = () => {
     window.requestAnimationFrame(() => {
@@ -506,6 +522,9 @@ function GroupFinderInstantSearchResults({
       isFirstPage={isFirstPage}
       isLastPage={isLastPage}
       isLoading={isLoading}
+      isStalled={status === 'stalled'}
+      hasLoadError={hasLoadError}
+      onRetry={retrySearch}
       fromGroupFinderUrl={fromGroupFinderUrl}
       onPageChange={goToPage}
       isGeoSearch={isGeoSearch}
@@ -523,6 +542,9 @@ function GroupFinderRefinementCollector({ attribute }: { attribute: string }) {
   return null;
 }
 
+const GROUP_RESULTS_GRID_CLASS =
+  'grid w-full grid-cols-1 gap-x-6 gap-y-8 sm:grid-cols-2 lg:grid-cols-3 min-[77.5rem]:grid-cols-4';
+
 function GroupFinderResultsLayout({
   groupHits,
   groupNbHits,
@@ -531,6 +553,9 @@ function GroupFinderResultsLayout({
   isFirstPage,
   isLastPage,
   isLoading,
+  isStalled,
+  hasLoadError,
+  onRetry,
   fromGroupFinderUrl,
   onPageChange,
   isGeoSearch,
@@ -547,6 +572,9 @@ function GroupFinderResultsLayout({
   isFirstPage: boolean;
   isLastPage: boolean;
   isLoading: boolean;
+  isStalled: boolean;
+  hasLoadError: boolean;
+  onRetry: () => void;
   fromGroupFinderUrl: string;
   onPageChange: (nextPage: number) => void;
   isGeoSearch: boolean;
@@ -556,27 +584,57 @@ function GroupFinderResultsLayout({
   query?: string;
   onAdjustFilters: () => void;
 }) {
-  const hasNoResults = groupNbHits === 0 && !isLoading;
+  const view = getGroupFinderResultsView({
+    hasLoadError,
+    isLoading,
+    isStalled,
+    nbHits: groupNbHits,
+    shownHitCount: groupHits.length,
+  });
+  const hasNoResults = view === 'empty';
+  const showSkeletons = view === 'skeleton';
 
   return (
     <div className='flex flex-col bg-white pt-4 pb-8 md:pt-12 md:pb-20 w-full content-padding'>
       <div className='max-w-screen-content mx-auto w-full'>
-        {(!hasNoResults || showGroupsLaunchNotify) && (
-          <GroupFinderResultsHeader
-            hitCount={groupNbHits}
-            showGroupsLaunchNotify={showGroupsLaunchNotify}
-          />
+        {showSkeletons && !showGroupsLaunchNotify ? (
+          <GroupFinderResultsCountSkeleton />
+        ) : (
+          !hasLoadError &&
+          (!hasNoResults || showGroupsLaunchNotify) && (
+            <GroupFinderResultsHeader
+              hitCount={groupNbHits}
+              showGroupsLaunchNotify={showGroupsLaunchNotify}
+            />
+          )
         )}
         <div className='min-h-[320px]'>
-          {hasNoResults ? (
+          {hasLoadError ? (
+            <GroupFinderLoadError onRetry={onRetry} />
+          ) : hasNoResults ? (
             <GroupFinderNoResults
               query={query}
               onAdjustFilters={onAdjustFilters}
             />
+          ) : showSkeletons ? (
+            <div
+              role='status'
+              aria-label='Loading groups'
+              className={GROUP_RESULTS_GRID_CLASS}
+            >
+              {Array.from(
+                {
+                  length: groupHits.length || GROUP_FINDER_LOADER_HITS_PER_PAGE,
+                },
+                (_, i) => (
+                  <GroupHitSkeleton key={i} />
+                ),
+              )}
+            </div>
           ) : (
             <div
               className={cn(
-                'grid w-full grid-cols-1 gap-x-6 gap-y-8 sm:grid-cols-2 lg:grid-cols-3 min-[77.5rem]:grid-cols-4',
+                GROUP_RESULTS_GRID_CLASS,
                 isLoading && 'opacity-60 pointer-events-none',
               )}
             >
@@ -595,7 +653,7 @@ function GroupFinderResultsLayout({
             </div>
           )}
         </div>
-        {groupNbPages > 1 && (
+        {!hasLoadError && groupNbPages > 1 && (
           <div className='mt-6 flex items-center justify-center gap-2 md:justify-start'>
             <GroupFinderPaginationButton
               isDisabled={isFirstPage}
@@ -622,7 +680,7 @@ function GroupFinderResultsLayout({
             </GroupFinderPaginationButton>
           </div>
         )}
-        {groupHits.length > 0 && (
+        {!hasLoadError && groupHits.length > 0 && (
           <div className='mt-10 md:mt-16'>
             <GroupFinderHelpStrip />
           </div>
