@@ -223,7 +223,8 @@ function PhotoCollage({
   borderClass: string;
 }) {
   const layout = COLLAGE_LAYOUTS[photos.length];
-  if (!layout) return null;
+  // An empty div, not null, so the card keeps its six grid rows.
+  if (!layout) return <div />;
 
   return (
     <div className='flex w-full items-center justify-center py-3'>
@@ -252,6 +253,7 @@ export function GroupHit({
   isVirtualFilterActive = false,
   campusCityByName = {},
   theme = 'light',
+  alignRowsInGrid = false,
 }: {
   hit: GroupType;
   backUrl?: string;
@@ -261,6 +263,8 @@ export function GroupHit({
   isVirtualFilterActive?: boolean;
   campusCityByName?: Record<string, string>;
   theme?: GroupCardTheme;
+  /** In a CSS grid, line the card's rows up with the other cards in its grid row. */
+  alignRowsInGrid?: boolean;
 }) {
   const styles = THEME_CLASSES[theme];
 
@@ -314,7 +318,11 @@ export function GroupHit({
       prefetch='intent'
       to={groupSingleUrl}
       className={cn(
-        'group relative mx-auto flex h-full w-full max-w-[400px] flex-col gap-3 rounded-[24px] p-5',
+        // Six rows: where & when, photos, title, summary, tags, footer.
+        'group relative grid h-full w-full gap-y-3 rounded-[24px] p-5',
+        alignRowsInGrid
+          ? 'row-span-6 grid-rows-subgrid'
+          : 'grid-rows-[auto_auto_auto_auto_auto_1fr]',
         'transition-transform duration-300 ease-out hover:-translate-y-1',
         styles.card,
       )}
@@ -349,32 +357,27 @@ export function GroupHit({
         {hit.title}
       </h3>
 
-      {hit.summary && (
-        <p
-          className={cn('text-[15px] leading-[1.45] line-clamp-3', styles.body)}
-        >
-          {hit.summary}
-        </p>
-      )}
+      {/* Summary and tags always render (even empty) to keep the six grid rows. */}
+      <p className={cn('text-[15px] leading-[1.45] line-clamp-3', styles.body)}>
+        {hit.summary}
+      </p>
 
-      {tags.length > 0 && (
-        <div className='flex flex-wrap gap-2'>
-          {tags.map((tag) => (
-            <span
-              key={tag}
-              className={cn(
-                'rounded-full border-[1.5px] px-3 py-1.5 text-sm font-semibold leading-[1.2]',
-                styles.tag,
-              )}
-            >
-              {tag}
-            </span>
-          ))}
-        </div>
-      )}
+      <div className='flex flex-wrap content-start gap-2'>
+        {tags.map((tag) => (
+          <span
+            key={tag}
+            className={cn(
+              'rounded-full border-[1.5px] px-3 py-1.5 text-sm font-semibold leading-[1.2]',
+              styles.tag,
+            )}
+          >
+            {tag}
+          </span>
+        ))}
+      </div>
 
       {/* Footer: campus pill (people icon = campus community) + open arrow */}
-      <div className='mt-auto flex items-end pr-12'>
+      <div className='flex items-end self-end pr-12'>
         {campusLabel && (
           <span
             className={cn(

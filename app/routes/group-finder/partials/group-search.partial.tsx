@@ -576,7 +576,7 @@ function GroupFinderResultsLayout({
           ) : (
             <div
               className={cn(
-                'mx-auto grid w-full grid-cols-1 items-stretch gap-6 sm:grid-cols-2 lg:grid-cols-3 min-[1240px]:grid-cols-4',
+                'grid w-full grid-cols-1 gap-x-6 gap-y-8 sm:grid-cols-2 lg:grid-cols-3 min-[77.5rem]:grid-cols-4',
                 isLoading && 'opacity-60 pointer-events-none',
               )}
             >
@@ -589,6 +589,7 @@ function GroupFinderResultsLayout({
                   isVirtualFilterActive={isVirtualFilterActive}
                   campusCityByName={campusCityByName}
                   theme={groupCardThemeAt(index)}
+                  alignRowsInGrid
                 />
               ))}
             </div>
