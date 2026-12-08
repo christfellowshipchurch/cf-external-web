@@ -25,7 +25,13 @@ import { GroupFinderQueryInput } from '../components/group-finder-query-input.co
 import type { LoaderReturnType } from '../loader';
 import type { GroupType } from '../types';
 import { GroupHit } from '../components/group-hit.component';
+import { GROUP_CARD_TAG_ATTRIBUTES } from '../v2/group-card-tags';
 import { GroupFinderResultsV2 } from '../v2/partials/group-finder-results-v2.partial';
+import {
+  getGroupMatchSummary,
+  type SoftFilterResultFields,
+  withSoftGroupFilters,
+} from '../v2/soft-filter-search-client';
 import {
   useCallback,
   useEffect,
@@ -144,10 +150,11 @@ export const GroupSearch = () => {
   );
 
   // Loader seeds first paint; hydrated interactions use the real client search key.
-  const searchClient = useMemo(
-    () => algoliasearch(ALGOLIA_APP_ID, ALGOLIA_SEARCH_API_KEY, {}),
-    [ALGOLIA_APP_ID, ALGOLIA_SEARCH_API_KEY],
-  );
+  // 2.0 filters rank results instead of hiding them (soft-filter-search-client).
+  const searchClient = useMemo(() => {
+    const client = algoliasearch(ALGOLIA_APP_ID, ALGOLIA_SEARCH_API_KEY, {});
+    return groupFinderV2 ? withSoftGroupFilters(client) : client;
+  }, [ALGOLIA_APP_ID, ALGOLIA_SEARCH_API_KEY, groupFinderV2]);
 
   const { cancelDebounce, updateUrlIfChanged } = useAlgoliaUrlSync({
     searchParams,
@@ -481,7 +488,7 @@ function GroupFinderInstantSearchResults({
 }) {
   const { items } = useHits<GroupType>();
   const { nbHits } = useStats();
-  const { status } = useInstantSearch();
+  const { status, indexUiState, results } = useInstantSearch();
   const { currentRefinement, nbPages, isFirstPage, isLastPage, refine } =
     usePagination();
   const isLoading = status === 'loading' || status === 'stalled';
@@ -499,6 +506,7 @@ function GroupFinderInstantSearchResults({
   };
 
   if (groupFinderV2) {
+    const softFilterResult = results as SoftFilterResultFields | undefined;
     return (
       <GroupFinderResultsV2
         groupHits={items}
@@ -506,18 +514,25 @@ function GroupFinderInstantSearchResults({
         isLoading={isLoading}
         fromGroupFinderUrl={fromGroupFinderUrl}
         isGeoSearch={isGeoSearch}
-        isVirtualFilterActive={isVirtualFilterActive}
         campusCityByName={campusCityByName}
         query={query}
         onAdjustFilters={scrollToSearchTop}
+        isClosestMatch={softFilterResult?.closestMatch === true}
         header={
           <GroupFinderResultsHeader
             hitCount={nbHits}
             showGroupsLaunchNotify={showGroupsLaunchNotify}
+            matchSummary={getGroupMatchSummary(nbHits, softFilterResult ?? {})}
           />
         }
         showHeader={nbHits > 0 || showGroupsLaunchNotify}
         showGroupsLaunchNotify={showGroupsLaunchNotify}
+        selectedTagFilters={Object.fromEntries(
+          GROUP_CARD_TAG_ATTRIBUTES.map((attribute) => [
+            attribute,
+            indexUiState.refinementList?.[attribute] ?? [],
+          ]),
+        )}
         pagination={
           <GroupFinderPagination
             groupNbPages={nbPages}
@@ -675,16 +690,26 @@ function GroupFinderPagination({
 function GroupFinderResultsHeader({
   hitCount,
   showGroupsLaunchNotify,
+  matchSummary,
 }: {
   hitCount: number;
   showGroupsLaunchNotify: boolean;
+  /** 2.0 only: "N groups · M match everything you picked" replaces the count. */
+  matchSummary?: string | null;
 }) {
   const formattedHitCount = hitCount.toLocaleString();
+  const matchCountCopy = matchSummary
+    ? `${formattedHitCount} ${hitCount === 1 ? 'group' : 'groups'} · ${matchSummary}`
+    : null;
 
   return (
     <div className='mb-4 md:mb-6 max-w-[1296px] lg:mr-auto'>
       <div className='hidden md:flex md:items-center md:justify-between md:gap-6'>
-        <FinderResultsStats hitCount={hitCount} />
+        {matchCountCopy ? (
+          <p className='text-text-secondary mb-6'>{matchCountCopy}</p>
+        ) : (
+          <FinderResultsStats hitCount={hitCount} />
+        )}
         {showGroupsLaunchNotify && (
           <div className='flex items-center gap-6 text-base text-text-primary'>
             <p>More groups available at our next launch.</p>
@@ -696,14 +721,14 @@ function GroupFinderResultsHeader({
         {showGroupsLaunchNotify ? (
           <>
             <p className='text-sm leading-5 text-text-primary'>
-              {formattedHitCount} Results - More available at our next groups
-              launch.
+              {matchCountCopy ?? `${formattedHitCount} Results`} - More
+              available at our next groups launch.
             </p>
             <GroupFinderNotifyTrigger variant='mobile' />
           </>
         ) : (
           <p className='text-sm leading-5 text-text-primary'>
-            {formattedHitCount} Results
+            {matchCountCopy ?? `${formattedHitCount} Results`}
           </p>
         )}
       </div>

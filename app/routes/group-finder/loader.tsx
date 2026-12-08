@@ -9,6 +9,7 @@ import type { AlgoliaIndexMap } from '~/lib/algolia-indexes';
 import { ContentItemIds } from '~/lib/rock-config';
 
 import { parseGroupFinderUrlState } from './group-finder-url-state';
+import { withSoftGroupFilters } from './v2/soft-filter-search-client';
 import {
   getGroupFinderServerState,
   type GroupFinderServerState,
@@ -101,7 +102,9 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     }
 
     serverState = await getGroupFinderServerState({
-      searchClient: client,
+      searchClient: isGroupFinderV2Enabled()
+        ? withSoftGroupFilters(client)
+        : client,
       indexName: algoliaIndexes.groups,
       urlState,
       minMaxAgeValues,

@@ -6,6 +6,7 @@ import {
   GROUP_FINDER_LOADER_HITS_PER_PAGE,
 } from './components/build-group-finder-algolia-search';
 import { getGroupFinderServerState } from './group-finder-server-state.server';
+import { withSoftGroupFilters } from './v2/soft-filter-search-client';
 
 const INDEX_NAME = 'test_groups';
 
@@ -67,5 +68,31 @@ describe('/group-finder Algolia request count', () => {
       }),
     );
     expect(JSON.stringify(serverState)).toContain('group-1');
+  });
+
+  // The loader wraps the client only when GROUP_FINDER_V2 is on.
+  it.each([
+    { flag: 'off', soft: false },
+    { flag: 'on', soft: true },
+  ])('sends picked filters as $flag-flag filters', async ({ soft }) => {
+    const server = createSearchClient();
+    const serverState = await getGroupFinderServerState({
+      searchClient: soft ? withSoftGroupFilters(server.client) : server.client,
+      indexName: INDEX_NAME,
+      minMaxAgeValues: [],
+      urlState: { refinementList: { topics: ['Sports'] } },
+    });
+
+    const main = server.search.mock.calls[0]?.[0]?.[0] as {
+      params: Record<string, unknown>;
+    };
+    if (soft) {
+      expect(main.params.optionalFilters).toEqual(['topics:Sports']);
+      expect(JSON.stringify(serverState)).toContain('"exactNbHits":13');
+    } else {
+      expect(main.params.facetFilters).toEqual([['topics:Sports']]);
+      expect(main.params).not.toHaveProperty('optionalFilters');
+      expect(JSON.stringify(serverState)).not.toContain('exactNbHits');
+    }
   });
 });
