@@ -79,19 +79,21 @@ describe('GroupHitV2', () => {
     expect(screen.queryByText(/Jupiter/)).not.toBeInTheDocument();
   });
 
-  it('shows "Online · meets by video" when the Virtual filter is active', () => {
-    render(
-      <MemoryRouter>
-        <GroupHitV2
-          hit={createGroupHit({ meetingLocation: 'Jupiter, FL 33458' })}
-          isGeoSearch
-          isVirtualFilterActive
-        />
-      </MemoryRouter>,
+  // Filters rank instead of hide in 2.0, so an in-person group can show up
+  // with "Online" picked; it must still read as in person.
+  it('keeps an in-person group in person whatever the filters', () => {
+    renderGroupHit(
+      createGroupHit({
+        meetingType: 'In Person',
+        meetingLocation: 'Jupiter, FL 33458',
+        _geoloc: null,
+      }),
     );
 
-    expect(screen.getByText('Online · meets by video')).toBeInTheDocument();
-    expect(screen.queryByText(/mi away/i)).not.toBeInTheDocument();
+    expect(screen.getByText('Jupiter')).toBeInTheDocument();
+    expect(
+      screen.queryByText('Online · meets by video'),
+    ).not.toBeInTheDocument();
   });
 
   // Spec 5: the campus is the community the group belongs to, shown in its own

@@ -44,7 +44,6 @@ function renderResults(
       isLoading={false}
       fromGroupFinderUrl='/group-finder'
       isGeoSearch={false}
-      isVirtualFilterActive={false}
       campusCityByName={{}}
       onAdjustFilters={vi.fn()}
       header={<div>results header</div>}
@@ -133,5 +132,20 @@ describe('GroupFinderResultsV2', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /try again/i }));
     expect(loadState.retry).toHaveBeenCalledTimes(1);
+  });
+
+  it('labels the grid "Closest match" when no group meets a picked filter', () => {
+    const onAdjustFilters = vi.fn();
+    renderResults({ isClosestMatch: true, onAdjustFilters });
+
+    expect(screen.getByText('Closest match')).toBeInTheDocument();
+    expect(screen.getByText('card g1')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Adjust filters' }));
+    expect(onAdjustFilters).toHaveBeenCalled();
+  });
+
+  it('has no "Closest match" label for ordinary results', () => {
+    renderResults();
+    expect(screen.queryByText('Closest match')).not.toBeInTheDocument();
   });
 });

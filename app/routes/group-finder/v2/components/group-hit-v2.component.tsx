@@ -291,7 +291,6 @@ export function GroupHitV2({
   hit,
   backUrl,
   isGeoSearch = false,
-  isVirtualFilterActive = false,
   campusCityByName = {},
   theme = 'light',
   alignRowsInGrid = false,
@@ -300,9 +299,6 @@ export function GroupHitV2({
   hit: GroupType;
   backUrl?: string;
   isGeoSearch?: boolean;
-  /** When the "Virtual" meeting-type filter is active, the location line reads
-   * "Online" instead of a physical meeting location. */
-  isVirtualFilterActive?: boolean;
   campusCityByName?: Record<string, string>;
   theme?: GroupCardTheme;
   /** In a CSS grid, line the card's rows up with the other cards in its grid row. */
@@ -334,10 +330,7 @@ export function GroupHitV2({
   // An online group has no physical location, so it never shows a city or
   // distance, whatever the filters or search mode.
   const meetingType = hit.meetingType?.trim().toLowerCase();
-  const isOnline =
-    meetingType === 'virtual' ||
-    meetingType === 'online' ||
-    isVirtualFilterActive;
+  const isOnline = meetingType === 'virtual' || meetingType === 'online';
 
   const cityLabel = groupHitCityLabel(hit, campusCityByName);
   const locationLabel = isOnline
