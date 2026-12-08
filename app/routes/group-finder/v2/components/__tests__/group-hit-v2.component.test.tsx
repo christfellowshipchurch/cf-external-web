@@ -1,0 +1,225 @@
+import { render, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
+import { describe, expect, it } from 'vitest';
+
+import type { GroupType } from '../../../types';
+import {
+  formatDistanceMiles,
+  formatGroupCardSchedule,
+  GroupHitV2,
+  groupCardThemesFor,
+} from '../group-hit-v2.component';
+
+function createGroupHit(overrides: Partial<GroupType> = {}): GroupType {
+  return {
+    objectID: 'group-1',
+    groupGuid: 'group-guid-1',
+    groupId: 1,
+    title: 'Test Group',
+    summary: 'A test group',
+    campusName: 'Palm Beach Gardens',
+    coverImage: { sources: [{ uri: '/test-group-image.jpg' }] },
+    meetingLocationType: 'Home',
+    meetingLocation: 'A home',
+    meetingDay: 'Monday',
+    meetingTime: '7:00 PM',
+    meetingType: 'In Person',
+    meetingFrequency: 'Weekly',
+    adultsOnly: 'True',
+    leaders: null,
+    groupFor: 'Anyone',
+    language: '',
+    topics: ['Bible Study'],
+    minMaxAge: '18 to 99',
+    _geoloc: { lat: 26.839, lng: -80.101 },
+    _rankingInfo: { geoDistance: 1609.344 },
+    ...overrides,
+  };
+}
+
+function renderGroupHit(hit: GroupType) {
+  return render(
+    <MemoryRouter>
+      <GroupHitV2 hit={hit} isGeoSearch />
+    </MemoryRouter>,
+  );
+}
+
+describe('GroupHitV2', () => {
+  it('falls back to the group/campus city when Algolia returns blank geolocation values', () => {
+    renderGroupHit(
+      createGroupHit({
+        meetingLocation: 'Jupiter, FL 33458',
+        _geoloc: { lat: '', lng: '' },
+        _rankingInfo: { geoDistance: 5000 * 1609.344 },
+      }),
+    );
+
+    expect(screen.getByText('Jupiter')).toBeInTheDocument();
+    expect(screen.queryByText(/mi away/i)).not.toBeInTheDocument();
+  });
+
+  it('shows the city and distance for numeric geolocation values', () => {
+    renderGroupHit(createGroupHit({ meetingLocation: 'Jupiter, FL 33458' }));
+
+    expect(screen.getByText('Jupiter · 1 mi away')).toBeInTheDocument();
+  });
+
+  // An online group has no physical location, so it never shows a city or a
+  // distance, even when a geo search computed one from its campus.
+  it('shows "Online · meets by video" for a virtual group during a geo search', () => {
+    renderGroupHit(
+      createGroupHit({
+        meetingType: 'Virtual',
+        meetingLocation: 'Jupiter, FL 33458',
+      }),
+    );
+
+    expect(screen.getByText('Online · meets by video')).toBeInTheDocument();
+    expect(screen.queryByText(/Jupiter/)).not.toBeInTheDocument();
+  });
+
+  it('shows "Online · meets by video" when the Virtual filter is active', () => {
+    render(
+      <MemoryRouter>
+        <GroupHitV2
+          hit={createGroupHit({ meetingLocation: 'Jupiter, FL 33458' })}
+          isGeoSearch
+          isVirtualFilterActive
+        />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByText('Online · meets by video')).toBeInTheDocument();
+    expect(screen.queryByText(/mi away/i)).not.toBeInTheDocument();
+  });
+
+  // Spec 5: the campus is the community the group belongs to, shown in its own
+  // pill, separate from where the group meets.
+  it('shows the campus in its own pill, apart from the meeting city', () => {
+    renderGroupHit(
+      createGroupHit({
+        campusName: 'Palm Beach Gardens',
+        meetingLocation: 'Jupiter, FL 33458',
+        _geoloc: null,
+      }),
+    );
+
+    expect(screen.getByText('Jupiter')).toBeInTheDocument();
+    expect(screen.getByText('Palm Beach Gardens')).toBeInTheDocument();
+  });
+
+  it('shows up to three leader photos, then nothing more', () => {
+    renderGroupHit(
+      createGroupHit({
+        leaders: ['Ana', 'Ben', 'Cara', 'Dan'].map((firstName, i) => ({
+          id: i + 1,
+          firstName,
+          lastName: 'Leader',
+          photo: { sources: [{ uri: `/leader-${i}.jpg` }] },
+        })),
+      }),
+    );
+
+    expect(screen.getByAltText('Ana')).toBeInTheDocument();
+    expect(screen.getByAltText('Ben')).toBeInTheDocument();
+    expect(screen.getByAltText('Cara')).toBeInTheDocument();
+    expect(screen.queryByAltText('Dan')).not.toBeInTheDocument();
+  });
+
+  it('fills the collage with the cover image when leaders have no photos', () => {
+    const { container } = renderGroupHit(
+      createGroupHit({
+        leaders: [{ id: 1, firstName: 'Ana', lastName: 'Leader' }],
+      }),
+    );
+
+    const images = container.querySelectorAll('img');
+    expect(images).toHaveLength(1);
+    expect(images[0]).toHaveAttribute('src', '/test-group-image.jpg');
+  });
+
+  it('shows at most three tags, leading with who the group is for', () => {
+    renderGroupHit(
+      createGroupHit({
+        groupFor: 'Women',
+        topics: ['Prayer', 'Bible Study', 'Finances'],
+      }),
+    );
+
+    expect(screen.getByText('Women')).toBeInTheDocument();
+    expect(screen.getByText('Prayer')).toBeInTheDocument();
+    expect(screen.getByText('Bible Study')).toBeInTheDocument();
+    expect(screen.queryByText('Finances')).not.toBeInTheDocument();
+  });
+
+  it('shows a repeated topic only once', () => {
+    renderGroupHit(
+      createGroupHit({
+        groupFor: 'Women',
+        topics: ['Women', 'Prayer', 'Prayer'],
+      }),
+    );
+
+    expect(screen.getAllByText('Women')).toHaveLength(1);
+    expect(screen.getAllByText('Prayer')).toHaveLength(1);
+  });
+
+  it('shows the day and time as "Mondays at 7 PM"', () => {
+    renderGroupHit(createGroupHit());
+
+    expect(screen.getByText('Mondays at 7 PM')).toBeInTheDocument();
+  });
+});
+
+describe('formatGroupCardSchedule', () => {
+  it.each([
+    ['Tuesday', '6:00 PM', 'Tuesdays at 6 PM'],
+    ['Tuesday', '6:30pm EST', 'Tuesdays at 6:30 PM'],
+    ['Saturday', '08:00', 'Saturdays at 8 AM'],
+    ['Thursday', '19:15', 'Thursdays at 7:15 PM'],
+    ['Thursday', '19:00 PM', 'Thursdays at 7 PM'],
+    ['Friday', 'Est. 7pm', 'Fridays · Est. 7pm'],
+    ['Daily', '7:00 AM', 'Daily at 7 AM'],
+    ['Not Specified', '7:00 PM', '7 PM'],
+    ['', '', ''],
+    ['Sunday', 'After service', 'Sundays · After service'],
+  ])('%s + %s -> %s', (day, time, expected) => {
+    expect(formatGroupCardSchedule(day, time)).toBe(expected);
+  });
+});
+
+describe('formatDistanceMiles', () => {
+  it('keeps one decimal under 10 miles and rounds from 10 up', () => {
+    expect(formatDistanceMiles(2.44 * 1609.344)).toBe('2.4 mi away');
+    expect(formatDistanceMiles(12.6 * 1609.344)).toBe('13 mi away');
+  });
+});
+
+describe('groupCardThemesFor', () => {
+  const ids = Array.from({ length: 12 }, (_, i) => `group-${i}`);
+  const themes = groupCardThemesFor(ids);
+  const runs = [0, 4, 8].map((start) => themes.slice(start, start + 4));
+
+  it('uses all four themes in every run of four', () => {
+    for (const run of runs) {
+      expect([...run].sort()).toEqual(['dark', 'gray', 'light', 'sky']);
+    }
+  });
+
+  it('never repeats the previous run order', () => {
+    runs.slice(1).forEach((run, i) => expect(run).not.toEqual(runs[i]));
+  });
+
+  it('never gives neighbouring cards the same theme', () => {
+    themes.slice(1).forEach((theme, i) => expect(theme).not.toBe(themes[i]));
+  });
+
+  it('is the same for the same groups, so SSR and hydration match', () => {
+    expect(groupCardThemesFor(ids)).toEqual(themes);
+  });
+
+  it('returns one theme per card for a partial last run', () => {
+    expect(groupCardThemesFor(ids.slice(0, 6))).toHaveLength(6);
+  });
+});
