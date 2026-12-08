@@ -517,6 +517,7 @@ function GroupFinderInstantSearchResults({
           />
         }
         showHeader={nbHits > 0 || showGroupsLaunchNotify}
+        showGroupsLaunchNotify={showGroupsLaunchNotify}
         pagination={
           <GroupFinderPagination
             groupNbPages={nbPages}

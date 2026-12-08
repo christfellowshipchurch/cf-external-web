@@ -621,6 +621,36 @@ export const icons = {
   ],
   plug: 'M3 7.99973H5V12.9997C5 15.2057 6.794 16.9997 9 16.9997H11V21.9997H13V16.9997H15C17.206 16.9997 19 15.2057 19 12.9997V7.99973H21V5.99973H3V7.99973ZM7 7.99973H17V12.9997C17 14.1027 16.103 14.9997 15 14.9997H9C7.897 14.9997 7 14.1027 7 12.9997V7.99973ZM7 1.99973H9V4.99973H7V1.99973ZM15 1.99973H17V4.99973H15V1.99973Z',
   plus: 'M19 11H13V5H11V11H5V13H11V19H13V13H19V11Z',
+  refresh: [
+    {
+      d: 'M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8',
+      stroke: 'currentColor',
+      strokeWidth: 2,
+      strokeLinecap: 'round',
+      fill: 'none',
+    },
+    {
+      d: 'M21 3v5h-5',
+      stroke: 'currentColor',
+      strokeWidth: 2,
+      strokeLinecap: 'round',
+      fill: 'none',
+    },
+    {
+      d: 'M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16',
+      stroke: 'currentColor',
+      strokeWidth: 2,
+      strokeLinecap: 'round',
+      fill: 'none',
+    },
+    {
+      d: 'M8 16H3v5',
+      stroke: 'currentColor',
+      strokeWidth: 2,
+      strokeLinecap: 'round',
+      fill: 'none',
+    },
+  ],
   search:
     'M12.1533 21.607C14.2808 21.6065 16.347 20.8943 18.0229 19.5837L23.292 24.8528L24.9869 23.158L19.7178 17.8889C21.0291 16.2128 21.7417 14.1461 21.7422 12.0181C21.7422 6.73101 17.4404 2.4292 12.1533 2.4292C6.86627 2.4292 2.56445 6.73101 2.56445 12.0181C2.56445 17.3052 6.86627 21.607 12.1533 21.607ZM12.1533 4.82642C16.1195 4.82642 19.345 8.05188 19.345 12.0181C19.345 15.9843 16.1195 19.2098 12.1533 19.2098C8.18714 19.2098 4.96168 15.9843 4.96168 12.0181C4.96168 8.05188 8.18714 4.82642 12.1533 4.82642Z',
   searchAlt: [
@@ -772,6 +802,57 @@ export const icons = {
     },
     {
       d: 'M11.9999 19.9998C13.1045 19.9998 13.9999 19.1043 13.9999 17.9998C13.9999 16.8952 13.1045 15.9998 11.9999 15.9998C10.8954 15.9998 9.99994 16.8952 9.99994 17.9998C9.99994 19.1043 10.8954 19.9998 11.9999 19.9998Z',
+    },
+  ],
+  wifiOff: [
+    {
+      d: 'M12 20h.01',
+      stroke: 'currentColor',
+      strokeWidth: 2,
+      strokeLinecap: 'round',
+      fill: 'none',
+    },
+    {
+      d: 'M8.5 16.429a5 5 0 0 1 7 0',
+      stroke: 'currentColor',
+      strokeWidth: 2,
+      strokeLinecap: 'round',
+      fill: 'none',
+    },
+    {
+      d: 'M5 12.859a10 10 0 0 1 5.17-2.69',
+      stroke: 'currentColor',
+      strokeWidth: 2,
+      strokeLinecap: 'round',
+      fill: 'none',
+    },
+    {
+      d: 'M19 12.859a10 10 0 0 0-2.007-1.523',
+      stroke: 'currentColor',
+      strokeWidth: 2,
+      strokeLinecap: 'round',
+      fill: 'none',
+    },
+    {
+      d: 'M2 8.82a15 15 0 0 1 4.177-2.643',
+      stroke: 'currentColor',
+      strokeWidth: 2,
+      strokeLinecap: 'round',
+      fill: 'none',
+    },
+    {
+      d: 'M22 8.82a15 15 0 0 0-11.288-3.764',
+      stroke: 'currentColor',
+      strokeWidth: 2,
+      strokeLinecap: 'round',
+      fill: 'none',
+    },
+    {
+      d: 'M2 2l20 20',
+      stroke: 'currentColor',
+      strokeWidth: 2,
+      strokeLinecap: 'round',
+      fill: 'none',
     },
   ],
   windowAlt: [
