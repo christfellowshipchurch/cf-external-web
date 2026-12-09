@@ -2,10 +2,14 @@ import { Link } from 'react-router';
 
 import { cn, withRockGetImageSizing } from '~/lib/utils';
 import Icon from '~/primitives/icon';
-import { GroupType, splitGroupTopics } from '../../types';
+import type { GroupType } from '../../types';
+import {
+  type GroupCardTagFilters,
+  type GroupCardTagState,
+  getGroupCardTags,
+} from '../group-card-tags';
 
 const MAX_CARD_PHOTOS = 3;
-const MAX_CARD_TAGS = 3;
 
 export type GroupCardTheme = 'light' | 'sky' | 'dark' | 'gray';
 
@@ -63,6 +67,7 @@ const THEME_CLASSES: Record<
     body: string;
     accent: string;
     tag: string;
+    missingTag: string;
     photoBorder: string;
   }
 > = {
@@ -72,6 +77,7 @@ const THEME_CLASSES: Record<
     body: 'text-[#2c4a5c]',
     accent: 'text-[#007da3] border-[#007da3]',
     tag: 'text-[#0b2e44] border-[#0b2e44]',
+    missingTag: 'text-[#5d7383] border-[#7d93a3]',
     photoBorder: 'border-white',
   },
   sky: {
@@ -80,6 +86,7 @@ const THEME_CLASSES: Record<
     body: 'text-[#1e3d50]',
     accent: 'text-[#005f80] border-[#005f80]',
     tag: 'text-[#0b2e44] border-[#0b2e44]',
+    missingTag: 'text-[#4f6878] border-[#6f8999]',
     photoBorder: 'border-white',
   },
   dark: {
@@ -88,6 +95,7 @@ const THEME_CLASSES: Record<
     body: 'text-[#d7e8f0]',
     accent: 'text-[#8fd8f2] border-[#8fd8f2]',
     tag: 'text-white border-white',
+    missingTag: 'text-[#a9c3d1] border-[#8fa9b8]',
     photoBorder: 'border-[#f3eee3]',
   },
   gray: {
@@ -96,8 +104,16 @@ const THEME_CLASSES: Record<
     body: 'text-[#2c4a5c]',
     accent: 'text-[#007da3] border-[#007da3]',
     tag: 'text-[#0b2e44] border-[#0b2e44]',
+    missingTag: 'text-[#5d7383] border-[#7d93a3]',
     photoBorder: 'border-white',
   },
+};
+
+/** Screen-reader prefix for each tag state; the check / ✕ icons are hidden. */
+const TAG_STATE_LABELS: Record<GroupCardTagState, string> = {
+  match: 'Matches your filter: ',
+  missing: 'Does not match your filter: ',
+  plain: '',
 };
 
 /** Spanish campuses use a long "Christ Fellowship Español …" label; shorten to "CFE …" on cards. */
@@ -275,21 +291,20 @@ export function GroupHitV2({
   hit,
   backUrl,
   isGeoSearch = false,
-  isVirtualFilterActive = false,
   campusCityByName = {},
   theme = 'light',
   alignRowsInGrid = false,
+  selectedTagFilters = {},
 }: {
   hit: GroupType;
   backUrl?: string;
   isGeoSearch?: boolean;
-  /** When the "Virtual" meeting-type filter is active, the location line reads
-   * "Online" instead of a physical meeting location. */
-  isVirtualFilterActive?: boolean;
   campusCityByName?: Record<string, string>;
   theme?: GroupCardTheme;
   /** In a CSS grid, line the card's rows up with the other cards in its grid row. */
   alignRowsInGrid?: boolean;
+  /** Picked `groupFor`, `peopleWhoAre` and `topics` values; they set each tag's state. */
+  selectedTagFilters?: GroupCardTagFilters;
 }) {
   const styles = THEME_CLASSES[theme];
 
@@ -315,10 +330,7 @@ export function GroupHitV2({
   // An online group has no physical location, so it never shows a city or
   // distance, whatever the filters or search mode.
   const meetingType = hit.meetingType?.trim().toLowerCase();
-  const isOnline =
-    meetingType === 'virtual' ||
-    meetingType === 'online' ||
-    isVirtualFilterActive;
+  const isOnline = meetingType === 'virtual' || meetingType === 'online';
 
   const cityLabel = groupHitCityLabel(hit, campusCityByName);
   const locationLabel = isOnline
@@ -329,13 +341,7 @@ export function GroupHitV2({
 
   const schedule = formatGroupCardSchedule(hit.meetingDay, hit.meetingTime);
   const photos = getCardPhotos(hit);
-  const groupFor = hit.groupFor?.trim();
-  const tags = [
-    ...new Set([
-      ...(groupFor && groupFor !== 'Anyone' ? [groupFor] : []),
-      ...splitGroupTopics(hit.topics),
-    ]),
-  ].slice(0, MAX_CARD_TAGS);
+  const tags = getGroupCardTags(hit, selectedTagFilters);
   const campusLabel = formatGroupHitCampusName(hit.campusName || '');
 
   return (
@@ -388,15 +394,29 @@ export function GroupHitV2({
       </p>
 
       <div className='flex flex-wrap content-start gap-2'>
-        {tags.map((tag) => (
+        {tags.map(({ label, state }) => (
           <span
-            key={tag}
+            key={label}
             className={cn(
-              'rounded-full border-[1.5px] px-3 py-1.5 text-sm font-semibold leading-[1.2]',
-              styles.tag,
+              'flex items-center gap-1 rounded-full border-[1.5px] px-3 py-1.5 text-sm font-semibold leading-[1.2]',
+              state === 'match' && 'border-ocean bg-ocean text-white',
+              state === 'missing' && cn('border-dashed', styles.missingTag),
+              state === 'plain' && styles.tag,
             )}
           >
-            {tag}
+            {state !== 'plain' && (
+              <span aria-hidden className='flex'>
+                <Icon
+                  name={state === 'match' ? 'check' : 'x'}
+                  size={14}
+                  color='currentColor'
+                />
+              </span>
+            )}
+            {TAG_STATE_LABELS[state] && (
+              <span className='sr-only'>{TAG_STATE_LABELS[state]}</span>
+            )}
+            {label}
           </span>
         ))}
       </div>

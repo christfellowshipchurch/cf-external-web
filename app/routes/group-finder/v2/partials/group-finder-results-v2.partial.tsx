@@ -4,6 +4,7 @@ import { cn } from '~/lib/utils';
 import { GROUP_FINDER_LOADER_HITS_PER_PAGE } from '../../components/build-group-finder-algolia-search';
 import type { LoaderReturnType } from '../../loader';
 import type { GroupType } from '../../types';
+import type { GroupCardTagFilters } from '../group-card-tags';
 import {
   GroupFinderHelpStrip,
   GroupFinderNoResults,
@@ -34,7 +35,6 @@ export function GroupFinderResultsV2({
   isLoading,
   fromGroupFinderUrl,
   isGeoSearch,
-  isVirtualFilterActive,
   campusCityByName,
   query,
   onAdjustFilters,
@@ -42,13 +42,14 @@ export function GroupFinderResultsV2({
   showHeader,
   showGroupsLaunchNotify = false,
   pagination,
+  selectedTagFilters = {},
+  isClosestMatch = false,
 }: {
   groupHits: GroupType[];
   groupNbHits: number;
   isLoading: boolean;
   fromGroupFinderUrl: string;
   isGeoSearch: boolean;
-  isVirtualFilterActive: boolean;
   campusCityByName: LoaderReturnType['campusCityByName'];
   query?: string;
   onAdjustFilters: () => void;
@@ -58,6 +59,10 @@ export function GroupFinderResultsV2({
   /** The header then carries the launch prompt, so it stays up while loading. */
   showGroupsLaunchNotify?: boolean;
   pagination: ReactNode;
+  /** Picked tag filter values, so each card can mark its tags as match or missing. */
+  selectedTagFilters?: GroupCardTagFilters;
+  /** Nothing met any picked filter, so the grid shows the closest groups instead. */
+  isClosestMatch?: boolean;
 }) {
   const { isStalled, hasLoadError, retry } = useGroupFinderLoadState();
   const view = getGroupFinderResultsView({
@@ -101,25 +106,32 @@ export function GroupFinderResultsV2({
               )}
             </div>
           ) : (
-            <div
-              className={cn(
-                RESULTS_GRID_CLASS,
-                isLoading && 'opacity-60 pointer-events-none',
-              )}
-            >
-              {groupHits.map((hit, index) => (
-                <GroupHitV2
-                  key={hit.objectID}
-                  hit={hit}
-                  backUrl={fromGroupFinderUrl}
-                  isGeoSearch={isGeoSearch}
-                  isVirtualFilterActive={isVirtualFilterActive}
-                  campusCityByName={campusCityByName}
-                  theme={themes[index]}
-                  alignRowsInGrid
+            <>
+              {isClosestMatch && !isLoading && (
+                <GroupFinderClosestMatchNote
+                  onAdjustFilters={onAdjustFilters}
                 />
-              ))}
-            </div>
+              )}
+              <div
+                className={cn(
+                  RESULTS_GRID_CLASS,
+                  isLoading && 'opacity-60 pointer-events-none',
+                )}
+              >
+                {groupHits.map((hit, index) => (
+                  <GroupHitV2
+                    key={hit.objectID}
+                    hit={hit}
+                    backUrl={fromGroupFinderUrl}
+                    isGeoSearch={isGeoSearch}
+                    campusCityByName={campusCityByName}
+                    theme={themes[index]}
+                    alignRowsInGrid
+                    selectedTagFilters={selectedTagFilters}
+                  />
+                ))}
+              </div>
+            </>
           )}
         </div>
         {view !== 'error' && pagination}
@@ -129,6 +141,33 @@ export function GroupFinderResultsV2({
           </div>
         )}
       </div>
+    </div>
+  );
+}
+
+/** "Closest match" label over the grid when no group meets any picked filter. */
+function GroupFinderClosestMatchNote({
+  onAdjustFilters,
+}: {
+  onAdjustFilters: () => void;
+}) {
+  return (
+    <div className='mb-6 flex flex-col gap-3 rounded-2xl bg-[#e6f4fa] p-5 md:flex-row md:items-center md:justify-between md:gap-6'>
+      <div className='flex flex-col gap-1'>
+        <h2 className='text-xl font-extrabold leading-[1.2] text-[#0b2e44]'>
+          Closest match
+        </h2>
+        <p className='text-base leading-[1.45] text-[#5e6670]'>
+          No group has everything you picked yet. These are the closest ones.
+        </p>
+      </div>
+      <button
+        type='button'
+        onClick={onAdjustFilters}
+        className='h-12 shrink-0 self-start rounded-[10px] border-[1.5px] border-ocean bg-white px-6 text-base font-bold leading-[1.3] text-ocean transition-colors hover:bg-white/70 md:self-auto'
+      >
+        Adjust filters
+      </button>
     </div>
   );
 }
