@@ -4,14 +4,11 @@ import { Link, useLocation } from 'react-router';
 import { getPreviousNavigationHref } from '~/lib/navigation-history';
 import { cn } from '~/lib/utils';
 import { Icon } from '~/primitives/icon/icon';
-import { GroupFinderQueryInput } from '../../components/group-finder-query-input.component';
+import { GroupSearchField } from './group-search-field.component';
 import {
   GROUP_FINDER_BACK_FALLBACK,
   resolveGroupFinderBackHref,
 } from '../group-finder-back-href';
-
-/** The search and filter strip the header's Search buttons lead to. */
-export const GROUP_FINDER_FILTERS_ID = 'group-finder-filters';
 
 /**
  * Groups Finder 2.0 page header (CFDP-4609).
@@ -23,19 +20,21 @@ export const GROUP_FINDER_FILTERS_ID = 'group-finder-filters';
  * Desktop: the white "Groups" header under the site navbar, with the search
  * field on the right.
  *
- * Filters opens the filter panel (CFDP-4596). Search scrolls back up to the
- * filter strip's search field until the search screens (CFDP-4600) exist.
+ * Filters opens the filter panel (CFDP-4596). Search, and the desktop search
+ * field, open the search screen (CFDP-4600).
  */
 export function GroupFinderHeader({
   query,
-  onQueryCommit,
   filterCount,
   onOpenFilters,
+  onOpenSearch,
+  onClearSearch,
 }: {
   query: string | undefined;
-  onQueryCommit: (nextQuery: string) => void;
   filterCount: number;
   onOpenFilters: () => void;
+  onOpenSearch: () => void;
+  onClearSearch: () => void;
 }) {
   const { pathname } = useLocation();
   const [backHref, setBackHref] = useState(GROUP_FINDER_BACK_FALLBACK);
@@ -61,15 +60,6 @@ export function GroupFinderHeader({
     observer.observe(header);
     return () => observer.disconnect();
   }, []);
-
-  const scrollToSearch = () => {
-    document
-      .querySelector<HTMLInputElement>(
-        `#${GROUP_FINDER_FILTERS_ID} input[type='search']`,
-      )
-      ?.focus({ preventScroll: true });
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
 
   const backLink = (iconSize: number) => (
     <Link
@@ -102,7 +92,7 @@ export function GroupFinderHeader({
           <button
             type='button'
             aria-label='Search groups'
-            onClick={scrollToSearch}
+            onClick={onOpenSearch}
             className='flex size-10 shrink-0 items-center justify-center rounded-full border-[1.5px] border-[#D9E2E8] bg-white text-text-primary'
           >
             <Icon name='searchAlt' size={18} color='currentColor' />
@@ -144,7 +134,7 @@ export function GroupFinderHeader({
           <button
             type='button'
             aria-label='Search groups'
-            onClick={scrollToSearch}
+            onClick={onOpenSearch}
             className='flex size-[38px] shrink-0 items-center justify-center rounded-full border-[1.5px] border-[#D9E2E8] bg-white text-text-primary'
           >
             <Icon name='searchAlt' size={17} color='currentColor' />
@@ -162,10 +152,11 @@ export function GroupFinderHeader({
               Find people to do life with, near you or online.
             </p>
           </div>
-          <GroupFinderQueryInput
+          <GroupSearchField
             variant='hero'
             query={query}
-            onQueryCommit={onQueryCommit}
+            onOpen={onOpenSearch}
+            onClear={onClearSearch}
           />
         </div>
       </div>

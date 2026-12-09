@@ -73,8 +73,10 @@ import { GroupFinderCampusControl } from '../v2/components/campus-control.compon
 import { GroupFinderHeader } from '../v2/components/group-finder-header.component';
 import { GroupFinderFiltersBar } from '../v2/components/group-finder-filters-bar.component';
 import { GroupFiltersPanel } from '../v2/components/group-filters-panel.component';
+import { GroupSearchScreen } from '../v2/components/group-search-screen.component';
 import { getAppliedFilterChips } from '../v2/group-filter-options';
 import type { StartingPoint } from '../v2/place-search';
+import { GROUP_SEARCH_HIGHLIGHT_ATTRIBUTES } from '../v2/group-search-match';
 
 /**
  * Group finder data flow (SSR-friendly):
@@ -351,6 +353,8 @@ export const GroupSearch = () => {
 
   // Groups Finder 2.0 filter panel (CFDP-4596).
   const [filtersOpen, setFiltersOpen] = useState(false);
+  // Groups Finder 2.0 search screen (CFDP-4600).
+  const [searchOpen, setSearchOpen] = useState(false);
   const appliedFilterChips = getAppliedFilterChips({
     ...urlState,
     age: ageInput.trim().length >= 2 ? ageInput : undefined,
@@ -466,12 +470,21 @@ export const GroupSearch = () => {
   return (
     <>
       {groupFinderV2 && (
-        <GroupFinderHeader
-          query={urlState.query}
-          onQueryCommit={commitQuery}
-          filterCount={appliedFilterChips.length}
-          onOpenFilters={() => setFiltersOpen(true)}
-        />
+        <>
+          <GroupFinderHeader
+            query={urlState.query}
+            filterCount={appliedFilterChips.length}
+            onOpenFilters={() => setFiltersOpen(true)}
+            onOpenSearch={() => setSearchOpen(true)}
+            onClearSearch={() => commitQuery('')}
+          />
+          <GroupSearchScreen
+            open={searchOpen}
+            onOpenChange={setSearchOpen}
+            query={urlState.query}
+            onSearch={commitQuery}
+          />
+        </>
       )}
       <div
         className={cn(
@@ -516,6 +529,9 @@ export const GroupSearch = () => {
                       )
                     : undefined
                 }
+                attributesToHighlight={
+                  groupFinderV2 ? GROUP_SEARCH_HIGHLIGHT_ATTRIBUTES : undefined
+                }
               />
               {GROUP_FINDER_FACET_ATTRIBUTES.map((attribute) => (
                 <GroupFinderRefinementCollector
@@ -528,7 +544,8 @@ export const GroupSearch = () => {
                 <>
                   <GroupFinderFiltersBar
                     query={urlState.query}
-                    onQueryCommit={commitQuery}
+                    onOpenSearch={() => setSearchOpen(true)}
+                    onClearSearch={() => commitQuery('')}
                     filterCount={appliedFilterChips.length}
                     onOpenFilters={() => setFiltersOpen(true)}
                   />
@@ -965,6 +982,7 @@ export const ResponsiveConfigure = ({
   hitsPerPageOverride,
   query,
   hardParams,
+  attributesToHighlight,
 }: {
   ageInput?: string;
   coordinates: {
@@ -980,6 +998,8 @@ export const ResponsiveConfigure = ({
     aroundLatLng?: string;
     aroundRadius: number | 'all';
   };
+  /** Groups Finder 2.0: highlights for the card match note. */
+  attributesToHighlight?: string[];
 }) => {
   const { isSmall, isMedium, isLarge, isXLarge } = useResponsive();
 
@@ -1021,6 +1041,7 @@ export const ResponsiveConfigure = ({
       aroundRadius={hardParams ? hardParams.aroundRadius : 'all'}
       aroundLatLngViaIP={false}
       getRankingInfo={true}
+      {...(attributesToHighlight && { attributesToHighlight })}
     />
   );
 };

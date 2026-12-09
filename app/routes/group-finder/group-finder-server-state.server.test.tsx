@@ -102,16 +102,22 @@ describe('/group-finder Algolia request count', () => {
       groupFinderV2: false,
       aroundRadius: 'all',
       filters: undefined,
+      attributesToHighlight: undefined,
     },
     {
       flag: 'on',
       groupFinderV2: true,
       aroundRadius: 40234,
       filters: 'campusName:"Jupiter"',
+      attributesToHighlight: [
+        'leaders.firstName',
+        'leaders.lastName',
+        'topics',
+      ],
     },
   ])(
-    'applies radius and campus only with the flag $flag',
-    async ({ groupFinderV2, aroundRadius, filters }) => {
+    'applies radius, campus only and match-note highlights only with the flag $flag',
+    async ({ groupFinderV2, aroundRadius, filters, attributesToHighlight }) => {
       const server = createSearchClient();
       await getGroupFinderServerState({
         searchClient: server.client,
@@ -132,6 +138,7 @@ describe('/group-finder Algolia request count', () => {
       };
       expect(main.params.aroundRadius).toBe(aroundRadius);
       expect(main.params.filters).toBe(filters);
+      expect(main.params.attributesToHighlight).toEqual(attributesToHighlight);
     },
   );
 });

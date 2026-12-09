@@ -217,6 +217,52 @@ describe('formatDistanceMiles', () => {
   });
 });
 
+describe('GroupHitV2 search match note', () => {
+  const none = { value: '', matchLevel: 'none' as const };
+  const full = { value: '', matchLevel: 'full' as const };
+
+  it('says who leads the group when the search matched a leader', () => {
+    renderGroupHit(
+      createGroupHit({
+        leaders: [
+          { id: 1, firstName: 'Ana', lastName: 'Diaz' },
+          { id: 2, firstName: 'Marcus', lastName: 'Reyes' },
+        ],
+        _highlightResult: {
+          leaders: [
+            { firstName: none, lastName: none },
+            { firstName: full, lastName: none },
+          ],
+        },
+      }),
+    );
+
+    expect(screen.getByText('Led by Marcus Reyes')).toBeInTheDocument();
+  });
+
+  it('turns a matched topic into a match tag', () => {
+    renderGroupHit(
+      createGroupHit({
+        topics: ['Bible Study', 'Finances'],
+        _highlightResult: { topics: [none, full] },
+      }),
+    );
+
+    expect(screen.getByText('Topic: Finances')).toBeInTheDocument();
+    expect(
+      screen.getByText(/Matches your filter:/).parentElement,
+    ).toHaveTextContent('Finances');
+  });
+
+  it('shows no note when nothing but the name matched', () => {
+    renderGroupHit(
+      createGroupHit({ _highlightResult: { topics: [none], leaders: null } }),
+    );
+
+    expect(screen.queryByText(/^Led by|^Topic:/)).not.toBeInTheDocument();
+  });
+});
+
 describe('groupCardThemesFor', () => {
   const ids = Array.from({ length: 12 }, (_, i) => `group-${i}`);
   const themes = groupCardThemesFor(ids);

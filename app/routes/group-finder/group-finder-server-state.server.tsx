@@ -12,6 +12,7 @@ import {
 } from './components/build-group-finder-algolia-search';
 import type { GroupFinderUrlState } from './group-finder-url-state';
 import { buildGroupFinderV2HardParams } from './v2/hard-search-params';
+import { GROUP_SEARCH_HIGHLIGHT_ATTRIBUTES } from './v2/group-search-match';
 
 export function buildGroupFinderServerUiState(
   indexName: string,
@@ -67,6 +68,9 @@ export function getGroupFinderServerState({
       query: urlState.query ?? '',
       aroundLatLngViaIP: false,
       getRankingInfo: true,
+      ...(groupFinderV2 && {
+        attributesToHighlight: GROUP_SEARCH_HIGHLIGHT_ATTRIBUTES,
+      }),
     },
     refinementLists: GROUP_FINDER_FACET_ATTRIBUTES.map((attribute) => ({
       attribute,

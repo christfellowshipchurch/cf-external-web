@@ -8,6 +8,7 @@ import {
   type GroupCardTagState,
   getGroupCardTags,
 } from '../group-card-tags';
+import { getGroupSearchMatch } from '../group-search-match';
 
 const MAX_CARD_PHOTOS = 3;
 
@@ -69,6 +70,8 @@ const THEME_CLASSES: Record<
     tag: string;
     missingTag: string;
     photoBorder: string;
+    /** Search match note ("Led by …"); the Figma's light-blue on dark. */
+    matchNote: string;
   }
 > = {
   light: {
@@ -79,6 +82,7 @@ const THEME_CLASSES: Record<
     tag: 'text-[#0b2e44] border-[#0b2e44]',
     missingTag: 'text-[#5d7383] border-[#7d93a3]',
     photoBorder: 'border-white',
+    matchNote: 'text-[#007da3]',
   },
   sky: {
     card: 'bg-[#a9ddf3]',
@@ -88,6 +92,7 @@ const THEME_CLASSES: Record<
     tag: 'text-[#0b2e44] border-[#0b2e44]',
     missingTag: 'text-[#4f6878] border-[#6f8999]',
     photoBorder: 'border-white',
+    matchNote: 'text-[#005f80]',
   },
   dark: {
     card: 'bg-[#0b3a52]',
@@ -97,6 +102,7 @@ const THEME_CLASSES: Record<
     tag: 'text-white border-white',
     missingTag: 'text-[#a9c3d1] border-[#8fa9b8]',
     photoBorder: 'border-[#f3eee3]',
+    matchNote: 'text-[#8fd8f2]',
   },
   gray: {
     card: 'bg-[#f1f3f4]',
@@ -106,6 +112,7 @@ const THEME_CLASSES: Record<
     tag: 'text-[#0b2e44] border-[#0b2e44]',
     missingTag: 'text-[#5d7383] border-[#7d93a3]',
     photoBorder: 'border-white',
+    matchNote: 'text-[#007da3]',
   },
 };
 
@@ -341,7 +348,17 @@ export function GroupHitV2({
 
   const schedule = formatGroupCardSchedule(hit.meetingDay, hit.meetingTime);
   const photos = getCardPhotos(hit);
-  const tags = getGroupCardTags(hit, selectedTagFilters);
+  // A topic the search matched turns into a match tag, like a picked filter.
+  const searchMatch = getGroupSearchMatch(hit);
+  const tags = getGroupCardTags(
+    hit,
+    searchMatch?.kind === 'topic'
+      ? {
+          ...selectedTagFilters,
+          topics: [...(selectedTagFilters.topics ?? []), ...searchMatch.topics],
+        }
+      : selectedTagFilters,
+  );
   const campusLabel = formatGroupHitCampusName(hit.campusName || '');
 
   return (
@@ -379,14 +396,28 @@ export function GroupHitV2({
 
       <PhotoCollage photos={photos} borderClass={styles.photoBorder} />
 
-      <h3
-        className={cn(
-          'text-[30px] font-extrabold leading-[1.05] tracking-[-0.3px] line-clamp-3 break-words',
-          styles.heading,
+      {/* Title and the search match note share one grid row. */}
+      <div className='flex flex-col gap-1.5'>
+        <h3
+          className={cn(
+            'text-[30px] font-extrabold leading-[1.05] tracking-[-0.3px] line-clamp-3 break-words',
+            styles.heading,
+          )}
+        >
+          {hit.title}
+        </h3>
+        {searchMatch && (
+          <p
+            className={cn(
+              'flex items-center gap-1.5 text-[15px] font-bold leading-[1.3]',
+              styles.matchNote,
+            )}
+          >
+            <Icon name='searchAlt' size={14} color='currentColor' />
+            {searchMatch.note}
+          </p>
         )}
-      >
-        {hit.title}
-      </h3>
+      </div>
 
       {/* Summary and tags always render (even empty) to keep the six grid rows. */}
       <p className={cn('text-[15px] leading-[1.45] line-clamp-3', styles.body)}>

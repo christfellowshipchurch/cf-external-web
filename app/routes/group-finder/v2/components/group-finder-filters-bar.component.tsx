@@ -3,26 +3,28 @@ import { useEffect, useState } from 'react';
 import { FinderStickyBar } from '~/components/finders/finder-sticky-bar.component';
 import { cn } from '~/lib/utils';
 import { Icon } from '~/primitives/icon/icon';
-import { GroupFinderQueryInput } from '../../components/group-finder-query-input.component';
-import { GROUP_FINDER_FILTERS_ID } from './group-finder-header.component';
+import { GroupSearchField } from './group-search-field.component';
 
 /** How far the page scrolls before the bar slims down. */
 const SLIM_AFTER_PX = 160;
 
 /**
- * Groups Finder 2.0 filter strip: search plus the Filters button with its
+ * Groups Finder 2.0 filter strip: the search field (it opens the search
+ * screen, CFDP-4600) plus the Filters button with its
  * applied-filter count. On desktop it sticks and slims once the page scrolls,
  * and search lives in the page header instead. On phones it scrolls away and
  * the header's slim bar (CFDP-4609) carries Filters and Search.
  */
 export function GroupFinderFiltersBar({
   query,
-  onQueryCommit,
+  onOpenSearch,
+  onClearSearch,
   filterCount,
   onOpenFilters,
 }: {
   query: string | undefined;
-  onQueryCommit: (query: string) => void;
+  onOpenSearch: () => void;
+  onClearSearch: () => void;
   filterCount: number;
   onOpenFilters: () => void;
 }) {
@@ -38,14 +40,17 @@ export function GroupFinderFiltersBar({
   return (
     <FinderStickyBar className='max-md:static'>
       <div
-        id={GROUP_FINDER_FILTERS_ID}
         className={cn(
           'mx-auto flex w-full min-w-0 max-w-screen-content items-center gap-3 transition-[padding] duration-200',
           slim ? 'py-2' : 'py-4',
         )}
       >
         <div className='min-w-0 flex-1 md:hidden'>
-          <GroupFinderQueryInput query={query} onQueryCommit={onQueryCommit} />
+          <GroupSearchField
+            query={query}
+            onOpen={onOpenSearch}
+            onClear={onClearSearch}
+          />
         </div>
         <button
           type='button'
