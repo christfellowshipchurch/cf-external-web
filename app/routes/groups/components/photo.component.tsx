@@ -1,39 +1,24 @@
 import { cn } from '~/lib/utils';
-import Icon from '~/primitives/icon';
 
-/**
- * A photo slot on the About groups page. Final photos come from Austin; until
- * a slot has a `src`, it shows a tinted placeholder of the same size.
- */
+/** A photo on the About groups page, cropped to fill its slot. */
 export function Photo({
   src,
-  alt = '',
+  alt,
   className,
+  loading = 'lazy',
 }: {
-  src?: string;
-  alt?: string;
+  src: string;
+  alt: string;
   className?: string;
+  /** `eager` for photos above the fold, such as the hero. */
+  loading?: 'lazy' | 'eager';
 }) {
-  if (src) {
-    return (
-      <img
-        src={src}
-        alt={alt}
-        loading='lazy'
-        className={cn('object-cover', className)}
-      />
-    );
-  }
-
   return (
-    <div
-      aria-hidden
-      className={cn(
-        'flex items-center justify-center bg-[#d6ebf3] text-ocean/40',
-        className,
-      )}
-    >
-      <Icon name='group' size={40} color='currentColor' />
-    </div>
+    <img
+      src={src}
+      alt={alt}
+      loading={loading}
+      className={cn('bg-[#d6ebf3] object-cover', className)}
+    />
   );
 }

@@ -8,6 +8,8 @@ import { Photo } from '../components/photo.component';
 const options = [
   {
     title: 'Groups',
+    image: '/assets/images/groups/groups.webp',
+    alt: 'A large group posing together outdoors',
     description:
       'The same people, meeting regularly to grow together. Find one near you or online.',
     linkText: 'Find a group',
@@ -16,6 +18,8 @@ const options = [
   },
   {
     title: 'Classes',
+    image: '/assets/images/groups/classes.webp',
+    alt: 'A class talking around a table with laptops',
     description:
       'A set number of weeks, learning one topic together. Start and finish as a class.',
     linkText: 'Browse classes',
@@ -40,7 +44,11 @@ export function GroupsOrClasses() {
               key={option.title}
               className={`flex items-center gap-4 rounded-2xl p-2.5 md:gap-6 md:p-3 ${option.background}`}
             >
-              <Photo className='size-[88px] shrink-0 rounded-xl md:size-[168px]' />
+              <Photo
+                src={option.image}
+                alt={option.alt}
+                className='size-[88px] shrink-0 rounded-xl md:size-[168px]'
+              />
               <div className='flex flex-col gap-1 py-1 pr-2 md:gap-2 md:pr-6'>
                 <h3 className='text-lg font-extrabold leading-[1.3] text-text-primary md:text-2xl'>
                   {option.title}

@@ -41,9 +41,24 @@ export function AboutGroupsHero({ showRemindMe }: { showRemindMe: boolean }) {
 function PhotoMosaic({ className }: { className: string }) {
   return (
     <div className={cn('grid grid-cols-[1.63fr_1fr] grid-rows-2', className)}>
-      <Photo className='row-span-2 h-full w-full rounded-[14px] md:rounded-2xl' />
-      <Photo className='h-full w-full rounded-[14px] md:rounded-2xl' />
-      <Photo className='h-full w-full rounded-[14px] md:rounded-2xl' />
+      <Photo
+        src='/assets/images/groups/hero-main.webp'
+        alt='Friends with their arms around each other at sunset'
+        loading='eager'
+        className='row-span-2 h-full w-full rounded-[14px] md:rounded-2xl'
+      />
+      <Photo
+        src='/assets/images/groups/hero-coffee.webp'
+        alt='A small group laughing together over coffee'
+        loading='eager'
+        className='h-full w-full rounded-[14px] md:rounded-2xl'
+      />
+      <Photo
+        src='/assets/images/groups/hero-beach.webp'
+        alt='A group cheering together on the beach'
+        loading='eager'
+        className='h-full w-full rounded-[14px] md:rounded-2xl'
+      />
     </div>
   );
 }

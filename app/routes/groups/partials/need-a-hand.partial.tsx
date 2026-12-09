@@ -5,17 +5,24 @@ import {
 } from '~/components/modals';
 import Icon from '~/primitives/icon';
 
-/** Stand-ins for the groups team's faces until Austin sends their photos. */
+const teamPhotos = [
+  '/assets/images/groups/team-1.webp',
+  '/assets/images/groups/team-2.webp',
+  '/assets/images/groups/team-3.webp',
+];
+
+/** Faces of the groups team; decorative, since the label beside them names the team. */
 function TeamAvatars() {
   return (
     <div className='flex -space-x-3'>
-      {[0, 1, 2].map((index) => (
-        <span
-          key={index}
-          className='flex size-12 items-center justify-center rounded-full border-[3px] border-white bg-[#e6f4fa] text-ocean md:size-[60px]'
-        >
-          <Icon name='user' size={24} color='currentColor' />
-        </span>
+      {teamPhotos.map((src) => (
+        <img
+          key={src}
+          src={src}
+          alt=''
+          loading='lazy'
+          className='size-12 rounded-full border-[3px] border-white bg-[#e6f4fa] object-cover object-top md:size-[60px]'
+        />
       ))}
     </div>
   );
