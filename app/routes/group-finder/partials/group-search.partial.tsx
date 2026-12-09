@@ -197,6 +197,18 @@ export const GroupSearch = () => {
   const ageInputRef = useRef(ageInput);
   ageInputRef.current = ageInput;
 
+  // Every URL write goes through here. The router only updates `searchParams`
+  // on the next render, so one click that writes twice (e.g. a popup's Clear,
+  // which resets each section in turn) would build the second URL from the
+  // pre-click URL and undo the first. Advancing the ref here prevents that.
+  const writeUrl = useCallback(
+    (state: GroupFinderUrlState) => {
+      searchParamsRef.current = groupFinderUrlStateToParams(state);
+      updateUrlIfChanged(state);
+    },
+    [updateUrlIfChanged],
+  );
+
   // Back/forward and loader navigation: rehydrate age/geo/campus from URL (not in refinementList alone).
   useEffect(() => {
     const urlState = parseGroupFinderUrlState(searchParams);
@@ -261,9 +273,9 @@ export const GroupSearch = () => {
         merged.lat = next.lat ?? undefined;
         merged.lng = next.lng ?? undefined;
       }
-      updateUrlIfChanged(merged);
+      writeUrl(merged);
     },
-    [updateUrlIfChanged],
+    [writeUrl],
   );
 
   const setAgeInput = (next: string) => {
@@ -272,11 +284,11 @@ export const GroupSearch = () => {
     // filter UI threshold and avoids URL churn while the user starts typing.
     const ageValue = next.trim().length >= 2 ? next.trim() : undefined;
     const merged: GroupFinderUrlState = {
-      ...parseGroupFinderUrlState(searchParams),
+      ...parseGroupFinderUrlState(searchParamsRef.current),
       age: ageValue,
       page: 0,
     };
-    updateUrlIfChanged(merged);
+    writeUrl(merged);
   };
 
   useScrollToSearchResultsOnLoad(searchParams, (params) => {
@@ -301,14 +313,14 @@ export const GroupSearch = () => {
   // the URL effect above copies lat/lng back into `coordinates`.
   const updateV2UrlState = useCallback(
     (partial: Partial<GroupFinderUrlState>) => {
-      updateUrlIfChanged({
+      writeUrl({
         ...parseGroupFinderUrlState(searchParamsRef.current),
         age: ageInputRef.current || undefined,
         ...partial,
         page: 0,
       });
     },
-    [updateUrlIfChanged],
+    [writeUrl],
   );
 
   const startingPoint: StartingPoint | null =
@@ -407,7 +419,7 @@ export const GroupSearch = () => {
   const mergeUrlState = useCallback(
     (partial: Partial<GroupFinderUrlState>) => {
       const merged: GroupFinderUrlState = {
-        ...parseGroupFinderUrlState(searchParams),
+        ...parseGroupFinderUrlState(searchParamsRef.current),
         age: ageInput || undefined,
         lat: coordinates?.lat ?? undefined,
         lng: coordinates?.lng ?? undefined,
@@ -421,14 +433,14 @@ export const GroupSearch = () => {
   const commitQuery = useCallback(
     (nextQuery: string) => {
       const q = nextQuery.trim();
-      updateUrlIfChanged(
+      writeUrl(
         mergeUrlState({
           query: q || undefined,
           page: 0,
         }),
       );
     },
-    [mergeUrlState, updateUrlIfChanged],
+    [mergeUrlState, writeUrl],
   );
 
   // Refinement/pagination -> URL. Same-path URL changes are blocked from
@@ -443,7 +455,7 @@ export const GroupSearch = () => {
       typeof rawPage === 'number' && Number.isFinite(rawPage) && rawPage > 1
         ? Math.floor(rawPage) - 1
         : undefined;
-    updateUrlIfChanged(
+    writeUrl(
       mergeUrlState({
         refinementList:
           (indexUiState.refinementList as Record<string, string[]>) ??

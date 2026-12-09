@@ -308,8 +308,11 @@ export function StartingPointPicker({
           data-search-filters-portal
           className='fixed inset-0 z-[600] bg-black/50'
         />
+        {/* `data-finder-filter-scroll` exempts the picker from the filter
+            sheet's scroll lock, so its list scrolls and its map drags on touch. */}
         <Dialog.Content
           data-search-filters-portal
+          data-finder-filter-scroll
           aria-describedby={undefined}
           onOpenAutoFocus={(e) => {
             // Start in the search field, not on Close.
