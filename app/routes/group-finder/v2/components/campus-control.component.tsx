@@ -1,0 +1,245 @@
+import { useId, useMemo, useState } from 'react';
+import { useRefinementList } from 'react-instantsearch';
+
+import { cn } from '~/lib/utils';
+import { Icon } from '~/primitives/icon/icon';
+
+type LatLng = { lat: number; lng: number };
+
+const ONLINE_CAMPUS_PATTERN = /online|everywhere/i;
+
+/** Straight-line miles between two points (haversine). */
+export function milesBetween(a: LatLng, b: LatLng): number {
+  const toRad = (deg: number) => (deg * Math.PI) / 180;
+  const dLat = toRad(b.lat - a.lat);
+  const dLng = toRad(b.lng - a.lng);
+  const h =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.sin(dLng / 2) ** 2;
+  return 3958.8 * 2 * Math.asin(Math.sqrt(h));
+}
+
+function formatMiles(miles: number) {
+  return `${miles < 10 ? Math.round(miles * 10) / 10 : Math.round(miles)} mi away`;
+}
+
+/**
+ * Campus band (Figma 3602-2423, 3602-3198): pick one campus from the
+ * `campusName` facet, and optionally show only that campus's groups.
+ * Picking a campus ranks results (Rule 3); the switch makes it a hard limit.
+ */
+export function GroupFinderCampusControl({
+  campusGeoByName,
+  startingPoint,
+  campusOnly,
+  onCampusOnlyChange,
+  onClear,
+}: {
+  campusGeoByName: Record<string, LatLng>;
+  startingPoint: LatLng | null;
+  campusOnly: boolean;
+  onCampusOnlyChange: (campusOnly: boolean) => void;
+  /** Drops the campus and the switch in one URL write. */
+  onClear: () => void;
+}) {
+  const { items, refine } = useRefinementList({
+    attribute: 'campusName',
+    limit: 50,
+  });
+  const [listOpen, setListOpen] = useState(false);
+  const [search, setSearch] = useState('');
+  const switchId = useId();
+  const listId = useId();
+
+  const selected = items.find((item) => item.isRefined)?.value ?? null;
+
+  const campuses = useMemo(() => {
+    // Facet values shrink to the picked campus once "Only groups from this
+    // campus" is on, so every campus from the locations index is listed too.
+    const names = new Set([
+      ...items.map((item) => item.value),
+      ...Object.keys(campusGeoByName),
+    ]);
+    const rows = [...names].map((value) => {
+      const isOnline = ONLINE_CAMPUS_PATTERN.test(value);
+      const geo = campusGeoByName[value];
+      const miles =
+        !isOnline && geo && startingPoint
+          ? milesBetween(startingPoint, geo)
+          : null;
+      return { value, label: value, isOnline, miles };
+    });
+    // Nearest first when a starting point is set; online campuses last.
+    return rows.sort(
+      (a, b) =>
+        Number(a.isOnline) - Number(b.isOnline) ||
+        (a.miles ?? Infinity) - (b.miles ?? Infinity) ||
+        a.label.localeCompare(b.label),
+    );
+  }, [items, campusGeoByName, startingPoint]);
+
+  const query = search.trim().toLowerCase();
+  const visible = query
+    ? campuses.filter((c) => c.label.toLowerCase().includes(query))
+    : campuses;
+
+  const choose = (value: string) => {
+    // Single select: drop the old pick before adding the new one.
+    items.forEach((item) => {
+      if (item.isRefined && item.value !== value) refine(item.value);
+    });
+    if (value !== selected) refine(value);
+    setListOpen(false);
+    setSearch('');
+  };
+
+  return (
+    <div className='flex w-full min-w-0 flex-col gap-2'>
+      <div className='flex flex-col rounded-xl bg-navy text-white'>
+        <button
+          type='button'
+          aria-expanded={listOpen}
+          aria-controls={listId}
+          onClick={() => setListOpen((open) => !open)}
+          className='flex w-full flex-col gap-1 px-4 pb-3 pt-3 text-left'
+        >
+          <span className='text-xs font-bold uppercase tracking-wider text-white/70'>
+            Your campus
+          </span>
+          <span className='flex w-full items-center gap-2'>
+            <Icon name='church' size={20} className='shrink-0' />
+            <span className='min-w-0 flex-1 truncate text-lg font-bold'>
+              {selected ?? 'Choose your campus'}
+            </span>
+            <Icon
+              name={listOpen ? 'chevronUp' : 'chevronDown'}
+              size={20}
+              className='shrink-0'
+            />
+          </span>
+        </button>
+        <div className='mx-4 flex items-center justify-between gap-3 border-t border-white/20 py-3'>
+          <label htmlFor={switchId} className='text-sm'>
+            Only groups from this campus
+          </label>
+          <button
+            id={switchId}
+            type='button'
+            role='switch'
+            aria-checked={campusOnly}
+            disabled={!selected}
+            onClick={() => onCampusOnlyChange(!campusOnly)}
+            className={cn(
+              'relative h-6 w-10 shrink-0 rounded-full transition-colors disabled:cursor-not-allowed disabled:opacity-50',
+              campusOnly ? 'bg-ocean' : 'bg-white/30',
+            )}
+          >
+            <span
+              className={cn(
+                'absolute left-0 top-0.5 size-5 rounded-full bg-white shadow transition-transform',
+                campusOnly ? 'translate-x-[18px]' : 'translate-x-0.5',
+              )}
+            />
+          </button>
+        </div>
+      </div>
+      <p className='text-xs text-text-secondary'>
+        A group&apos;s campus can differ from where it meets.
+      </p>
+
+      {listOpen ? (
+        <div
+          id={listId}
+          className='flex flex-col gap-2 rounded-xl border border-[#E5E7EB] bg-white p-3 shadow-md'
+        >
+          <div className='flex min-h-11 items-center gap-2 rounded-full border border-[#DEE0E3] px-3'>
+            <Icon
+              name='search'
+              size={18}
+              className='shrink-0 text-text-secondary'
+            />
+            <input
+              type='search'
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder='Search campuses'
+              aria-label='Search campuses'
+              className='min-w-0 flex-1 bg-transparent text-base text-text-primary outline-none placeholder:text-[#909090] md:text-sm'
+            />
+          </div>
+          <ul className='flex max-h-72 flex-col overflow-y-auto'>
+            {visible.map((campus) => {
+              const isSelected = campus.value === selected;
+              const detail = campus.isOnline
+                ? 'Meets by video · any location'
+                : campus.miles != null
+                  ? formatMiles(campus.miles)
+                  : null;
+              return (
+                <li
+                  key={campus.value}
+                  className='border-b border-[#E5E7EB] last:border-0'
+                >
+                  <button
+                    type='button'
+                    aria-pressed={isSelected}
+                    onClick={() => choose(campus.value)}
+                    className='flex w-full items-center gap-3 py-2.5 text-left'
+                  >
+                    <span
+                      className={cn(
+                        'flex size-9 shrink-0 items-center justify-center rounded-lg bg-[#F1F5F8] text-navy',
+                        isSelected && 'bg-[#E3F2F8] text-ocean',
+                      )}
+                    >
+                      <Icon
+                        name={campus.isOnline ? 'globe' : 'church'}
+                        size={18}
+                      />
+                    </span>
+                    <span className='flex min-w-0 flex-1 flex-col'>
+                      <span className='truncate text-sm font-semibold text-navy'>
+                        {campus.label}
+                      </span>
+                      {isSelected || detail ? (
+                        <span
+                          className={cn(
+                            'truncate text-xs text-text-secondary',
+                            isSelected && 'text-ocean',
+                          )}
+                        >
+                          {[isSelected && 'Your campus', detail]
+                            .filter(Boolean)
+                            .join(' · ')}
+                        </span>
+                      ) : null}
+                    </span>
+                    {isSelected ? (
+                      <span className='flex size-5 shrink-0 items-center justify-center rounded-full bg-ocean text-white'>
+                        <Icon name='check' size={14} />
+                      </span>
+                    ) : null}
+                  </button>
+                </li>
+              );
+            })}
+            {visible.length === 0 ? (
+              <li className='py-3 text-sm text-text-secondary'>
+                No campus matches “{search}”.
+              </li>
+            ) : null}
+          </ul>
+          {selected ? (
+            <button
+              type='button'
+              onClick={onClear}
+              className='self-start text-sm font-semibold text-ocean'
+            >
+              Clear campus
+            </button>
+          ) : null}
+        </div>
+      ) : null}
+    </div>
+  );
+}

@@ -1,5 +1,8 @@
 import type { SearchFilterDesktopItem } from '~/components/finders/search-filters';
-import type { FilterPopupData } from '~/components/finders/search-filters/filter-popup.component';
+import type {
+  FilterPopupData,
+  FilterPopupSection,
+} from '~/components/finders/search-filters/filter-popup.component';
 
 /** Desktop popover + mobile overflow sheet title (pill label remains “More”). */
 export const GROUP_FINDER_MORE_POPUP_TITLE = 'More Filters';
@@ -14,7 +17,20 @@ export type GroupSearchDesktopFilterOpts = {
   setCoordinates: (coordinates: Coordinates) => void;
   locationSource: 'zip' | 'gps' | null;
   onLocationKind: (kind: 'zip' | 'gps' | null) => void;
+  /**
+   * Groups Finder 2.0 controls. When set, they replace the meeting type and
+   * ZIP/GPS rows (Location) and the campus dropdown (People).
+   */
+  v2Sections?: {
+    distance: GroupFinderCustomSection;
+    campus: GroupFinderCustomSection;
+  };
 };
+
+type GroupFinderCustomSection = Pick<
+  FilterPopupSection,
+  'render' | 'hasCustomSelection' | 'resetCustom'
+>;
 
 /** Desktop / compact filter definitions (same sections as legacy `DesktopGroupFilters`). */
 export function getGroupSearchDesktopFilters(
@@ -28,35 +44,37 @@ export function getGroupSearchDesktopFilters(
       icon: 'map',
       data: {
         showFooter: true,
-        content: [
-          {
-            title: 'I want to meet...',
-            attribute: 'meetingType',
-            isMeetingType: true,
-          },
-          // Zip/distance rows render location inputs, not refinement items; the
-          // attribute is a placeholder for the popup hooks. It must be one this
-          // popup already owns (`meetingType`) so campus selections (People)
-          // don't count toward — or get cleared by — the Location pill.
-          {
-            title: 'Filter by zip code',
-            attribute: 'meetingType',
-            isLocation: true,
-            coordinates: opts.coordinates,
-            setCoordinates: opts.setCoordinates,
-            locationSource: opts.locationSource,
-            onLocationKind: opts.onLocationKind,
-          },
-          {
-            title: 'Filter by distance',
-            attribute: 'meetingType',
-            isCurrentLocation: true,
-            coordinates: opts.coordinates,
-            setCoordinates: opts.setCoordinates,
-            locationSource: opts.locationSource,
-            onLocationKind: opts.onLocationKind,
-          },
-        ],
+        content: opts.v2Sections
+          ? [{ attribute: 'meetingType', ...opts.v2Sections.distance }]
+          : [
+              {
+                title: 'I want to meet...',
+                attribute: 'meetingType',
+                isMeetingType: true,
+              },
+              // Zip/distance rows render location inputs, not refinement items; the
+              // attribute is a placeholder for the popup hooks. It must be one this
+              // popup already owns (`meetingType`) so campus selections (People)
+              // don't count toward — or get cleared by — the Location pill.
+              {
+                title: 'Filter by zip code',
+                attribute: 'meetingType',
+                isLocation: true,
+                coordinates: opts.coordinates,
+                setCoordinates: opts.setCoordinates,
+                locationSource: opts.locationSource,
+                onLocationKind: opts.onLocationKind,
+              },
+              {
+                title: 'Filter by distance',
+                attribute: 'meetingType',
+                isCurrentLocation: true,
+                coordinates: opts.coordinates,
+                setCoordinates: opts.setCoordinates,
+                locationSource: opts.locationSource,
+                onLocationKind: opts.onLocationKind,
+              },
+            ],
       },
     },
     {
@@ -75,11 +93,13 @@ export function getGroupSearchDesktopFilters(
             title: 'I want to meet people who are...',
             attribute: 'peopleWhoAre',
           },
-          {
-            title: 'I want to meet people who attend...',
-            attribute: 'campusName',
-            isDropdown: true,
-          },
+          opts.v2Sections
+            ? { attribute: 'campusName', ...opts.v2Sections.campus }
+            : {
+                title: 'I want to meet people who attend...',
+                attribute: 'campusName',
+                isDropdown: true,
+              },
           {
             title: 'Your Age',
             attribute: 'minMaxAge',
