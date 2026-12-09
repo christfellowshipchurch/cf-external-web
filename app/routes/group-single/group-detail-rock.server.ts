@@ -280,6 +280,7 @@ function easternNow(now: Date): { day: number; time: string } {
  * schedule has ended or has no date in the next ~13 months. Reads DTSTART,
  * RDATE, EXDATE and an RRULE of DAILY, WEEKLY or MONTHLY with INTERVAL, BYDAY,
  * BYMONTHDAY, UNTIL and COUNT. Today counts until the start time has passed.
+ * EXDATE removes dates from both the rule and RDATE.
  * Not supported: BYSETPOS, negative BYMONTHDAY, and BYDAY on a DAILY rule.
  */
 export function nextMeetingDateFromIcal(
@@ -390,7 +391,12 @@ export function nextMeetingDateFromIcal(
   }
 
   for (const day of icalDateList(iCal, 'RDATE')) {
-    if (day >= firstDay && day <= lastDay && (next == null || day < next)) {
+    if (
+      day >= firstDay &&
+      day <= lastDay &&
+      !exdates.has(day) &&
+      (next == null || day < next)
+    ) {
       next = day;
     }
   }
