@@ -48,12 +48,6 @@ export interface FilterPopupSection {
   /** Which control last set `coordinates` (group finder split: zip vs GPS). */
   locationSource?: 'zip' | 'gps' | null;
   onLocationKind?: (kind: 'zip' | 'gps' | null) => void;
-  /** Renders a standalone control instead of the built-in ones (e.g. group finder 2.0 distance). */
-  render?: () => React.ReactNode;
-  /** With `render`: whether the control has a value, for the popup's Clear button. */
-  hasCustomSelection?: boolean;
-  /** With `render`: what the popup's Clear button does for this section. */
-  resetCustom?: () => void;
 }
 
 export interface FilterPopupData {
@@ -729,7 +723,6 @@ const FilterPopupContent = ({
     !Number.isNaN(c.lng);
 
   const hasSectionSelection = useMemo(() => {
-    if (data.render) return Boolean(data.hasCustomSelection);
     if (data.isLocation) {
       const zipRowUsesSource =
         data.onLocationKind != null || data.isCurrentLocation === true;
@@ -754,8 +747,6 @@ const FilterPopupContent = ({
     }
     return filteredItems.some((i) => i.isRefined);
   }, [
-    data.render,
-    data.hasCustomSelection,
     data.isLocation,
     data.isCurrentLocation,
     data.locationSource,
@@ -769,10 +760,6 @@ const FilterPopupContent = ({
   ]);
 
   const reset = useCallback(() => {
-    if (data.render) {
-      data.resetCustom?.();
-      return;
-    }
     items.forEach((item) => {
       if (item.isRefined) {
         refine(item.value);
@@ -791,8 +778,6 @@ const FilterPopupContent = ({
       data.onLocationKind?.(null);
     }
   }, [
-    data.render,
-    data.resetCustom,
     items,
     refine,
     setAgeInput,
@@ -826,8 +811,6 @@ const FilterPopupContent = ({
     meetingTypeButton: 'flex w-fit flex-wrap items-center gap-1.5',
     buttonRefined: 'bg-ocean !text-white hover:bg-navy',
   };
-
-  if (data.render) return <>{data.render()}</>;
 
   return (
     <>
