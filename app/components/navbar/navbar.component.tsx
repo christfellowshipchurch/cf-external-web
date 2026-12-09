@@ -22,6 +22,7 @@ import { MenuLink } from './types';
 import { getLatestMessageFeaturedUrl } from './get-latest-message-featured-url';
 import { SiteBanner } from '../site-banner';
 import { RootLoaderData } from '~/routes/navbar/loader';
+import type { LoaderReturnType as GroupFinderLoaderData } from '~/routes/group-finder/loader';
 import { WatchLiveButton } from './watch-live';
 import { useNavbarVisibility } from '~/providers/navbar-visibility-context';
 
@@ -59,6 +60,11 @@ export function Navbar() {
 
   // Check if navbar should be hidden for current route
   const isNavbarHidden = shouldHideNavbar(pathname);
+  // Groups Finder 2.0 swaps the navbar for its compact header on phones (CFDP-4609).
+  const groupFinderData = useRouteLoaderData('routes/group-finder') as
+    | Pick<GroupFinderLoaderData, 'groupFinderV2'>
+    | undefined;
+  const isHiddenOnMobile = groupFinderData?.groupFinderV2 === true;
 
   // Click outside detection to close dropdowns
   useEffect(() => {
@@ -260,6 +266,7 @@ export function Navbar() {
                 : 'fixed'
               : 'sticky',
             !isVisible && !openDropdown && '-translate-y-full',
+            isHiddenOnMobile && 'max-md:hidden',
           )}
           ref={navbarRef}
         >
