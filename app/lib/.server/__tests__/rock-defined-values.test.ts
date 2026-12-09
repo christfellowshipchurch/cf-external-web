@@ -48,6 +48,25 @@ describe('definedValuesV2Read', () => {
     ).toBe('new (Value, Guid)');
   });
 
+  // Rock sorts after the select: sorting on an unselected Order is a 500
+  // (the Help Me Find a Group hubs read broke this way).
+  it('selects Order for a sorted read even when fields leave it out', () => {
+    expect(
+      definedValuesV2Read({
+        definedTypeId: 625,
+        orderBy: 'Order',
+        fields: ['Guid', 'Value'],
+      }).body.select,
+    ).toBe('new (Guid, Value, Order)');
+  });
+
+  it('does not add Order to an unsorted read', () => {
+    expect(
+      definedValuesV2Read({ definedTypeId: 625, fields: ['Guid', 'Value'] })
+        .body.select,
+    ).toBe('new (Guid, Value)');
+  });
+
   it('returns an empty list when a Guid lookup misses', () => {
     expect(
       definedValuesV2Read({ guid: GUID }).map({ count: 0, items: [] }),
@@ -67,7 +86,7 @@ describe('definedValuesV2Read', () => {
     expect(read.path).toBe('definedvalues/search/definedValues');
     expect(read.body).toEqual({
       where: `DefinedTypeId == 631 && IsActive == true && Guid == "${GUID}"`,
-      select: 'new (Guid, Value)',
+      select: 'new (Guid, Value, Order)',
       sort: 'Order desc',
       limit: 2,
     });
