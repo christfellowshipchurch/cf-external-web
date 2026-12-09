@@ -34,7 +34,7 @@ describe('recent group searches', () => {
   it('reads bad stored data as empty', () => {
     localStorage.setItem(RECENT_GROUP_SEARCHES_KEY, '{not json');
     expect(readRecentGroupSearches()).toEqual([]);
-    localStorage.setItem(RECENT_GROUP_SEARCHES_KEY, '[1, "ok", ""]');
+    localStorage.setItem(RECENT_GROUP_SEARCHES_KEY, '[1, "ok", "", "OK"]');
     expect(readRecentGroupSearches()).toEqual(['ok']);
   });
 });

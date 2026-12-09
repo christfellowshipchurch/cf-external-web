@@ -54,6 +54,31 @@ describe('getGroupSearchMatch', () => {
     ).toEqual({ kind: 'topic', note: 'Topic: Finances', topics: ['Finances'] });
   });
 
+  it('ignores a topic that matches only part of a longer search', () => {
+    // "Bible Basics" matches the title; the Bible Study topic is only partial.
+    expect(
+      getGroupSearchMatch({
+        leaders: null,
+        topics: ['Bible Study'],
+        _highlightResult: { topics: [partial] },
+      }),
+    ).toBeNull();
+  });
+
+  it('keeps a comma-joined topic whole, as the card shows it', () => {
+    expect(
+      getGroupSearchMatch({
+        leaders: null,
+        topics: ['Prayer, Finances'],
+        _highlightResult: { topics: [full] },
+      }),
+    ).toEqual({
+      kind: 'topic',
+      note: 'Topic: Prayer, Finances',
+      topics: ['Prayer, Finances'],
+    });
+  });
+
   it('returns null without highlights or with no leader or topic match', () => {
     expect(
       getGroupSearchMatch({ leaders: null, topics: ['Prayer'] }),

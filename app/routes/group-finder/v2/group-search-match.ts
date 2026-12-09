@@ -1,8 +1,4 @@
-import {
-  type GroupHighlight,
-  type GroupType,
-  splitGroupTopics,
-} from '../types';
+import { type GroupHighlight, type GroupType } from '../types';
 
 /**
  * Highlighted attributes Groups Finder 2.0 asks Algolia for. Algolia
@@ -57,13 +53,16 @@ export function getGroupSearchMatch(
   }
 
   // Highlights line up with the record's raw topics array, blanks included.
+  // Only a full match counts: "Bible Basics" matches the title, not the
+  // Bible Study topic. Topics stay whole so they match the card's tags.
   const topics: string[] = Array.isArray(hit.topics) ? hit.topics : [];
   const topicHighlights = Array.isArray(highlights.topics)
     ? highlights.topics
     : [];
   const matchedTopics = topics
-    .filter((_, i) => isMatch(topicHighlights[i]))
-    .flatMap((topic) => splitGroupTopics(topic));
+    .filter((_, i) => topicHighlights[i]?.matchLevel === 'full')
+    .map((topic) => String(topic).trim())
+    .filter(Boolean);
   if (matchedTopics.length > 0) {
     return {
       kind: 'topic',

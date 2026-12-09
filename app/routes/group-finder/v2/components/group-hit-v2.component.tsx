@@ -359,6 +359,14 @@ export function GroupHitV2({
         }
       : selectedTagFilters,
   );
+  // Matched by the search but not picked as a filter, for the screen-reader label.
+  const searchOnlyTopics = new Set(
+    searchMatch?.kind === 'topic'
+      ? searchMatch.topics.filter(
+          (topic) => !selectedTagFilters.topics?.includes(topic),
+        )
+      : [],
+  );
   const campusLabel = formatGroupHitCampusName(hit.campusName || '');
 
   return (
@@ -445,7 +453,11 @@ export function GroupHitV2({
               </span>
             )}
             {TAG_STATE_LABELS[state] && (
-              <span className='sr-only'>{TAG_STATE_LABELS[state]}</span>
+              <span className='sr-only'>
+                {state === 'match' && searchOnlyTopics.has(label)
+                  ? 'Matches your search: '
+                  : TAG_STATE_LABELS[state]}
+              </span>
             )}
             {label}
           </span>

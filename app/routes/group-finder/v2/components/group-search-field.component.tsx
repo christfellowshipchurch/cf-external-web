@@ -1,3 +1,5 @@
+import { useRef } from 'react';
+
 import { cn } from '~/lib/utils';
 import { Icon } from '~/primitives/icon/icon';
 
@@ -20,6 +22,7 @@ export function GroupSearchField({
   variant?: 'bar' | 'hero';
 }) {
   const current = query?.trim();
+  const openButtonRef = useRef<HTMLButtonElement>(null);
   const isHero = variant === 'hero';
 
   return (
@@ -30,6 +33,7 @@ export function GroupSearchField({
       )}
     >
       <button
+        ref={openButtonRef}
         type='button'
         onClick={onOpen}
         aria-haspopup='dialog'
@@ -56,7 +60,11 @@ export function GroupSearchField({
       {current && onClear && (
         <button
           type='button'
-          onClick={onClear}
+          onClick={() => {
+            onClear();
+            // The ✕ unmounts once the search is cleared; keep focus in the field.
+            openButtonRef.current?.focus();
+          }}
           aria-label='Clear search'
           className='flex size-8 shrink-0 items-center justify-center text-text-secondary'
         >

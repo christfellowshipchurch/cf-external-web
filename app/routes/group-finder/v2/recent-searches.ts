@@ -17,6 +17,11 @@ export function readRecentGroupSearches(): string[] {
           .filter((item): item is string => typeof item === 'string')
           .map((item) => item.trim())
           .filter(Boolean)
+          .filter(
+            (item, i, all) =>
+              all.findIndex((x) => x.toLowerCase() === item.toLowerCase()) ===
+              i,
+          )
           .slice(0, MAX_RECENT_SEARCHES)
       : [];
   } catch {

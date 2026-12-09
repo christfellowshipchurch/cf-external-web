@@ -249,9 +249,11 @@ describe('GroupHitV2 search match note', () => {
     );
 
     expect(screen.getByText('Topic: Finances')).toBeInTheDocument();
+    // No filter was picked, so it reads as a search match.
     expect(
-      screen.getByText(/Matches your filter:/).parentElement,
+      screen.getByText(/Matches your search:/).parentElement,
     ).toHaveTextContent('Finances');
+    expect(screen.queryByText(/Matches your filter:/)).not.toBeInTheDocument();
   });
 
   it('shows no note when nothing but the name matched', () => {

@@ -1,7 +1,9 @@
 import { fireEvent, render, screen } from '@testing-library/react';
+import { renderToString } from 'react-dom/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { readRecentGroupSearches } from '../../recent-searches';
+import { GroupSearchField } from '../group-search-field.component';
 import { GroupSearchScreen } from '../group-search-screen.component';
 
 function renderScreen(query?: string) {
@@ -61,5 +63,39 @@ describe('GroupSearchScreen', () => {
 
     expect(onSearch).toHaveBeenCalledWith('Book Club');
     expect(readRecentGroupSearches()).toEqual(['Book Club']);
+  });
+
+  it('never reads browser storage during a server render', () => {
+    const getItem = vi
+      .spyOn(window.Storage.prototype, 'getItem')
+      .mockImplementation(() => {
+        throw new Error('localStorage read during render');
+      });
+
+    expect(() =>
+      renderToString(
+        <GroupSearchScreen
+          open
+          onOpenChange={vi.fn()}
+          query='marcus'
+          onSearch={vi.fn()}
+        />,
+      ),
+    ).not.toThrow();
+    expect(getItem).not.toHaveBeenCalled();
+    getItem.mockRestore();
+  });
+});
+
+describe('GroupSearchField', () => {
+  it('keeps focus in the field after clearing the search', () => {
+    const { rerender } = render(
+      <GroupSearchField query='marcus' onOpen={vi.fn()} onClear={vi.fn()} />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Clear search' }));
+    rerender(<GroupSearchField query='' onOpen={vi.fn()} onClear={vi.fn()} />);
+
+    expect(screen.getByRole('button', { name: 'Search groups' })).toHaveFocus();
   });
 });

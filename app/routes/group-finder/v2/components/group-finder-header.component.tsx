@@ -91,6 +91,7 @@ export function GroupFinderHeader({
           </h1>
           <button
             type='button'
+            aria-haspopup='dialog'
             aria-label='Search groups'
             onClick={onOpenSearch}
             className='flex size-10 shrink-0 items-center justify-center rounded-full border-[1.5px] border-[#D9E2E8] bg-white text-text-primary'
@@ -133,6 +134,7 @@ export function GroupFinderHeader({
           </button>
           <button
             type='button'
+            aria-haspopup='dialog'
             aria-label='Search groups'
             onClick={onOpenSearch}
             className='flex size-[38px] shrink-0 items-center justify-center rounded-full border-[1.5px] border-[#D9E2E8] bg-white text-text-primary'
