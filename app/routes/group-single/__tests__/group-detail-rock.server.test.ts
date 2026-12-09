@@ -266,17 +266,39 @@ describe('fetchGroupDetailFromRock', () => {
     expect(detail?.group.title).toBe("Daniel Wood's Test Group");
   });
 
-  it('returns null for an unapproved Public group so drafts are not shareable', async () => {
+  it.each(['Pending', 'Denied'])(
+    'returns null for a %s Public group so drafts and denied groups are not shareable',
+    async (status) => {
+      mockRock({
+        group: groupRow({
+          attributeValues: {
+            ...groupRow().attributeValues,
+            approvalStatus: { value: 'status-guid', valueFormatted: status },
+          },
+        }),
+      });
+
+      await expect(fetchGroupDetailFromRock(GROUP_GUID)).resolves.toBeNull();
+    },
+  );
+
+  it('loads a Public Unreviewed group (Rock marks live finder groups Unreviewed)', async () => {
     mockRock({
       group: groupRow({
         attributeValues: {
           ...groupRow().attributeValues,
-          approvalStatus: { value: 'pending-guid', valueFormatted: 'Pending' },
+          approvalStatus: {
+            value: '27337f98-e534-4b65-890f-048d32f02dce',
+            valueFormatted: 'Unreviewed',
+          },
         },
       }),
     });
 
-    await expect(fetchGroupDetailFromRock(GROUP_GUID)).resolves.toBeNull();
+    const detail = await fetchGroupDetailFromRock(GROUP_GUID);
+
+    expect(detail).not.toBeNull();
+    expect(detail?.isPublic).toBe(true);
   });
 
   it('returns null when Rock is unreachable or the guid is not a group guid', async () => {
