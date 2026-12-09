@@ -19,7 +19,14 @@ export const GROUP_FINDER_PARAMS = {
   PAGE: 'page',
   LAT: 'lat',
   LNG: 'lng',
+  PLACE: 'place',
+  RADIUS: 'radius',
+  ONLINE_ONLY: 'onlineOnly',
+  CAMPUS_ONLY: 'campusOnly',
 } as const;
+
+/** Longest starting-point label kept from the URL; it is display text only. */
+const MAX_PLACE_LABEL_LENGTH = 80;
 
 export type GroupFinderUrlState = AlgoliaUrlStateBase & {
   age?: string;
@@ -27,7 +34,19 @@ export type GroupFinderUrlState = AlgoliaUrlStateBase & {
   page?: number;
   lat?: number;
   lng?: number;
+  /** Starting-point label shown in the distance control, e.g. "Jupiter, FL". */
+  place?: string;
+  /** Groups Finder 2.0 distance limit in miles; one of `GROUP_FINDER_RADIUS_STOPS`. */
+  radius?: number;
+  /** Groups Finder 2.0: only virtual groups, no distance limit. */
+  onlineOnly?: boolean;
+  /** Groups Finder 2.0: only groups from the picked campus. */
+  campusOnly?: boolean;
 };
+
+/** Distance stops in miles. The last one means no limit ("50+ mi"). */
+export const GROUP_FINDER_RADIUS_STOPS = [5, 10, 25, 50] as const;
+export const GROUP_FINDER_DEFAULT_RADIUS = 10;
 
 const REFINEMENT_LIST_ATTRIBUTES = [
   'meetingType',
@@ -74,6 +93,20 @@ const {
         }
       }
 
+      const place = params.get(GROUP_FINDER_PARAMS.PLACE)?.trim();
+      if (place) state.place = place.slice(0, MAX_PLACE_LABEL_LENGTH);
+
+      const radius = Number(params.get(GROUP_FINDER_PARAMS.RADIUS));
+      if ((GROUP_FINDER_RADIUS_STOPS as readonly number[]).includes(radius)) {
+        state.radius = radius;
+      }
+      if (params.get(GROUP_FINDER_PARAMS.ONLINE_ONLY) === '1') {
+        state.onlineOnly = true;
+      }
+      if (params.get(GROUP_FINDER_PARAMS.CAMPUS_ONLY) === '1') {
+        state.campusOnly = true;
+      }
+
       return state;
     },
     toParams(state, params) {
@@ -92,6 +125,24 @@ const {
       ) {
         params.set(GROUP_FINDER_PARAMS.LAT, String(state.lat));
         params.set(GROUP_FINDER_PARAMS.LNG, String(state.lng));
+        if (state.place?.trim()) {
+          params.set(
+            GROUP_FINDER_PARAMS.PLACE,
+            state.place.trim().slice(0, MAX_PLACE_LABEL_LENGTH),
+          );
+        }
+      }
+      if (
+        state.radius != null &&
+        state.radius !== GROUP_FINDER_DEFAULT_RADIUS &&
+        (GROUP_FINDER_RADIUS_STOPS as readonly number[]).includes(state.radius)
+      ) {
+        params.set(GROUP_FINDER_PARAMS.RADIUS, String(state.radius));
+      }
+      if (state.onlineOnly) params.set(GROUP_FINDER_PARAMS.ONLINE_ONLY, '1');
+      // The switch means nothing without a picked campus, so it never outlives it.
+      if (state.campusOnly && state.refinementList?.campusName?.length) {
+        params.set(GROUP_FINDER_PARAMS.CAMPUS_ONLY, '1');
       }
     },
   },
@@ -115,6 +166,7 @@ export function hasGroupFinderAppliedFilters(
   if ((state.query?.trim()?.length ?? 0) > 0) return true;
   if (hasRefinementListValues(state.refinementList)) return true;
   if ((state.age?.trim().length ?? 0) > 0) return true;
+  if (state.onlineOnly) return true;
   if (
     state.lat != null &&
     state.lng != null &&
