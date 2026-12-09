@@ -5,16 +5,22 @@ import { Photo } from '../components/photo.component';
 const cards = [
   {
     title: 'Study together',
+    image: '/assets/images/groups/expect-study.webp',
+    alt: 'Friends reading the Bible together over coffee',
     description:
       'Open the Bible with a few friends, coffee in hand, and real questions on the table.',
   },
   {
     title: 'Do life together',
+    image: '/assets/images/groups/expect-life.webp',
+    alt: 'A group sharing a picnic outdoors',
     description:
       'Meals, hobbies, and the ordinary stuff of life, with people who get it.',
   },
   {
     title: 'Belong',
+    image: '/assets/images/groups/expect-belong.webp',
+    alt: 'Friends huddled together, smiling down at the camera',
     description:
       'The same faces each week. People who notice when you’re missing.',
   },
@@ -43,7 +49,11 @@ export function WhatToExpect() {
               key={card.title}
               className='flex flex-col gap-4 rounded-2xl border border-[#e3e8ee] bg-white p-2.5 pb-6 md:p-3 md:pb-7'
             >
-              <Photo className='aspect-[434/300] w-full rounded-xl' />
+              <Photo
+                src={card.image}
+                alt={card.alt}
+                className='aspect-[434/300] w-full rounded-xl'
+              />
               <div className='flex flex-col gap-2 px-2 md:px-2'>
                 <h3 className='text-lg font-extrabold leading-[1.3] text-text-primary md:text-xl'>
                   {card.title}
