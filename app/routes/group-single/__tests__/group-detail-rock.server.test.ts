@@ -509,6 +509,16 @@ describe('nextMeetingDateFromIcal', () => {
     expect(nextMeetingDateFromIcal(schedule, TUESDAY_10AM)).toBe('2026-12-15');
   });
 
+  it('drops an RDATE that is also excluded', () => {
+    const schedule = ical([
+      'DTSTART:20260901T180000',
+      'RRULE:FREQ=WEEKLY;BYDAY=TU',
+      'RDATE:20261210T180000',
+      'EXDATE:20261208T180000,20261210T180000',
+    ]);
+    expect(nextMeetingDateFromIcal(schedule, TUESDAY_10AM)).toBe('2026-12-15');
+  });
+
   it('finds the nth and last weekday of a monthly schedule', () => {
     expect(
       nextMeetingDateFromIcal(
