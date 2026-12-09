@@ -46,6 +46,12 @@ The 2.0 starting-point picker (CFDP-4597) loads Google Maps in the browser with 
 - Application restriction: websites, for the production domains and the preview domains.
 - The loader passes it to the page only while the flag is on. Without it, the picker still works with ZIP codes and current location, and shows a note instead of the map.
 
+## Preview domain
+
+`preview/groups-finder-v2` is a copy of `main` for a fixed Vercel preview domain that shows 2.0 before launch. The `Sync Groups Finder 2.0 preview` workflow (`.github/workflows/sync-groups-finder-v2-preview.yml`) force-pushes `main` to it on every push to `main`, and Vercel deploys it as a preview, where the flag is on while `GROUP_FINDER_V2` is unset. Don't commit to the branch: the next sync overwrites it. To sync by hand, run the workflow from the Actions tab.
+
+The domain is assigned to the branch in Vercel (Project → Domains → Git branch). For the map picker to work there, the domain must be allowed by the `GOOGLE_MAPS_BROWSER_API_KEY` restriction and the key must be set for Preview.
+
 ## Launch day
 
 1. Set `GROUP_FINDER_V2=true` and `GOOGLE_MAPS_BROWSER_API_KEY` for Production on Vercel.
@@ -60,4 +66,4 @@ Set `GROUP_FINDER_V2=false` (or delete it) for Production on Vercel and redeploy
 
 ## After launch
 
-A later ticket removes the flag and the old finder code, then deletes `GROUP_FINDER_V2` from Vercel. With the structure above, that means deleting the old page files, moving each `v2/` page up a level and rendering it directly, and dropping the `groupFinderV2` props and branches.
+A later ticket removes the flag and the old finder code, then deletes `GROUP_FINDER_V2` from Vercel. With the structure above, that means deleting the old page files, moving each `v2/` page up a level and rendering it directly, and dropping the `groupFinderV2` props and branches. It also deletes the sync workflow and the `preview/groups-finder-v2` branch, and the preview domain in Vercel.
