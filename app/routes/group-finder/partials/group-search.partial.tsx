@@ -70,6 +70,10 @@ import {
 } from '../v2/hard-search-params';
 import { GroupFinderDistanceControl } from '../v2/components/distance-control.component';
 import { GroupFinderCampusControl } from '../v2/components/campus-control.component';
+import {
+  GROUP_FINDER_FILTERS_ID,
+  GroupFinderHeader,
+} from '../v2/components/group-finder-header.component';
 import type { StartingPoint } from '../v2/place-search';
 
 /**
@@ -466,120 +470,140 @@ export const GroupSearch = () => {
   };
 
   return (
-    <div
-      className='flex w-full min-w-0 max-w-full flex-col gap-4 pagination-scroll-to'
-      id='search'
-    >
-      <div className='flex flex-col'>
-        <InstantSearchSSRProvider {...serverState}>
-          <InstantSearch
-            indexName={groupIndexName}
-            searchClient={searchClient}
-            initialUiState={
-              Object.keys(initial.initialUiState).length > 0
-                ? initial.initialUiState
-                : undefined
-            }
-            onStateChange={({ uiState, setUiState }) => {
-              setUiState(uiState);
-              const indexState = uiState[groupIndexName];
-              if (indexState)
-                syncUrlFromUiState(indexState as Record<string, unknown>);
-            }}
-            future={{
-              preserveSharedStateOnUnmount: true,
-            }}
-          >
-            <GroupFinderInstantSearchSync indexName={groupIndexName} />
-            <ResponsiveConfigure
-              ageInput={ageInput}
-              coordinates={coordinates}
-              minMaxAgeValues={minMaxAgeValues}
-              hitsPerPageOverride={GROUP_FINDER_LOADER_HITS_PER_PAGE}
-              query={urlState.query}
-              hardParams={
-                groupFinderV2
-                  ? buildGroupFinderV2HardParams(
-                      { ...urlState, age: ageInput },
-                      buildMinMaxAgeFilter(ageInput, minMaxAgeValues),
-                    )
+    <>
+      {groupFinderV2 && (
+        <GroupFinderHeader query={urlState.query} onQueryCommit={commitQuery} />
+      )}
+      <div
+        className={cn(
+          'flex w-full min-w-0 max-w-full flex-col gap-4 pagination-scroll-to',
+          // Paging scrolls here; leave room for the 2.0 slim bar on phones.
+          groupFinderV2 && 'max-md:scroll-mt-14',
+        )}
+        id='search'
+      >
+        <div className='flex flex-col'>
+          <InstantSearchSSRProvider {...serverState}>
+            <InstantSearch
+              indexName={groupIndexName}
+              searchClient={searchClient}
+              initialUiState={
+                Object.keys(initial.initialUiState).length > 0
+                  ? initial.initialUiState
                   : undefined
               }
-            />
-            {GROUP_FINDER_FACET_ATTRIBUTES.map((attribute) => (
-              <GroupFinderRefinementCollector
-                key={attribute}
-                attribute={attribute}
+              onStateChange={({ uiState, setUiState }) => {
+                setUiState(uiState);
+                const indexState = uiState[groupIndexName];
+                if (indexState)
+                  syncUrlFromUiState(indexState as Record<string, unknown>);
+              }}
+              future={{
+                preserveSharedStateOnUnmount: true,
+              }}
+            >
+              <GroupFinderInstantSearchSync indexName={groupIndexName} />
+              <ResponsiveConfigure
+                ageInput={ageInput}
+                coordinates={coordinates}
+                minMaxAgeValues={minMaxAgeValues}
+                hitsPerPageOverride={GROUP_FINDER_LOADER_HITS_PER_PAGE}
+                query={urlState.query}
+                hardParams={
+                  groupFinderV2
+                    ? buildGroupFinderV2HardParams(
+                        { ...urlState, age: ageInput },
+                        buildMinMaxAgeFilter(ageInput, minMaxAgeValues),
+                      )
+                    : undefined
+                }
               />
-            ))}
+              {GROUP_FINDER_FACET_ATTRIBUTES.map((attribute) => (
+                <GroupFinderRefinementCollector
+                  key={attribute}
+                  attribute={attribute}
+                />
+              ))}
 
-            <FinderStickyBar>
-              <div className='mx-auto flex w-full min-w-0 max-w-screen-content flex-col gap-3 py-4 md:flex-row md:items-center md:gap-4'>
-                <GroupFinderQueryInput
-                  query={urlState.query}
-                  onQueryCommit={commitQuery}
-                />
-                {/* Separates keyword search from the location/filter pills so
-                    users don't type zip codes into the keyword field. */}
+              {/* 2.0 on phones: the compact header's slim bar is what stays
+                pinned, so this strip scrolls with the page. */}
+              <FinderStickyBar className={cn(groupFinderV2 && 'max-md:static')}>
                 <div
-                  aria-hidden
-                  className='hidden h-8 w-px shrink-0 bg-[#DEE0E3] md:block'
-                />
-                <div className='min-w-0 w-full flex-1'>
-                  <SearchFilters
-                    onClearAllToUrl={clearAllFiltersFromUrl}
-                    desktopFilters={desktopFilters}
-                    compactInlineFilterCount={2}
-                    filterPopupAgeInput={ageInput}
-                    setFilterPopupAgeInput={setAgeInput}
-                    isFilterPillSupplementallyActive={
-                      isFilterPillSupplementallyActive
-                    }
-                    renderMorePanel={({
-                      onHide,
-                      onClearAllToUrl,
-                      mobileBottomSheet,
-                    }) => (
-                      <GroupFinderOverflowFiltersPanel
-                        onHide={onHide}
-                        ageInput={ageInput}
-                        setAgeInput={setAgeInput}
-                        coordinates={coordinates}
-                        setCoordinates={setCoordinates}
-                        locationSource={locationSource}
-                        onLocationKind={setLocationSource}
-                        onClearAllToUrl={onClearAllToUrl}
-                        mobileBottomSheet={mobileBottomSheet}
-                        bottomSheetTitle={GROUP_FINDER_MORE_POPUP_TITLE}
-                        v2Sections={v2Sections}
-                      />
+                  id={GROUP_FINDER_FILTERS_ID}
+                  className='mx-auto flex w-full min-w-0 max-w-screen-content flex-col gap-3 py-4 md:flex-row md:items-center md:gap-4'
+                >
+                  {/* 2.0 on desktop: search sits in the page header instead. */}
+                  <div className={groupFinderV2 ? 'md:hidden' : 'contents'}>
+                    <GroupFinderQueryInput
+                      query={urlState.query}
+                      onQueryCommit={commitQuery}
+                    />
+                  </div>
+                  {/* Separates keyword search from the location/filter pills so
+                    users don't type zip codes into the keyword field. */}
+                  <div
+                    aria-hidden
+                    className={cn(
+                      'hidden h-8 w-px shrink-0 bg-[#DEE0E3] md:block',
+                      groupFinderV2 && 'md:hidden',
                     )}
                   />
+                  <div className='min-w-0 w-full flex-1'>
+                    <SearchFilters
+                      onClearAllToUrl={clearAllFiltersFromUrl}
+                      desktopFilters={desktopFilters}
+                      compactInlineFilterCount={2}
+                      filterPopupAgeInput={ageInput}
+                      setFilterPopupAgeInput={setAgeInput}
+                      isFilterPillSupplementallyActive={
+                        isFilterPillSupplementallyActive
+                      }
+                      renderMorePanel={({
+                        onHide,
+                        onClearAllToUrl,
+                        mobileBottomSheet,
+                      }) => (
+                        <GroupFinderOverflowFiltersPanel
+                          onHide={onHide}
+                          ageInput={ageInput}
+                          setAgeInput={setAgeInput}
+                          coordinates={coordinates}
+                          setCoordinates={setCoordinates}
+                          locationSource={locationSource}
+                          onLocationKind={setLocationSource}
+                          onClearAllToUrl={onClearAllToUrl}
+                          mobileBottomSheet={mobileBottomSheet}
+                          bottomSheetTitle={GROUP_FINDER_MORE_POPUP_TITLE}
+                          v2Sections={v2Sections}
+                        />
+                      )}
+                    />
+                  </div>
                 </div>
-              </div>
-              <ActiveFilters
-                onClearAllToUrl={clearAllFiltersFromUrl}
-                additionalFiltersActive={additionalClearAllFiltersActive}
-              />
-            </FinderStickyBar>
+                <ActiveFilters
+                  onClearAllToUrl={clearAllFiltersFromUrl}
+                  additionalFiltersActive={additionalClearAllFiltersActive}
+                />
+              </FinderStickyBar>
 
-            <GroupFinderInstantSearchResults
-              fromGroupFinderUrl={fromGroupFinderUrl}
-              isGeoSearch={
-                !(groupFinderV2 && onlineOnly) &&
-                coordinates?.lat != null &&
-                coordinates?.lng != null
-              }
-              isVirtualFilterActive={isVirtualFilterActive}
-              campusCityByName={campusCityByName}
-              showGroupsLaunchNotify={showGroupsLaunchNotify}
-              groupFinderV2={groupFinderV2}
-              query={urlState.query}
-            />
-          </InstantSearch>
-        </InstantSearchSSRProvider>
+              <GroupFinderInstantSearchResults
+                fromGroupFinderUrl={fromGroupFinderUrl}
+                isGeoSearch={
+                  !(groupFinderV2 && onlineOnly) &&
+                  coordinates?.lat != null &&
+                  coordinates?.lng != null
+                }
+                isVirtualFilterActive={isVirtualFilterActive}
+                campusCityByName={campusCityByName}
+                showGroupsLaunchNotify={showGroupsLaunchNotify}
+                groupFinderV2={groupFinderV2}
+                query={urlState.query}
+              />
+            </InstantSearch>
+          </InstantSearchSSRProvider>
+        </div>
       </div>
-    </div>
+    </>
   );
 };
 

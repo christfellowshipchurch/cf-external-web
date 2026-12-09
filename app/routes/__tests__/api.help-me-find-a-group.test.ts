@@ -1,11 +1,62 @@
 import type { ActionFunctionArgs } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { fetchCampuses } from '~/lib/.server/rock-campuses';
+import { fetchDefinedValues } from '~/lib/.server/rock-defined-values';
 import { launchRockWorkflow } from '~/lib/.server/rock-workflow';
-import { action } from '~/routes/api.help-me-find-a-group';
+import { action, loader } from '~/routes/api.help-me-find-a-group';
 
 vi.mock('~/lib/.server/rock-workflow', () => ({
   launchRockWorkflow: vi.fn(),
 }));
+
+vi.mock('~/lib/.server/rock-campuses', () => ({
+  fetchCampuses: vi.fn(),
+}));
+
+vi.mock('~/lib/.server/rock-defined-values', () => ({
+  fetchDefinedValues: vi.fn(),
+}));
+
+const runLoader = () =>
+  loader({
+    request: new Request('http://localhost/api/help-me-find-a-group'),
+    params: {},
+    context: {},
+  } as Parameters<typeof loader>[0]);
+
+describe('help me find a group loader', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+  });
+
+  it('returns the campus and hub options', async () => {
+    vi.mocked(fetchCampuses).mockResolvedValue([
+      { guid: 'campus-guid', name: 'Palm Beach Gardens' },
+    ]);
+    vi.mocked(fetchDefinedValues).mockResolvedValue([
+      { guid: 'hub-guid', value: 'Men' },
+    ]);
+
+    await expect(runLoader()).resolves.toEqual({
+      campuses: [{ guid: 'campus-guid', name: 'Palm Beach Gardens' }],
+      hubs: [{ guid: 'hub-guid', value: 'Men' }],
+    });
+  });
+
+  // A thrown loader error crashed the modal (the hubs read 500'd in production).
+  it('returns an error for the form instead of throwing when Rock fails', async () => {
+    vi.mocked(fetchCampuses).mockResolvedValue([]);
+    vi.mocked(fetchDefinedValues).mockRejectedValue(
+      new Error('Rock v2 POST failed: 500'),
+    );
+
+    const result = (await runLoader()) as { error?: string };
+
+    expect(result.error).toMatch(/couldn.t load this form/);
+    expect(result).not.toHaveProperty('campuses');
+  });
+});
 
 const createValidRequest = (overrides?: {
   includeComments?: boolean;
