@@ -10,6 +10,7 @@ import { hasInstantSearchIndexUiActiveFilters } from '~/lib/algolia-active-filte
 import {
   getGroupFinderMoreOverflowFilterData,
   getGroupFinderTabletFiltersPanelData,
+  type GroupSearchDesktopFilterOpts,
 } from '../group-search-filters.data';
 import {
   parseGroupFinderUrlState,
@@ -38,6 +39,7 @@ export function GroupFinderOverflowFiltersPanel({
   onClearAllToUrl,
   mobileBottomSheet = false,
   bottomSheetTitle,
+  v2Sections,
 }: {
   onHide: () => void;
   ageInput: string;
@@ -49,6 +51,7 @@ export function GroupFinderOverflowFiltersPanel({
   onClearAllToUrl?: () => void;
   mobileBottomSheet?: boolean;
   bottomSheetTitle: string;
+  v2Sections?: GroupSearchDesktopFilterOpts['v2Sections'];
 }) {
   const filterOpts = useMemo(
     () => ({
@@ -56,8 +59,9 @@ export function GroupFinderOverflowFiltersPanel({
       setCoordinates,
       locationSource,
       onLocationKind,
+      v2Sections,
     }),
-    [coordinates, setCoordinates, locationSource, onLocationKind],
+    [coordinates, setCoordinates, locationSource, onLocationKind, v2Sections],
   );
 
   const mobileData = useMemo(
@@ -84,7 +88,6 @@ export function GroupFinderOverflowFiltersPanel({
   );
 
   const clearAllRefinements = () => {
-    onClearAllToUrl?.();
     setIndexUiState((state) => ({
       ...state,
       query: '',
@@ -94,6 +97,9 @@ export function GroupFinderOverflowFiltersPanel({
     setCoordinates({ lat: null, lng: null });
     setAgeInput('');
     onLocationKind(null);
+    // Last, so its empty URL wins over the URL writes above, which start from
+    // the URL as it was before this click.
+    onClearAllToUrl?.();
   };
 
   const footer = (

@@ -38,9 +38,17 @@ Also:
 - **`meta` and `shouldRevalidate`** belong to the route, so both pages share them. If 2.0 changes the title or description, read `groupFinderV2` from loader data in `meta`. If 2.0 handles URL changes differently, branch `shouldRevalidate` the same way.
 - **Tests.** Cover both values of the flag wherever you branch on it, so the old UI can't break while it's still what production serves.
 
+## Map key
+
+The 2.0 starting-point picker (CFDP-4597) loads Google Maps in the browser with `GOOGLE_MAPS_BROWSER_API_KEY`. It is a separate key from the server-only `GOOGLE_MAPS_API_KEY` that `/google-geocode` uses, because a browser key is visible to anyone and must be locked to our domains:
+
+- APIs: Maps JavaScript API and Places API (New).
+- Application restriction: websites, for the production domains and the preview domains.
+- The loader passes it to the page only while the flag is on. Without it, the picker still works with ZIP codes and current location, and shows a note instead of the map.
+
 ## Launch day
 
-1. Set `GROUP_FINDER_V2=true` for Production on Vercel.
+1. Set `GROUP_FINDER_V2=true` and `GOOGLE_MAPS_BROWSER_API_KEY` for Production on Vercel.
 2. Redeploy production. Env changes only apply to new deploys.
 3. Check `/group-finder` and a group detail page.
 

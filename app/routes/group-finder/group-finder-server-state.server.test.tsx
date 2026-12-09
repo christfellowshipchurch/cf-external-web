@@ -95,4 +95,43 @@ describe('/group-finder Algolia request count', () => {
       expect(JSON.stringify(serverState)).not.toContain('exactNbHits');
     }
   });
+
+  it.each([
+    {
+      flag: 'off',
+      groupFinderV2: false,
+      aroundRadius: 'all',
+      filters: undefined,
+    },
+    {
+      flag: 'on',
+      groupFinderV2: true,
+      aroundRadius: 40234,
+      filters: 'campusName:"Jupiter"',
+    },
+  ])(
+    'applies radius and campus only with the flag $flag',
+    async ({ groupFinderV2, aroundRadius, filters }) => {
+      const server = createSearchClient();
+      await getGroupFinderServerState({
+        searchClient: server.client,
+        indexName: INDEX_NAME,
+        minMaxAgeValues: [],
+        groupFinderV2,
+        urlState: {
+          lat: 26.8,
+          lng: -80.1,
+          radius: 25,
+          campusOnly: true,
+          refinementList: { campusName: ['Jupiter'] },
+        },
+      });
+
+      const main = server.search.mock.calls[0]?.[0]?.[0] as {
+        params: Record<string, unknown>;
+      };
+      expect(main.params.aroundRadius).toBe(aroundRadius);
+      expect(main.params.filters).toBe(filters);
+    },
+  );
 });

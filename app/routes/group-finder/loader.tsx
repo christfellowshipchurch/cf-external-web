@@ -23,6 +23,14 @@ export type LoaderReturnType = {
   minMaxAgeValues: string[];
   /** Campus name -> campus city, for group cards whose groups have no meeting location. */
   campusCityByName: Record<string, string>;
+  /** Campus name -> campus coordinates, for "N mi away" in the 2.0 campus picker. */
+  campusGeoByName: Record<string, { lat: number; lng: number }>;
+  /**
+   * Browser key for the 2.0 starting-point map and place search. Google keys
+   * for the Maps JavaScript API are public by design and locked to our
+   * domains by referrer, so this is not a secret. Null when the flag is off.
+   */
+  googleMapsBrowserKey: string | null;
   /** True when Rock ContentChannelItem 21402 is within its active date window and approved. */
   showGroupsLaunchNotify: boolean;
   /** Groups Finder 2.0 flag (`GROUP_FINDER_V2`). */
@@ -32,6 +40,7 @@ export type LoaderReturnType = {
 type CampusCityHit = {
   campusName?: string;
   campusLocation?: { city?: string };
+  _geoloc?: { lat?: number; lng?: number };
 };
 
 /**
@@ -51,6 +60,8 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   let serverState: GroupFinderServerState = { initialResults: {} };
   let minMaxAgeValues: string[] = [];
   const campusCityByName: Record<string, string> = {};
+  const campusGeoByName: LoaderReturnType['campusGeoByName'] = {};
+  const groupFinderV2 = isGroupFinderV2Enabled();
   let showGroupsLaunchNotify = false;
   const url = new URL(request.url);
 
@@ -83,7 +94,11 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
           searchParams: {
             query: '',
             hitsPerPage: 100,
-            attributesToRetrieve: ['campusName', 'campusLocation.city'],
+            attributesToRetrieve: [
+              'campusName',
+              'campusLocation.city',
+              '_geoloc',
+            ],
             attributesToHighlight: [],
           },
         })
@@ -99,15 +114,19 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
       const name = campus.campusName?.trim();
       const city = campus.campusLocation?.city?.trim();
       if (name && city) campusCityByName[name] = city;
+      const lat = campus._geoloc?.lat;
+      const lng = campus._geoloc?.lng;
+      if (name && Number.isFinite(lat) && Number.isFinite(lng)) {
+        campusGeoByName[name] = { lat: lat!, lng: lng! };
+      }
     }
 
     serverState = await getGroupFinderServerState({
-      searchClient: isGroupFinderV2Enabled()
-        ? withSoftGroupFilters(client)
-        : client,
+      searchClient: groupFinderV2 ? withSoftGroupFilters(client) : client,
       indexName: algoliaIndexes.groups,
       urlState,
       minMaxAgeValues,
+      groupFinderV2,
     });
   } catch (error) {
     console.error('[group-finder] Algolia loader fetch failed', error);
@@ -136,7 +155,11 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     serverState,
     minMaxAgeValues,
     campusCityByName,
+    campusGeoByName,
+    googleMapsBrowserKey: groupFinderV2
+      ? process.env.GOOGLE_MAPS_BROWSER_API_KEY?.trim() || null
+      : null,
     showGroupsLaunchNotify,
-    groupFinderV2: isGroupFinderV2Enabled(),
+    groupFinderV2,
   } satisfies LoaderReturnType);
 };

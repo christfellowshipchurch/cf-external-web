@@ -64,6 +64,13 @@ import {
   GROUP_FINDER_FACET_ATTRIBUTES,
   GROUP_FINDER_LOADER_HITS_PER_PAGE,
 } from '../components/build-group-finder-algolia-search';
+import {
+  buildGroupFinderV2HardParams,
+  getGroupFinderRadius,
+} from '../v2/hard-search-params';
+import { GroupFinderDistanceControl } from '../v2/components/distance-control.component';
+import { GroupFinderCampusControl } from '../v2/components/campus-control.component';
+import type { StartingPoint } from '../v2/place-search';
 
 /**
  * Group finder data flow (SSR-friendly):
@@ -132,6 +139,8 @@ export const GroupSearch = () => {
     minMaxAgeValues,
     algoliaIndexes,
     campusCityByName,
+    campusGeoByName,
+    googleMapsBrowserKey,
     showGroupsLaunchNotify,
     groupFinderV2,
   } = loaderData;
@@ -288,30 +297,110 @@ export const GroupSearch = () => {
     coordinates,
   );
 
-  const desktopFilters = useMemo(
-    () =>
-      getGroupSearchDesktopFilters({
-        coordinates,
-        setCoordinates,
-        locationSource,
-        onLocationKind: setLocationSource,
-      }),
-    [coordinates, setCoordinates, locationSource],
+  // Groups Finder 2.0 distance and campus controls write straight to the URL;
+  // the URL effect above copies lat/lng back into `coordinates`.
+  const updateV2UrlState = useCallback(
+    (partial: Partial<GroupFinderUrlState>) => {
+      updateUrlIfChanged({
+        ...parseGroupFinderUrlState(searchParamsRef.current),
+        age: ageInputRef.current || undefined,
+        ...partial,
+        page: 0,
+      });
+    },
+    [updateUrlIfChanged],
   );
+
+  const startingPoint: StartingPoint | null =
+    coordinates?.lat != null && coordinates?.lng != null
+      ? {
+          lat: coordinates.lat,
+          lng: coordinates.lng,
+          label: urlState.place ?? 'Your location',
+        }
+      : null;
+  const radius = getGroupFinderRadius(urlState);
+  const onlineOnly = Boolean(urlState.onlineOnly);
+  const campusOnly = Boolean(urlState.campusOnly);
+  const pickedCampus = urlState.refinementList?.campusName?.[0];
+
+  const clearCampus = () => {
+    const { campusName: _drop, ...rest } = urlState.refinementList ?? {};
+    updateV2UrlState({ refinementList: rest, campusOnly: undefined });
+  };
+
+  const v2Sections = groupFinderV2
+    ? {
+        distance: {
+          render: () => (
+            <GroupFinderDistanceControl
+              apiKey={googleMapsBrowserKey}
+              startingPoint={startingPoint}
+              radius={radius}
+              onlineOnly={onlineOnly}
+              onStartingPointChange={(point) =>
+                updateV2UrlState({
+                  lat: point?.lat,
+                  lng: point?.lng,
+                  place: point?.label,
+                })
+              }
+              onRadiusChange={(next) => updateV2UrlState({ radius: next })}
+              onOnlineOnlyChange={(next) =>
+                updateV2UrlState({ onlineOnly: next || undefined })
+              }
+            />
+          ),
+          hasCustomSelection: startingPoint != null || onlineOnly,
+          resetCustom: () =>
+            updateV2UrlState({
+              lat: undefined,
+              lng: undefined,
+              place: undefined,
+              radius: undefined,
+              onlineOnly: undefined,
+            }),
+        },
+        campus: {
+          render: () => (
+            <GroupFinderCampusControl
+              campusGeoByName={campusGeoByName}
+              startingPoint={startingPoint}
+              campusOnly={campusOnly}
+              onCampusOnlyChange={(next) =>
+                updateV2UrlState({ campusOnly: next || undefined })
+              }
+              onClear={clearCampus}
+            />
+          ),
+          hasCustomSelection: pickedCampus != null || campusOnly,
+          resetCustom: clearCampus,
+        },
+      }
+    : undefined;
+
+  const desktopFilters = getGroupSearchDesktopFilters({
+    coordinates,
+    setCoordinates,
+    locationSource,
+    onLocationKind: setLocationSource,
+    v2Sections,
+  });
 
   const isFilterPillSupplementallyActive = useCallback(
     (item: SearchFilterDesktopItem) => {
       if (item.id === 'people') return ageInput.trim().length >= 2;
       if (item.id === 'location')
         return (
-          coordinates?.lat != null &&
-          coordinates?.lng != null &&
-          !Number.isNaN(coordinates.lat) &&
-          !Number.isNaN(coordinates.lng)
+          onlineOnly ||
+          (coordinates?.lat != null &&
+            coordinates?.lng != null &&
+            !Number.isNaN(coordinates.lat) &&
+            !Number.isNaN(coordinates.lng))
         );
       return false;
     },
-    [ageInput, coordinates],
+    [ageInput, coordinates, onlineOnly],
   );
 
   // Merges InstantSearch refinements with age + lat/lng that live in URL but outside uiState.
@@ -396,6 +485,14 @@ export const GroupSearch = () => {
               minMaxAgeValues={minMaxAgeValues}
               hitsPerPageOverride={GROUP_FINDER_LOADER_HITS_PER_PAGE}
               query={urlState.query}
+              hardParams={
+                groupFinderV2
+                  ? buildGroupFinderV2HardParams(
+                      { ...urlState, age: ageInput },
+                      buildMinMaxAgeFilter(ageInput, minMaxAgeValues),
+                    )
+                  : undefined
+              }
             />
             {GROUP_FINDER_FACET_ATTRIBUTES.map((attribute) => (
               <GroupFinderRefinementCollector
@@ -442,6 +539,7 @@ export const GroupSearch = () => {
                         onClearAllToUrl={onClearAllToUrl}
                         mobileBottomSheet={mobileBottomSheet}
                         bottomSheetTitle={GROUP_FINDER_MORE_POPUP_TITLE}
+                        v2Sections={v2Sections}
                       />
                     )}
                   />
@@ -455,7 +553,11 @@ export const GroupSearch = () => {
 
             <GroupFinderInstantSearchResults
               fromGroupFinderUrl={fromGroupFinderUrl}
-              isGeoSearch={coordinates?.lat != null && coordinates?.lng != null}
+              isGeoSearch={
+                !(groupFinderV2 && onlineOnly) &&
+                coordinates?.lat != null &&
+                coordinates?.lng != null
+              }
               isVirtualFilterActive={isVirtualFilterActive}
               campusCityByName={campusCityByName}
               showGroupsLaunchNotify={showGroupsLaunchNotify}
@@ -803,6 +905,7 @@ export const ResponsiveConfigure = ({
   /** When set, skips responsive 5–12 caps (e.g. class finder groups many hits by `classType` client-side). */
   hitsPerPageOverride,
   query,
+  hardParams,
 }: {
   ageInput?: string;
   coordinates: {
@@ -812,6 +915,12 @@ export const ResponsiveConfigure = ({
   minMaxAgeValues?: string[];
   hitsPerPageOverride?: number;
   query?: string;
+  /** Groups Finder 2.0: replaces the age filter and geo params (radius, online only, campus only). */
+  hardParams?: {
+    filters?: string;
+    aroundLatLng?: string;
+    aroundRadius: number | 'all';
+  };
 }) => {
   const { isSmall, isMedium, isLarge, isXLarge } = useResponsive();
 
@@ -841,14 +950,16 @@ export const ResponsiveConfigure = ({
   return (
     <Configure
       hitsPerPage={hitsPerPage}
-      filters={ageFilter}
+      filters={hardParams ? hardParams.filters : ageFilter}
       query={query ?? ''}
       aroundLatLng={
-        coordinates?.lat != null && coordinates?.lng != null
-          ? `${coordinates.lat}, ${coordinates.lng}`
-          : undefined
+        hardParams
+          ? hardParams.aroundLatLng
+          : coordinates?.lat != null && coordinates?.lng != null
+            ? `${coordinates.lat}, ${coordinates.lng}`
+            : undefined
       }
-      aroundRadius='all'
+      aroundRadius={hardParams ? hardParams.aroundRadius : 'all'}
       aroundLatLngViaIP={false}
       getRankingInfo={true}
     />

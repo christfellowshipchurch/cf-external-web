@@ -11,6 +11,7 @@ import {
   GROUP_FINDER_LOADER_HITS_PER_PAGE,
 } from './components/build-group-finder-algolia-search';
 import type { GroupFinderUrlState } from './group-finder-url-state';
+import { buildGroupFinderV2HardParams } from './v2/hard-search-params';
 
 export function buildGroupFinderServerUiState(
   indexName: string,
@@ -35,13 +36,26 @@ export function getGroupFinderServerState({
   indexName,
   urlState,
   minMaxAgeValues,
+  groupFinderV2 = false,
 }: {
   searchClient: SearchClient;
   indexName: string;
   urlState: GroupFinderUrlState;
   minMaxAgeValues: string[];
+  groupFinderV2?: boolean;
 }) {
   const hasCoordinates = urlState.lat != null && urlState.lng != null;
+  const ageFilter = buildMinMaxAgeFilter(urlState.age, minMaxAgeValues);
+  // Must match the client's `ResponsiveConfigure` so hydration reuses these results.
+  const geoAndFilters = groupFinderV2
+    ? buildGroupFinderV2HardParams(urlState, ageFilter)
+    : {
+        filters: ageFilter,
+        aroundLatLng: hasCoordinates
+          ? `${urlState.lat}, ${urlState.lng}`
+          : undefined,
+        aroundRadius: 'all' as const,
+      };
 
   return getFinderServerState({
     searchClient,
@@ -49,12 +63,8 @@ export function getGroupFinderServerState({
     initialUiState: buildGroupFinderServerUiState(indexName, urlState),
     configure: {
       hitsPerPage: GROUP_FINDER_LOADER_HITS_PER_PAGE,
-      filters: buildMinMaxAgeFilter(urlState.age, minMaxAgeValues),
+      ...geoAndFilters,
       query: urlState.query ?? '',
-      aroundLatLng: hasCoordinates
-        ? `${urlState.lat}, ${urlState.lng}`
-        : undefined,
-      aroundRadius: 'all',
       aroundLatLngViaIP: false,
       getRankingInfo: true,
     },
