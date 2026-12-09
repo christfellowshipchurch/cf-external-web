@@ -80,13 +80,12 @@ const toV2Where = ({
 
 /** Every read is one `definedValues` search, attribute values included. */
 export const definedValuesV2Read = (query: DefinedValueQuery) => {
-  const requested = query.fields ?? ALL_FIELDS;
+  const selected: string[] = [...(query.fields ?? ALL_FIELDS)];
   // A Guid lookup always selects Guid, so the v2 rows can be checked.
-  const fields = (
-    query.guid && !requested.includes('Guid')
-      ? [...requested, 'Guid']
-      : requested
-  ).join(', ');
+  if (query.guid && !selected.includes('Guid')) selected.push('Guid');
+  // Rock sorts after the select and returns 500 if Order isn't selected.
+  if (query.orderBy && !selected.includes('Order')) selected.push('Order');
+  const fields = selected.join(', ');
 
   return {
     path: searchPath(DEFINED_VALUES_V2.model, DEFINED_VALUES_V2.searchKey),

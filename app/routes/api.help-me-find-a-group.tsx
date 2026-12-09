@@ -14,22 +14,30 @@ import { launchRockWorkflow } from '~/lib/.server/rock-workflow';
 const HUB_DEFINED_TYPE_ID = 625;
 
 export const loader: LoaderFunction = async () => {
-  const [campuses, hubs] = await Promise.all([
-    fetchCampuses<CampusOption>({ active: true }, ['Name', 'Guid']),
-    fetchDefinedValues<HubOption>({
-      definedTypeId: HUB_DEFINED_TYPE_ID,
-      activeOnly: true,
-      orderBy: 'Order',
-      fields: ['Guid', 'Value'],
-    }),
-  ]);
+  try {
+    const [campuses, hubs] = await Promise.all([
+      fetchCampuses<CampusOption>({ active: true }, ['Name', 'Guid']),
+      fetchDefinedValues<HubOption>({
+        definedTypeId: HUB_DEFINED_TYPE_ID,
+        activeOnly: true,
+        orderBy: 'Order',
+        fields: ['Guid', 'Value'],
+      }),
+    ]);
 
-  const loaderData: HelpMeFindAGroupLoaderReturnType = {
-    campuses,
-    hubs,
-  };
+    const loaderData: HelpMeFindAGroupLoaderReturnType = {
+      campuses,
+      hubs,
+    };
 
-  return loaderData;
+    return loaderData;
+  } catch (error) {
+    // A thrown loader error crashes the whole modal; the form shows `error` inline.
+    console.error('[help-me-find-a-group] form options failed to load', error);
+    return {
+      error: 'We couldn’t load this form. Please try again in a moment.',
+    };
+  }
 };
 
 export const action: ActionFunction = async ({ request }) => {
