@@ -28,13 +28,10 @@ export const PEOPLE_WHO_ARE_OPTIONS: GroupFilterOption[] = [
   { value: 'Empty Nesters', label: 'Empty Nester' },
 ];
 
-/**
- * Algolia also has a language "Other" (3 groups). It is left out until Rock
- * says what it covers; see the CFDP-4596 PR.
- */
 export const LANGUAGE_OPTIONS: GroupFilterOption[] = [
   { value: 'English', label: 'English' },
   { value: 'Spanish', label: 'Español' },
+  { value: 'Other', label: 'Other' },
 ];
 
 /** Child care, on the `adultsOnly` facet ("True" / "False"). */

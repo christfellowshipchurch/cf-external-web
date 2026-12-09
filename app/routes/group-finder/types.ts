@@ -48,7 +48,7 @@ export type GroupPeopleWhoAre =
   | 'Parents'
   | 'Professionals';
 
-export type GroupLanguage = 'English' | 'Spanish';
+export type GroupLanguage = 'English' | 'Spanish' | 'Other';
 
 export type GroupTopic =
   | 'Bible Study'
