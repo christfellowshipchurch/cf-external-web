@@ -674,8 +674,27 @@ function mapGroup(
       '') as GroupType['language'],
     topics,
     minMaxAge: readAttrFormatted(attrs, ['AgeRange']) ?? '',
-    _geoloc: extras.geoloc,
+    _geoloc: hasPublicAddress(meetingLocationType)
+      ? extras.geoloc
+      : coarsenGeoloc(extras.geoloc),
   };
+}
+
+/** Churches and public places have public addresses; anything else may be a home. */
+function hasPublicAddress(type: GroupMeetingLocationType | ''): boolean {
+  return type === 'Church' || type === 'Public Place';
+}
+
+/**
+ * Two decimals (about 1 km) is enough for "2.4 mi away" but can't point to a
+ * house, so a possible home's exact coordinates never reach the browser.
+ */
+function coarsenGeoloc(geoloc: GroupType['_geoloc']): GroupType['_geoloc'] {
+  if (typeof geoloc?.lat !== 'number' || typeof geoloc.lng !== 'number') {
+    return geoloc;
+  }
+  const round = (n: number) => Math.round(n * 100) / 100;
+  return { lat: round(geoloc.lat), lng: round(geoloc.lng) };
 }
 
 /**
