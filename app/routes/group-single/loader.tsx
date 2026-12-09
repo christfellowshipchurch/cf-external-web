@@ -21,6 +21,8 @@ export type LoaderReturnType = {
    * Related-groups search still uses Algolia, which never indexes Private groups.
    */
   isPublic: boolean;
+  /** Next date the group meets, `YYYY-MM-DD` (Eastern), or null. */
+  nextMeetingDate: string | null;
   /** Groups Finder 2.0 flag (`GROUP_FINDER_V2`). */
   groupFinderV2: boolean;
 };
@@ -56,6 +58,7 @@ export async function loader({ params }: LoaderFunctionArgs) {
     groupGuid: normalizedGuid,
     group: detail?.group ?? null,
     isPublic: detail?.isPublic ?? true,
+    nextMeetingDate: detail?.nextMeetingDate ?? null,
     groupFinderV2: isGroupFinderV2Enabled(),
   } satisfies LoaderReturnType);
 }

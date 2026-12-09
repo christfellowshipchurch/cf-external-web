@@ -5,7 +5,7 @@ Groups Finder 2.0 (epic CFDP-4594) ships to `main` behind one flag, so each Tier
 ## How it works
 
 - The flag is the `GROUP_FINDER_V2` env var, read by `isGroupFinderV2Enabled()` in `app/lib/.server/feature-flags.ts`.
-- Loaders pass it to components as `groupFinderV2: boolean`. Today that's the finder (`group-finder/loader.tsx`) and the group detail page (`group-single/loader.tsx`). The About groups page doesn't exist yet: the ticket that builds it reads the flag in its loader the same way.
+- Loaders pass it to components as `groupFinderV2: boolean`. Today that's the finder (`group-finder/loader.tsx`) and the group detail page (`group-single/loader.tsx`). The About groups page (`groups/loader.ts`, CFDP-4607) has no old page, so with the flag off its loader sends `/groups` to `/group-finder` with a 302, which replaces the 301 that used to be in `vercel.json`.
 - Components never read `process.env`. Each Tier 1 ticket renders its new UI only when `groupFinderV2` is true, and leaves the current UI unchanged when it is false.
 
 | `GROUP_FINDER_V2`        | Result                                                                                                                                                                                      |

@@ -28,6 +28,7 @@ import {
 import {
   fetchGroupDetailFromRock,
   GROUP_FINDER_GROUP_TYPE_ID,
+  nextMeetingDateFromIcal,
 } from '../group-detail-rock.server';
 
 const mockFetchGroups = fetchGroups as ReturnType<typeof vi.fn>;
@@ -441,5 +442,113 @@ describe('fetchGroupDetailFromRock', () => {
     expect(detail?.group.leaders?.map((leader) => leader.firstName)).toEqual([
       'Merian',
     ]);
+  });
+});
+
+describe('nextMeetingDateFromIcal', () => {
+  // Tuesday, Dec 8 2026 at 10 AM Eastern.
+  const TUESDAY_10AM = new Date('2026-12-08T15:00:00Z');
+  const ical = (lines: string[]) =>
+    ['BEGIN:VCALENDAR', 'BEGIN:VEVENT', ...lines, 'END:VEVENT'].join('\r\n');
+
+  it('returns today when a weekly meeting starts later today', () => {
+    const schedule = ical([
+      'DTSTART:20260901T180000',
+      'RRULE:FREQ=WEEKLY;BYDAY=TU',
+    ]);
+    expect(nextMeetingDateFromIcal(schedule, TUESDAY_10AM)).toBe('2026-12-08');
+  });
+
+  it('uses the Eastern date and time, not UTC', () => {
+    // 10:30 PM Eastern on Dec 8 is already Dec 9 in UTC; the 11 PM meeting is still ahead.
+    const schedule = ical([
+      'DTSTART:20260901T230000',
+      'RRULE:FREQ=WEEKLY;BYDAY=TU',
+    ]);
+    expect(
+      nextMeetingDateFromIcal(schedule, new Date('2026-12-09T03:30:00Z')),
+    ).toBe('2026-12-08');
+    // 7:30 PM Eastern: the 6 PM meeting has passed, so next week.
+    expect(
+      nextMeetingDateFromIcal(
+        ical(['DTSTART:20260901T180000', 'RRULE:FREQ=WEEKLY;BYDAY=TU']),
+        new Date('2026-12-09T00:30:00Z'),
+      ),
+    ).toBe('2026-12-15');
+  });
+
+  it('skips the off weeks of a bi-weekly schedule and excluded dates', () => {
+    expect(
+      nextMeetingDateFromIcal(
+        ical([
+          'DTSTART:20261201T180000',
+          'RRULE:FREQ=WEEKLY;INTERVAL=2;BYDAY=TU',
+        ]),
+        TUESDAY_10AM,
+      ),
+    ).toBe('2026-12-15');
+    expect(
+      nextMeetingDateFromIcal(
+        ical([
+          'DTSTART:20260901T180000',
+          'RRULE:FREQ=WEEKLY;BYDAY=TU',
+          'EXDATE:20261208T180000',
+        ]),
+        TUESDAY_10AM,
+      ),
+    ).toBe('2026-12-15');
+  });
+
+  it('reads EXDATE values folded onto a continuation line', () => {
+    const schedule = [
+      'DTSTART:20260901T180000',
+      'RRULE:FREQ=WEEKLY;BYDAY=TU',
+      'EXDATE:20261013T180000,20261020T180000,20261027T180000,20261103T1800',
+      ' 00,20261208T180000',
+    ].join('\r\n');
+    expect(nextMeetingDateFromIcal(schedule, TUESDAY_10AM)).toBe('2026-12-15');
+  });
+
+  it('drops an RDATE that is also excluded', () => {
+    const schedule = ical([
+      'DTSTART:20260901T180000',
+      'RRULE:FREQ=WEEKLY;BYDAY=TU',
+      'RDATE:20261210T180000',
+      'EXDATE:20261208T180000,20261210T180000',
+    ]);
+    expect(nextMeetingDateFromIcal(schedule, TUESDAY_10AM)).toBe('2026-12-15');
+  });
+
+  it('finds the nth and last weekday of a monthly schedule', () => {
+    expect(
+      nextMeetingDateFromIcal(
+        ical(['DTSTART:20261001T190000', 'RRULE:FREQ=MONTHLY;BYDAY=1TH']),
+        TUESDAY_10AM,
+      ),
+    ).toBe('2027-01-07');
+    expect(
+      nextMeetingDateFromIcal(
+        ical(['DTSTART:20261026T190000', 'RRULE:FREQ=MONTHLY;BYDAY=-1MO']),
+        TUESDAY_10AM,
+      ),
+    ).toBe('2026-12-28');
+  });
+
+  it('is null once a schedule has ended, and handles one-time meetings', () => {
+    expect(
+      nextMeetingDateFromIcal(
+        ical([
+          'DTSTART:20260901T180000',
+          'RRULE:FREQ=WEEKLY;UNTIL=20261130T235959',
+        ]),
+        TUESDAY_10AM,
+      ),
+    ).toBeNull();
+    expect(
+      nextMeetingDateFromIcal(ical(['DTSTART:20261220T090000']), TUESDAY_10AM),
+    ).toBe('2026-12-20');
+    expect(
+      nextMeetingDateFromIcal(ical(['DTSTART:20261201T090000']), TUESDAY_10AM),
+    ).toBeNull();
   });
 });

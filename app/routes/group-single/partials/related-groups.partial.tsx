@@ -1,5 +1,5 @@
 import { Configure, InstantSearch } from 'react-instantsearch';
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ComponentType } from 'react';
 import { GroupHit } from '../../group-finder/components/group-hit.component';
 import { useLoaderData } from 'react-router';
 import { LoaderReturnType } from '../loader';
@@ -43,12 +43,16 @@ export function buildRelatedGroupsFilters(
 }
 
 // Custom component to use hits data with ResourceCarousel
+type RelatedGroupHitComponent = ComponentType<{ hit: GroupType }>;
+
 function RelatedGroupsHits({
   hits,
   currentGroupName,
+  HitComponent = GroupHit,
 }: {
   hits: GroupType[];
   currentGroupName?: string;
+  HitComponent?: RelatedGroupHitComponent;
 }) {
   // Filter out the current group from the results
   const filteredItems = hits.filter(
@@ -57,7 +61,7 @@ function RelatedGroupsHits({
 
   // Wrapper component to adapt resource prop to hit prop
   const HitComponentWrapper = ({ resource }: { resource: CollectionItem }) => {
-    return <GroupHit hit={resource as unknown as GroupType} />;
+    return <HitComponent hit={resource as unknown as GroupType} />;
   };
 
   return (
@@ -77,12 +81,18 @@ export function RelatedGroupsPartial({
   topics,
   language,
   currentGroupName,
+  title = 'Related Groups',
+  HitComponent,
 }: {
   /** `topics` field from the group Algolia record. */
   topics: GroupType['topics'];
   /** Current group's language; used to keep related groups in the same language. */
   language?: GroupLanguage | '';
   currentGroupName?: string;
+  /** Section heading. */
+  title?: string;
+  /** Card for each related group; defaults to the current finder's card. */
+  HitComponent?: RelatedGroupHitComponent;
 }) {
   const [hits, setHits] = useState<GroupType[]>([]);
   const filters = buildRelatedGroupsFilters(topics, language);
@@ -112,7 +122,7 @@ export function RelatedGroupsPartial({
             <div className='content-padding w-full'>
               <div className='w-full flex justify-between items-center max-w-screen-content mx-auto'>
                 <h2 className='text-lg md:text-[28px] lg:text-[32px] font-extrabold'>
-                  Related Groups
+                  {title}
                 </h2>
               </div>
             </div>
@@ -123,6 +133,7 @@ export function RelatedGroupsPartial({
                 <RelatedGroupsHits
                   hits={hits}
                   currentGroupName={currentGroupName}
+                  HitComponent={HitComponent}
                 />
               </div>
             </div>
