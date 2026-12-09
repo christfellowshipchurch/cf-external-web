@@ -223,6 +223,26 @@ describe('fetchGroupDetailFromRock', () => {
     );
   });
 
+  it.each([
+    ['a home', { value: 'home-guid', valueFormatted: 'Home' }],
+    ['an unset location type', { value: '', valueFormatted: '' }],
+  ])(
+    'rounds coordinates to about 1 km for %s, so they cannot point to a house',
+    async (_label, meetingLocationType) => {
+      const row = groupRow();
+      mockRock({
+        group: {
+          ...row,
+          attributeValues: { ...row.attributeValues, meetingLocationType },
+        },
+      });
+
+      const detail = await fetchGroupDetailFromRock(GROUP_GUID);
+
+      expect(detail?.group._geoloc).toEqual({ lat: 26.77, lng: -80.33 });
+    },
+  );
+
   it('does not require IsPublic, so a Private group still loads by guid', async () => {
     mockRock({
       group: groupRow({ isPublic: false, name: "*Larry Ganns' Group" }),
