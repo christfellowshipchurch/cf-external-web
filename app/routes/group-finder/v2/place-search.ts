@@ -15,6 +15,17 @@ export type PlaceSuggestion = {
 /** Palm Beach Gardens campus: the map's view before a starting point is set. */
 export const DEFAULT_MAP_CENTER = { lat: 26.8095, lng: -80.126 };
 
+/**
+ * Vero Beach to Boca Raton and west to Belle Glade/Okeechobee: biases city
+ * suggestions toward our campuses. (A circle bias is rejected at runtime.)
+ */
+const CAMPUS_AREA_BOUNDS = {
+  north: 27.8,
+  south: 26.2,
+  east: -79.9,
+  west: -81.0,
+};
+
 let configuredKey: string | null = null;
 
 /** Loads a Maps JavaScript API library with the browser key; safe to call repeatedly. */
@@ -48,7 +59,7 @@ export async function fetchPlaceSuggestions(
       sessionToken,
       includedPrimaryTypes: ['locality', 'sublocality', 'postal_code'],
       includedRegionCodes: ['us'],
-      locationBias: { center: DEFAULT_MAP_CENTER, radius: 50_000 },
+      locationBias: CAMPUS_AREA_BOUNDS,
     });
 
   return suggestions.flatMap(({ placePrediction: prediction }) => {
