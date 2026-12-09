@@ -92,7 +92,9 @@ function exactFacetFilters(hard: FacetFilterGroup[], soft: string[]) {
  * - main query: groups meeting at least one pick, ranked by picks met
  *   (`optionalFilters`); if none do, every group comes back as `closestMatch`
  * - an extra count-only query sets `exactNbHits` (groups meeting every pick)
- * - facet count queries drop the picks, so counts read "groups that have this"
+ * - facet values and counts ignore the picks, so they read "groups that
+ *   have this": count queries drop them, and the main result's facets come
+ *   from one more query with only the hard limits
  */
 export function withSoftGroupFilters<
   T extends { search: (...args: never[]) => Promise<unknown> },
@@ -141,11 +143,26 @@ export function withSoftGroupFilters<
       analytics: false,
     });
 
-    const response = await search([...rewritten, exactRequest], ...rest);
+    // The main query's own facets come only from groups matching a pick, so
+    // picking Spanish would drop topics no Spanish group has.
+    const facetRequest = withParams(mainRequest, {
+      facetFilters: hard,
+      optionalFilters: [],
+      hitsPerPage: 0,
+      page: 0,
+      analytics: false,
+    });
+
+    const response = await search(
+      [...rewritten, exactRequest, facetRequest],
+      ...rest,
+    );
     const results = response.results.slice(0, requests.length);
     const exactNbHits = response.results[requests.length]?.nbHits ?? 0;
+    const hardFacets = response.results[requests.length + 1]?.facets;
     let main: SearchResult & SoftFilterResultFields = {
       ...results[mainIndex],
+      ...(hardFacets ? { facets: hardFacets } : {}),
       exactNbHits,
     };
 
