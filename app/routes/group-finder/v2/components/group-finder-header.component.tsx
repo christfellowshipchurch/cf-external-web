@@ -10,7 +10,7 @@ import {
   resolveGroupFinderBackHref,
 } from '../group-finder-back-href';
 
-/** The search and filter strip the header's Filters and Search buttons lead to. */
+/** The search and filter strip the header's Search buttons lead to. */
 export const GROUP_FINDER_FILTERS_ID = 'group-finder-filters';
 
 /**
@@ -23,15 +23,19 @@ export const GROUP_FINDER_FILTERS_ID = 'group-finder-filters';
  * Desktop: the white "Groups" header under the site navbar, with the search
  * field on the right.
  *
- * Filters and Search scroll back up to today's filter strip; the filter sheet
- * redesign (CFDP-4596) and search screens (CFDP-4600) replace those targets.
+ * Filters opens the filter panel (CFDP-4596). Search scrolls back up to the
+ * filter strip's search field until the search screens (CFDP-4600) exist.
  */
 export function GroupFinderHeader({
   query,
   onQueryCommit,
+  filterCount,
+  onOpenFilters,
 }: {
   query: string | undefined;
   onQueryCommit: (nextQuery: string) => void;
+  filterCount: number;
+  onOpenFilters: () => void;
 }) {
   const { pathname } = useLocation();
   const [backHref, setBackHref] = useState(GROUP_FINDER_BACK_FALLBACK);
@@ -58,14 +62,12 @@ export function GroupFinderHeader({
     return () => observer.disconnect();
   }, []);
 
-  const scrollToFilters = (focusSearch: boolean) => {
-    if (focusSearch) {
-      document
-        .querySelector<HTMLInputElement>(
-          `#${GROUP_FINDER_FILTERS_ID} input[type='search']`,
-        )
-        ?.focus({ preventScroll: true });
-    }
+  const scrollToSearch = () => {
+    document
+      .querySelector<HTMLInputElement>(
+        `#${GROUP_FINDER_FILTERS_ID} input[type='search']`,
+      )
+      ?.focus({ preventScroll: true });
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -100,7 +102,7 @@ export function GroupFinderHeader({
           <button
             type='button'
             aria-label='Search groups'
-            onClick={() => scrollToFilters(true)}
+            onClick={scrollToSearch}
             className='flex size-10 shrink-0 items-center justify-center rounded-full border-[1.5px] border-[#D9E2E8] bg-white text-text-primary'
           >
             <Icon name='searchAlt' size={18} color='currentColor' />
@@ -121,16 +123,28 @@ export function GroupFinderHeader({
           </p>
           <button
             type='button'
-            onClick={() => scrollToFilters(false)}
+            onClick={onOpenFilters}
+            aria-haspopup='dialog'
+            aria-label={
+              filterCount > 0 ? `Filters, ${filterCount} applied` : 'Filters'
+            }
             className='flex items-center gap-1.5 rounded-full bg-[#E6F4FA] py-2 pl-2.5 pr-3 text-sm font-bold leading-[1.2] text-text-primary'
           >
             <Icon name='sliderAlt' size={16} color='currentColor' />
             Filters
+            {filterCount > 0 ? (
+              <span
+                aria-hidden
+                className='flex size-5 items-center justify-center rounded-full bg-ocean text-xs text-white'
+              >
+                {filterCount}
+              </span>
+            ) : null}
           </button>
           <button
             type='button'
             aria-label='Search groups'
-            onClick={() => scrollToFilters(true)}
+            onClick={scrollToSearch}
             className='flex size-[38px] shrink-0 items-center justify-center rounded-full border-[1.5px] border-[#D9E2E8] bg-white text-text-primary'
           >
             <Icon name='searchAlt' size={17} color='currentColor' />
