@@ -18,7 +18,8 @@ import {
  * with Back, title, Filters and Search stays pinned to the top.
  *
  * Desktop: the white "Groups" header under the site navbar, with the search
- * field on the right.
+ * field on the right. While a search is on, a full-width search field and a
+ * round Filters button replace it, and the filter bar hides.
  *
  * Filters opens the filter panel (CFDP-4596). Search, and the desktop search
  * field, open the search screen (CFDP-4600).
@@ -144,24 +145,58 @@ export function GroupFinderHeader({
         </div>
       </div>
 
-      <div className='hidden bg-white pb-4 pt-12 content-padding md:block'>
-        <div className='mx-auto flex max-w-screen-content items-end gap-10'>
-          <div className='flex min-w-0 flex-1 flex-col gap-2.5'>
-            <h1 className='text-[56px] font-extrabold leading-[1.05] text-text-primary lg:text-[72px]'>
-              Groups
-            </h1>
-            <p className='text-xl leading-[1.4] text-text-secondary'>
-              Find people to do life with, near you or online.
-            </p>
+      {query?.trim() ? (
+        // Searching: one row with the search and a round Filters button
+        // replaces the title and the filter bar ("Search – Desktop" Figma).
+        <div className='hidden bg-white pb-2 pt-8 content-padding md:block'>
+          <div className='mx-auto flex max-w-screen-content items-center gap-4'>
+            <GroupSearchField
+              variant='row'
+              query={query}
+              onOpen={onOpenSearch}
+              onClear={onClearSearch}
+            />
+            <button
+              type='button'
+              onClick={onOpenFilters}
+              aria-haspopup='dialog'
+              aria-label={
+                filterCount > 0 ? `Filters, ${filterCount} applied` : 'Filters'
+              }
+              className='relative flex size-[52px] shrink-0 items-center justify-center rounded-full bg-[#E6F4FA] text-navy transition-colors hover:bg-[#D3EAF3]'
+            >
+              <Icon name='slider' size={24} className='shrink-0' />
+              {filterCount > 0 ? (
+                <span
+                  aria-hidden
+                  className='absolute -right-1 -top-1 flex size-[22px] items-center justify-center rounded-full border-2 border-white bg-ocean text-xs font-bold text-white'
+                >
+                  {filterCount}
+                </span>
+              ) : null}
+            </button>
           </div>
-          <GroupSearchField
-            variant='hero'
-            query={query}
-            onOpen={onOpenSearch}
-            onClear={onClearSearch}
-          />
         </div>
-      </div>
+      ) : (
+        <div className='hidden bg-white pb-4 pt-12 content-padding md:block'>
+          <div className='mx-auto flex max-w-screen-content items-end gap-10'>
+            <div className='flex min-w-0 flex-1 flex-col gap-2.5'>
+              <h1 className='text-[56px] font-extrabold leading-[1.05] text-text-primary lg:text-[72px]'>
+                Groups
+              </h1>
+              <p className='text-xl leading-[1.4] text-text-secondary'>
+                Find people to do life with, near you or online.
+              </p>
+            </div>
+            <GroupSearchField
+              variant='hero'
+              query={query}
+              onOpen={onOpenSearch}
+              onClear={onClearSearch}
+            />
+          </div>
+        </div>
+      )}
     </>
   );
 }

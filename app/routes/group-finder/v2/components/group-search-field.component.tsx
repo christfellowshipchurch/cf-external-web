@@ -18,18 +18,23 @@ export function GroupSearchField({
   onOpen: () => void;
   /** Shown as an ✕ while a search is on. */
   onClear?: () => void;
-  /** `hero`: the larger field in the desktop page header. */
-  variant?: 'bar' | 'hero';
+  /**
+   * `hero`: the larger field in the desktop page header. `row`: the
+   * full-width field that replaces the desktop title while a search is on.
+   */
+  variant?: 'bar' | 'hero' | 'row';
 }) {
   const current = query?.trim();
   const openButtonRef = useRef<HTMLButtonElement>(null);
-  const isHero = variant === 'hero';
+  const isHero = variant !== 'bar';
 
   return (
     <div
       className={cn(
-        'flex shrink-0 items-center rounded-full border-[1.5px] border-[#D9E2E8] bg-white focus-within:border-ocean',
-        isHero ? 'h-14 w-[360px] px-[18px] lg:w-[480px]' : 'h-12 w-full px-4',
+        'flex items-center rounded-full border-[1.5px] border-[#D9E2E8] bg-white focus-within:border-ocean',
+        variant === 'hero' && 'h-14 w-[360px] shrink-0 px-[18px] lg:w-[480px]',
+        variant === 'row' && 'h-[52px] min-w-0 flex-1 px-[18px]',
+        variant === 'bar' && 'h-12 w-full shrink-0 px-4',
       )}
     >
       <button

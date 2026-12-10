@@ -61,7 +61,11 @@ export function getGroupFinderServerState({
   return getFinderServerState({
     searchClient,
     indexName,
-    initialUiState: buildGroupFinderServerUiState(indexName, urlState),
+    // 2.0's "Show more groups" always starts from the first page.
+    initialUiState: buildGroupFinderServerUiState(
+      indexName,
+      groupFinderV2 ? { ...urlState, page: undefined } : urlState,
+    ),
     configure: {
       hitsPerPage: GROUP_FINDER_LOADER_HITS_PER_PAGE,
       ...geoAndFilters,
