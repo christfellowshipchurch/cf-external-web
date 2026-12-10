@@ -47,10 +47,11 @@ export function GroupFiltersPanel({
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
-        <Dialog.Overlay className='fixed inset-0 z-[500] bg-navy/50' />
+        <Dialog.Overlay className='fixed inset-0 z-[500] bg-navy/50 motion-safe:data-[state=open]:animate-in motion-safe:data-[state=open]:fade-in-0 motion-safe:data-[state=closed]:animate-out motion-safe:data-[state=closed]:fade-out-0 motion-safe:duration-300' />
+        {/* Slides up as a sheet on phones and in from the right on desktop. */}
         <Dialog.Content
           aria-describedby={undefined}
-          className='fixed inset-0 z-[501] flex flex-col bg-[#F1F5F8] md:left-auto md:w-[30rem] md:shadow-xl'
+          className='fixed inset-0 z-[501] flex flex-col bg-[#F1F5F8] ease-out md:left-auto md:w-[30rem] md:shadow-xl motion-safe:duration-300 motion-safe:data-[state=open]:animate-in motion-safe:data-[state=open]:slide-in-from-bottom motion-safe:data-[state=closed]:animate-out motion-safe:data-[state=closed]:slide-out-to-bottom md:motion-safe:data-[state=open]:slide-in-from-bottom-0 md:motion-safe:data-[state=closed]:slide-out-to-bottom-0 md:motion-safe:data-[state=open]:slide-in-from-right md:motion-safe:data-[state=closed]:slide-out-to-right'
         >
           <div className='flex items-center gap-3 border-b border-[#E5E7EB] bg-white px-5 py-4'>
             <Dialog.Close aria-label='Close filters' className='text-navy'>

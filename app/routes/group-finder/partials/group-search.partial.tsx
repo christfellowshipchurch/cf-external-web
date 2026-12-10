@@ -1,10 +1,16 @@
-import { useLoaderData, useLocation, useSearchParams } from 'react-router';
+import {
+  Link,
+  useLoaderData,
+  useLocation,
+  useSearchParams,
+} from 'react-router';
 import { liteClient as algoliasearch } from 'algoliasearch/lite';
 import {
   Configure,
   InstantSearch,
   InstantSearchSSRProvider,
   useHits,
+  useInfiniteHits,
   useInstantSearch,
   usePagination,
   useRefinementList,
@@ -73,8 +79,13 @@ import { GroupFinderCampusControl } from '../v2/components/campus-control.compon
 import { GroupFinderHeader } from '../v2/components/group-finder-header.component';
 import { GroupFinderFiltersBar } from '../v2/components/group-finder-filters-bar.component';
 import { GroupFiltersPanel } from '../v2/components/group-filters-panel.component';
-import { getAppliedFilterChips } from '../v2/group-filter-options';
+import { GroupSearchScreen } from '../v2/components/group-search-screen.component';
+import {
+  type AppliedFilterChip,
+  getAppliedFilterChips,
+} from '../v2/group-filter-options';
 import type { StartingPoint } from '../v2/place-search';
+import { GROUP_SEARCH_HIGHLIGHT_ATTRIBUTES } from '../v2/group-search-match';
 
 /**
  * Group finder data flow (SSR-friendly):
@@ -123,8 +134,12 @@ function isVirtualMeetingTypeActive(
 function getInitialStateFromUrl(
   searchParams: URLSearchParams,
   indexName: string,
+  groupFinderV2: boolean,
 ) {
   const urlState = parseGroupFinderUrlState(searchParams);
+  // 2.0 shows more groups in place ("Show more groups"), so it never starts
+  // on a later page.
+  if (groupFinderV2) delete urlState.page;
   const ageInput = urlState.age ?? '';
 
   return {
@@ -178,7 +193,7 @@ export const GroupSearch = () => {
 
   // Captured once when this route mounts; later URL changes use the sync component.
   const initial = useMemo(
-    () => getInitialStateFromUrl(searchParams, groupIndexName),
+    () => getInitialStateFromUrl(searchParams, groupIndexName, groupFinderV2),
     [groupIndexName],
   );
 
@@ -351,10 +366,23 @@ export const GroupSearch = () => {
 
   // Groups Finder 2.0 filter panel (CFDP-4596).
   const [filtersOpen, setFiltersOpen] = useState(false);
+  // Groups Finder 2.0 search screen (CFDP-4600).
+  const [searchOpen, setSearchOpen] = useState(false);
   const appliedFilterChips = getAppliedFilterChips({
     ...urlState,
     age: ageInput.trim().length >= 2 ? ageInput : undefined,
   });
+  const removeFilterChip = ({ key }: AppliedFilterChip) => {
+    // Rebuild from the latest URL, so two quick removals don't put back what
+    // the first one removed.
+    const chip = getAppliedFilterChips(
+      parseGroupFinderUrlState(searchParamsRef.current),
+    ).find((c) => c.key === key);
+    if (key === 'age') setAgeInput('');
+    else if (chip) updateV2UrlState(chip.remove);
+  };
+  const clearAllFilters = () =>
+    clearAllFiltersFromUrl({ query: urlState.query });
   const v2Controls = groupFinderV2
     ? {
         distance: (
@@ -458,7 +486,8 @@ export const GroupSearch = () => {
         refinementList:
           (indexUiState.refinementList as Record<string, string[]>) ??
           undefined,
-        page: pageZeroBased,
+        // 2.0's "Show more groups" isn't a page you can link to.
+        page: groupFinderV2 ? undefined : pageZeroBased,
       }),
     );
   };
@@ -466,12 +495,21 @@ export const GroupSearch = () => {
   return (
     <>
       {groupFinderV2 && (
-        <GroupFinderHeader
-          query={urlState.query}
-          onQueryCommit={commitQuery}
-          filterCount={appliedFilterChips.length}
-          onOpenFilters={() => setFiltersOpen(true)}
-        />
+        <>
+          <GroupFinderHeader
+            query={urlState.query}
+            filterCount={appliedFilterChips.length}
+            onOpenFilters={() => setFiltersOpen(true)}
+            onOpenSearch={() => setSearchOpen(true)}
+            onClearSearch={() => commitQuery('')}
+          />
+          <GroupSearchScreen
+            open={searchOpen}
+            onOpenChange={setSearchOpen}
+            query={urlState.query}
+            onSearch={commitQuery}
+          />
+        </>
       )}
       <div
         className={cn(
@@ -501,7 +539,10 @@ export const GroupSearch = () => {
                 preserveSharedStateOnUnmount: true,
               }}
             >
-              <GroupFinderInstantSearchSync indexName={groupIndexName} />
+              <GroupFinderInstantSearchSync
+                indexName={groupIndexName}
+                ignorePage={groupFinderV2}
+              />
               <ResponsiveConfigure
                 ageInput={ageInput}
                 coordinates={coordinates}
@@ -516,6 +557,9 @@ export const GroupSearch = () => {
                       )
                     : undefined
                 }
+                attributesToHighlight={
+                  groupFinderV2 ? GROUP_SEARCH_HIGHLIGHT_ATTRIBUTES : undefined
+                }
               />
               {GROUP_FINDER_FACET_ATTRIBUTES.map((attribute) => (
                 <GroupFinderRefinementCollector
@@ -528,26 +572,19 @@ export const GroupSearch = () => {
                 <>
                   <GroupFinderFiltersBar
                     query={urlState.query}
-                    onQueryCommit={commitQuery}
-                    filterCount={appliedFilterChips.length}
+                    onOpenSearch={() => setSearchOpen(true)}
+                    onClearSearch={() => commitQuery('')}
+                    chips={appliedFilterChips}
+                    onRemoveChip={removeFilterChip}
+                    onClearAll={clearAllFilters}
                     onOpenFilters={() => setFiltersOpen(true)}
                   />
                   <GroupFiltersPanel
                     open={filtersOpen}
                     onOpenChange={setFiltersOpen}
                     chips={appliedFilterChips}
-                    onRemoveChip={({ key }) => {
-                      // Rebuild from the latest URL, so two quick removals
-                      // don't put back what the first one removed.
-                      const chip = getAppliedFilterChips(
-                        parseGroupFinderUrlState(searchParamsRef.current),
-                      ).find((c) => c.key === key);
-                      if (key === 'age') setAgeInput('');
-                      else if (chip) updateV2UrlState(chip.remove);
-                    }}
-                    onClearAll={() =>
-                      clearAllFiltersFromUrl({ query: urlState.query })
-                    }
+                    onRemoveChip={removeFilterChip}
+                    onClearAll={clearAllFilters}
                     distanceControl={v2Controls.distance}
                     campusControl={v2Controls.campus}
                     ageInput={ageInput}
@@ -605,20 +642,30 @@ export const GroupSearch = () => {
                 </FinderStickyBar>
               )}
 
-              <GroupFinderInstantSearchResults
-                fromGroupFinderUrl={fromGroupFinderUrl}
-                isGeoSearch={
-                  !(groupFinderV2 && onlineOnly) &&
-                  coordinates?.lat != null &&
-                  coordinates?.lng != null
-                }
-                isVirtualFilterActive={isVirtualFilterActive}
-                campusCityByName={campusCityByName}
-                showGroupsLaunchNotify={showGroupsLaunchNotify}
-                groupFinderV2={groupFinderV2}
-                query={urlState.query}
-                onOpenFilters={() => setFiltersOpen(true)}
-              />
+              {groupFinderV2 ? (
+                <GroupFinderInstantSearchResultsV2
+                  fromGroupFinderUrl={fromGroupFinderUrl}
+                  isGeoSearch={
+                    !onlineOnly &&
+                    coordinates?.lat != null &&
+                    coordinates?.lng != null
+                  }
+                  campusCityByName={campusCityByName}
+                  showGroupsLaunchNotify={showGroupsLaunchNotify}
+                  query={urlState.query}
+                  onOpenFilters={() => setFiltersOpen(true)}
+                />
+              ) : (
+                <GroupFinderInstantSearchResults
+                  fromGroupFinderUrl={fromGroupFinderUrl}
+                  isGeoSearch={
+                    coordinates?.lat != null && coordinates?.lng != null
+                  }
+                  isVirtualFilterActive={isVirtualFilterActive}
+                  campusCityByName={campusCityByName}
+                  showGroupsLaunchNotify={showGroupsLaunchNotify}
+                />
+              )}
             </InstantSearch>
           </InstantSearchSSRProvider>
         </div>
@@ -633,23 +680,16 @@ function GroupFinderInstantSearchResults({
   isVirtualFilterActive,
   campusCityByName,
   showGroupsLaunchNotify,
-  groupFinderV2,
-  query,
-  onOpenFilters,
 }: {
   fromGroupFinderUrl: string;
   isGeoSearch: boolean;
   isVirtualFilterActive: boolean;
   campusCityByName: LoaderReturnType['campusCityByName'];
   showGroupsLaunchNotify: boolean;
-  groupFinderV2: boolean;
-  query?: string;
-  /** 2.0: "Adjust filters" opens the filter panel. */
-  onOpenFilters: () => void;
 }) {
   const { items } = useHits<GroupType>();
   const { nbHits } = useStats();
-  const { status, indexUiState, results } = useInstantSearch();
+  const { status } = useInstantSearch();
   const { currentRefinement, nbPages, isFirstPage, isLastPage, refine } =
     usePagination();
   const isLoading = status === 'loading' || status === 'stalled';
@@ -666,47 +706,6 @@ function GroupFinderInstantSearchResults({
     scrollToSearchTop();
   };
 
-  if (groupFinderV2) {
-    const softFilterResult = results as SoftFilterResultFields | undefined;
-    return (
-      <GroupFinderResultsV2
-        groupHits={items}
-        groupNbHits={nbHits}
-        isLoading={isLoading}
-        fromGroupFinderUrl={fromGroupFinderUrl}
-        isGeoSearch={isGeoSearch}
-        campusCityByName={campusCityByName}
-        query={query}
-        onAdjustFilters={onOpenFilters}
-        isClosestMatch={softFilterResult?.closestMatch === true}
-        header={
-          <GroupFinderResultsHeader
-            hitCount={nbHits}
-            showGroupsLaunchNotify={showGroupsLaunchNotify}
-            matchSummary={getGroupMatchSummary(nbHits, softFilterResult ?? {})}
-          />
-        }
-        showHeader={nbHits > 0 || showGroupsLaunchNotify}
-        showGroupsLaunchNotify={showGroupsLaunchNotify}
-        selectedTagFilters={Object.fromEntries(
-          GROUP_CARD_TAG_ATTRIBUTES.map((attribute) => [
-            attribute,
-            indexUiState.refinementList?.[attribute] ?? [],
-          ]),
-        )}
-        pagination={
-          <GroupFinderPagination
-            groupNbPages={nbPages}
-            groupPage={currentRefinement}
-            isFirstPage={isFirstPage}
-            isLastPage={isLastPage}
-            onPageChange={goToPage}
-          />
-        }
-      />
-    );
-  }
-
   return (
     <GroupFinderResultsLayout
       groupHits={items}
@@ -722,6 +721,100 @@ function GroupFinderInstantSearchResults({
       isVirtualFilterActive={isVirtualFilterActive}
       campusCityByName={campusCityByName}
       showGroupsLaunchNotify={showGroupsLaunchNotify}
+    />
+  );
+}
+
+/**
+ * Groups Finder 2.0 results. "Show more groups" adds the next page below the
+ * cards already shown (infinite hits) instead of paging.
+ */
+function GroupFinderInstantSearchResultsV2({
+  fromGroupFinderUrl,
+  isGeoSearch,
+  campusCityByName,
+  showGroupsLaunchNotify,
+  query,
+  onOpenFilters,
+}: {
+  fromGroupFinderUrl: string;
+  isGeoSearch: boolean;
+  campusCityByName: LoaderReturnType['campusCityByName'];
+  showGroupsLaunchNotify: boolean;
+  query?: string;
+  /** "Adjust filters" opens the filter panel. */
+  onOpenFilters: () => void;
+}) {
+  const { items, isLastPage, showMore } = useInfiniteHits<GroupType>();
+  const { nbHits } = useStats();
+  const { status, indexUiState, results } = useInstantSearch();
+  const isSearching = status === 'loading' || status === 'stalled';
+  const softFilterResult = results as SoftFilterResultFields | undefined;
+  // Set by "Show more groups" and cleared when that search settles, so a
+  // new search or filter change still dims the grid as before.
+  const [loadingMore, setLoadingMore] = useState(false);
+  useEffect(() => {
+    if (!isSearching) setLoadingMore(false);
+  }, [isSearching]);
+  const isLoadingMore = loadingMore && isSearching;
+  const isLoading = isSearching && !isLoadingMore;
+
+  return (
+    <GroupFinderResultsV2
+      groupHits={items}
+      groupNbHits={nbHits}
+      isLoading={isLoading}
+      fromGroupFinderUrl={fromGroupFinderUrl}
+      isGeoSearch={isGeoSearch}
+      campusCityByName={campusCityByName}
+      query={query}
+      onAdjustFilters={onOpenFilters}
+      isClosestMatch={softFilterResult?.closestMatch === true}
+      searchClosestMatchHits={
+        softFilterResult?.closestMatchHits as GroupType[] | undefined
+      }
+      loadingMoreCount={
+        isLoadingMore
+          ? Math.min(GROUP_FINDER_LOADER_HITS_PER_PAGE, nbHits - items.length)
+          : 0
+      }
+      header={
+        <GroupFinderResultsHeader
+          hitCount={nbHits}
+          showGroupsLaunchNotify={showGroupsLaunchNotify}
+          matchSummary={getGroupMatchSummary(nbHits, softFilterResult ?? {})}
+          groupFinderV2
+        />
+      }
+      showHeader={nbHits > 0 || showGroupsLaunchNotify}
+      showGroupsLaunchNotify={showGroupsLaunchNotify}
+      selectedTagFilters={Object.fromEntries(
+        GROUP_CARD_TAG_ATTRIBUTES.map((attribute) => [
+          attribute,
+          indexUiState.refinementList?.[attribute] ?? [],
+        ]),
+      )}
+      pagination={
+        isLastPage ? null : (
+          <div className='flex flex-col items-center gap-2.5 pt-10'>
+            <button
+              type='button'
+              onClick={() => {
+                setLoadingMore(true);
+                showMore();
+              }}
+              disabled={isSearching}
+              className='flex h-[52px] items-center justify-center rounded-lg border-[1.5px] border-ocean bg-white px-7 text-base font-bold leading-[1.3] text-ocean transition-colors hover:bg-[#E6F4FA] disabled:opacity-60'
+            >
+              Show more groups
+            </button>
+            <p className='text-sm font-medium leading-[1.3] text-[#5e6670]'>
+              Showing {items.length.toLocaleString()} of{' '}
+              {nbHits.toLocaleString()}
+            </p>
+          </div>
+        )
+      }
     />
   );
 }
@@ -852,16 +945,38 @@ function GroupFinderResultsHeader({
   hitCount,
   showGroupsLaunchNotify,
   matchSummary,
+  groupFinderV2 = false,
 }: {
   hitCount: number;
   showGroupsLaunchNotify: boolean;
+  /** 2.0 reads "13 groups" (Figma), not "13 Results". */
+  groupFinderV2?: boolean;
   /** 2.0 only: "N groups · M match everything you picked" replaces the count. */
   matchSummary?: string | null;
 }) {
   const formattedHitCount = hitCount.toLocaleString();
+  const groupCount = `${formattedHitCount} ${hitCount === 1 ? 'group' : 'groups'}`;
   const matchCountCopy = matchSummary
-    ? `${formattedHitCount} ${hitCount === 1 ? 'group' : 'groups'} · ${matchSummary}`
-    : null;
+    ? `${groupCount} · ${matchSummary}`
+    : groupFinderV2
+      ? groupCount
+      : null;
+
+  if (groupFinderV2 && !showGroupsLaunchNotify) {
+    return (
+      <div className='mb-4 flex items-center justify-between gap-4 md:mb-6'>
+        <p className='text-[15px] font-semibold leading-[1.3] text-[#5e6670]'>
+          {matchCountCopy}
+        </p>
+        <Link
+          to='/groups'
+          className='shrink-0 text-[15px] font-bold leading-[1.3] text-ocean hover:underline'
+        >
+          What are groups?
+        </Link>
+      </div>
+    );
+  }
 
   return (
     <div className='mb-4 md:mb-6 max-w-[1296px] lg:mr-auto'>
@@ -965,6 +1080,7 @@ export const ResponsiveConfigure = ({
   hitsPerPageOverride,
   query,
   hardParams,
+  attributesToHighlight,
 }: {
   ageInput?: string;
   coordinates: {
@@ -980,6 +1096,8 @@ export const ResponsiveConfigure = ({
     aroundLatLng?: string;
     aroundRadius: number | 'all';
   };
+  /** Groups Finder 2.0: highlights for the card match note. */
+  attributesToHighlight?: string[];
 }) => {
   const { isSmall, isMedium, isLarge, isXLarge } = useResponsive();
 
@@ -1021,6 +1139,7 @@ export const ResponsiveConfigure = ({
       aroundRadius={hardParams ? hardParams.aroundRadius : 'all'}
       aroundLatLngViaIP={false}
       getRankingInfo={true}
+      {...(attributesToHighlight && { attributesToHighlight })}
     />
   );
 };
