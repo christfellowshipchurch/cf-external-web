@@ -8,7 +8,6 @@ import {
 import { createPortal } from 'react-dom';
 import { Link, useSearchParams } from 'react-router';
 
-import { GroupConnectModal } from '~/components/modals/group-connect/group-connect-modal';
 import { useCopyPagePath } from '~/hooks/use-copy-page-path';
 import { useStickyTopBelowNavbarOffsetPx } from '~/hooks/use-sticky-top-below-navbar';
 import type { icons } from '~/lib/icons';
@@ -18,6 +17,8 @@ import type { GroupType } from '~/routes/group-finder/types';
 import { GroupHitV2 } from '~/routes/group-finder/v2/components/group-hit-v2.component';
 
 import { GroupFAQ } from '../components/faq.component';
+import { GroupInterestSent } from './components/group-interest-sent.component';
+import { GroupInterestSheet } from './components/group-interest-sheet.component';
 import { useGroupSearchBackUrl } from '../group-single-back-url';
 import type { LoaderReturnType } from '../loader';
 import { GroupNotFound } from '../group-single-page';
@@ -135,34 +136,6 @@ function PillButton({
     <button type='button' onClick={onClick} className={className}>
       {content}
     </button>
-  );
-}
-
-function InterestButton({
-  groupId,
-  campus,
-  className,
-}: {
-  groupId: string;
-  campus: string;
-  className?: string;
-}) {
-  return (
-    <GroupConnectModal
-      groupId={groupId}
-      campus={campus}
-      buttonText='I’m interested'
-      ModalButton={(props) => (
-        <button
-          type='button'
-          {...props}
-          className={cn(
-            'flex items-center justify-center rounded-xl bg-[#0092bc] px-6 font-bold text-white transition-colors hover:bg-[#007da3]',
-            className,
-          )}
-        />
-      )}
-    />
   );
 }
 
@@ -323,10 +296,13 @@ export function GroupSingleV2Content({
   hit,
   nextMeetingDate,
   areaMap = null,
+  formStartedAt,
 }: {
   hit: GroupType;
   nextMeetingDate: string | null;
   areaMap?: GroupAreaMap | null;
+  /** Server time the page loaded, for the I'm interested form's bot check. */
+  formStartedAt: number;
 }) {
   const backUrl = useGroupSearchBackUrl();
   const [searchParams] = useSearchParams();
@@ -350,6 +326,27 @@ export function GroupSingleV2Content({
   const summary = hit.summary?.trim();
   const showWhere = online || !!area || !!campusLabel;
   const whenTile = tiles.find((t) => t.key === 'when');
+  const hasFaces = (hit.leaders ?? []).some((l) => l.photo?.sources?.[0]?.uri);
+  // The route reuses this component across groups, so remember which one was sent.
+  const [sentGroupId, setSentGroupId] = useState<string | null>(null);
+  const sent = sentGroupId === groupId;
+
+  useEffect(() => {
+    if (sent) window.scrollTo({ top: 0 });
+  }, [sent]);
+
+  const interestButton = (className: string) => (
+    <GroupInterestSheet
+      groupId={groupId}
+      campus={hit.campusName ?? ''}
+      leaderNames={leaderNames}
+      faces={hasFaces ? <LeaderFaces hit={hit} size={48} /> : null}
+      online={online}
+      formStartedAt={formStartedAt}
+      triggerClassName={className}
+      onSent={() => setSentGroupId(groupId)}
+    />
+  );
 
   const shareButton = (floating: boolean) => (
     <PillButton
@@ -359,6 +356,23 @@ export function GroupSingleV2Content({
       floating={floating}
     />
   );
+
+  if (sent) {
+    return (
+      <GroupInterestSent
+        title={hit.title}
+        leaderNames={leaderNames}
+        faces={hasFaces ? <LeaderFaces hit={hit} size={72} /> : null}
+        online={online}
+        // "Tuesdays at 6 PM" -> "Tuesday at 6 PM"
+        schedule={schedule.replace(/^(\w+day)s\b/, '$1')}
+        backUrl={backUrl}
+        shareLabel={copied ? 'Link copied' : 'Share this group'}
+        onShare={() => void copyPath()}
+        onBack={() => setSentGroupId(null)}
+      />
+    );
+  }
 
   return (
     <section className={cn('flex flex-col bg-white pb-24 lg:pb-0', INK)}>
@@ -748,11 +762,7 @@ export function GroupSingleV2Content({
                     </div>
                   </div>
                 ))}
-              <InterestButton
-                groupId={groupId}
-                campus={hit.campusName}
-                className='h-[58px] w-full text-lg'
-              />
+              {interestButton('h-[58px] w-full text-lg')}
               <p className='text-center text-[13px] font-medium text-[#7a8791]'>
                 No sign-in needed. {leaderNames || 'The leaders'} will reach out
                 to you.
@@ -787,11 +797,7 @@ export function GroupSingleV2Content({
               : (area?.replace(/^(Near|At) /, '') ?? campusLabel)}
           </p>
         </div>
-        <InterestButton
-          groupId={groupId}
-          campus={hit.campusName}
-          className='h-12 shrink-0 text-base'
-        />
+        {interestButton('h-12 shrink-0 text-base')}
       </MobileStickyBar>
     </section>
   );
@@ -802,12 +808,13 @@ export function GroupSingleV2Page({
 }: {
   loaderData: LoaderReturnType;
 }) {
-  const { group, nextMeetingDate, areaMap } = loaderData;
+  const { group, nextMeetingDate, areaMap, formStartedAt } = loaderData;
   return group ? (
     <GroupSingleV2Content
       hit={group}
       nextMeetingDate={nextMeetingDate}
       areaMap={areaMap}
+      formStartedAt={formStartedAt}
     />
   ) : (
     <GroupNotFound />

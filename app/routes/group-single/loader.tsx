@@ -29,6 +29,8 @@ export type LoaderReturnType = {
   groupFinderV2: boolean;
   /** "Where you'll meet" map (2.0 only); null for online groups or no coordinates. */
   areaMap: GroupAreaMap | null;
+  /** Server time the page loaded, for the I'm interested form's bot check. */
+  formStartedAt: number;
 };
 
 export { normalizeGroupGuid };
@@ -68,5 +70,6 @@ export async function loader({ params }: LoaderFunctionArgs) {
     nextMeetingDate: detail?.nextMeetingDate ?? null,
     groupFinderV2,
     areaMap: groupFinderV2 && group ? getGroupAreaMap(group) : null,
+    formStartedAt: Date.now(),
   } satisfies LoaderReturnType);
 }
