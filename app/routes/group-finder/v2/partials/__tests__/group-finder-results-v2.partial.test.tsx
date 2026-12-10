@@ -109,6 +109,19 @@ describe('GroupFinderResultsV2', () => {
     expect(screen.queryByText('results header')).not.toBeInTheDocument();
   });
 
+  it('keeps the shown cards and adds placeholders when "Show more" stalls', () => {
+    loadState.isStalled = true;
+    renderResults({ loadingMoreCount: 3 });
+    expect(screen.getByText('card g1')).toBeInTheDocument();
+    expect(screen.getByText('results header')).toBeInTheDocument();
+    expect(
+      screen.queryByRole('status', { name: 'Loading groups' }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('status', { name: 'Loading more groups' }).children,
+    ).toHaveLength(3);
+  });
+
   it('keeps the header, with its launch prompt, while a search stalls', () => {
     loadState.isStalled = true;
     renderResults({ isLoading: true, showGroupsLaunchNotify: true });

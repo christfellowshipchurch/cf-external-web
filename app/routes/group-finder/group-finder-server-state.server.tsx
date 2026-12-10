@@ -12,6 +12,7 @@ import {
 } from './components/build-group-finder-algolia-search';
 import type { GroupFinderUrlState } from './group-finder-url-state';
 import { buildGroupFinderV2HardParams } from './v2/hard-search-params';
+import { GROUP_SEARCH_HIGHLIGHT_ATTRIBUTES } from './v2/group-search-match';
 
 export function buildGroupFinderServerUiState(
   indexName: string,
@@ -60,13 +61,20 @@ export function getGroupFinderServerState({
   return getFinderServerState({
     searchClient,
     indexName,
-    initialUiState: buildGroupFinderServerUiState(indexName, urlState),
+    // 2.0's "Show more groups" always starts from the first page.
+    initialUiState: buildGroupFinderServerUiState(
+      indexName,
+      groupFinderV2 ? { ...urlState, page: undefined } : urlState,
+    ),
     configure: {
       hitsPerPage: GROUP_FINDER_LOADER_HITS_PER_PAGE,
       ...geoAndFilters,
       query: urlState.query ?? '',
       aroundLatLngViaIP: false,
       getRankingInfo: true,
+      ...(groupFinderV2 && {
+        attributesToHighlight: GROUP_SEARCH_HIGHLIGHT_ATTRIBUTES,
+      }),
     },
     refinementLists: GROUP_FINDER_FACET_ATTRIBUTES.map((attribute) => ({
       attribute,

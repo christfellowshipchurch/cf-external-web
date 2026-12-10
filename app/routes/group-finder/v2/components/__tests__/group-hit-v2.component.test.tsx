@@ -46,6 +46,26 @@ function renderGroupHit(hit: GroupType) {
 }
 
 describe('GroupHitV2', () => {
+  // Rock covers are often multi-megabyte originals shown at about 130px.
+  it('asks Rock for a small cover photo, not the original', () => {
+    const { container } = renderGroupHit(
+      createGroupHit({
+        coverImage: {
+          sources: [
+            {
+              uri: 'https://cloudfront.christfellowship.church/GetImage.ashx?guid=abc',
+            },
+          ],
+        },
+      }),
+    );
+
+    const cover = container.querySelector('img[src*="guid=abc"]');
+    expect(cover?.getAttribute('src')).toContain('maxwidth=400');
+    expect(cover?.getAttribute('src')).toContain('maxheight=400');
+    expect(cover?.getAttribute('src')).toContain('format=jpg');
+  });
+
   it('falls back to the group/campus city when Algolia returns blank geolocation values', () => {
     renderGroupHit(
       createGroupHit({
@@ -214,6 +234,54 @@ describe('formatDistanceMiles', () => {
   it('keeps one decimal under 10 miles and rounds from 10 up', () => {
     expect(formatDistanceMiles(2.44 * 1609.344)).toBe('2.4 mi away');
     expect(formatDistanceMiles(12.6 * 1609.344)).toBe('13 mi away');
+  });
+});
+
+describe('GroupHitV2 search match note', () => {
+  const none = { value: '', matchLevel: 'none' as const };
+  const full = { value: '', matchLevel: 'full' as const };
+
+  it('says who leads the group when the search matched a leader', () => {
+    renderGroupHit(
+      createGroupHit({
+        leaders: [
+          { id: 1, firstName: 'Ana', lastName: 'Diaz' },
+          { id: 2, firstName: 'Marcus', lastName: 'Reyes' },
+        ],
+        _highlightResult: {
+          leaders: [
+            { firstName: none, lastName: none },
+            { firstName: full, lastName: none },
+          ],
+        },
+      }),
+    );
+
+    expect(screen.getByText('Led by Marcus Reyes')).toBeInTheDocument();
+  });
+
+  it('turns a matched topic into a match tag', () => {
+    renderGroupHit(
+      createGroupHit({
+        topics: ['Bible Study', 'Finances'],
+        _highlightResult: { topics: [none, full] },
+      }),
+    );
+
+    expect(screen.getByText('Topic: Finances')).toBeInTheDocument();
+    // No filter was picked, so it reads as a search match.
+    expect(
+      screen.getByText(/Matches your search:/).parentElement,
+    ).toHaveTextContent('Finances');
+    expect(screen.queryByText(/Matches your filter:/)).not.toBeInTheDocument();
+  });
+
+  it('shows no note when nothing but the name matched', () => {
+    renderGroupHit(
+      createGroupHit({ _highlightResult: { topics: [none], leaders: null } }),
+    );
+
+    expect(screen.queryByText(/^Led by|^Topic:/)).not.toBeInTheDocument();
   });
 });
 
