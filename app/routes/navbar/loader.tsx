@@ -6,7 +6,7 @@ import type { FeatureCard } from '~/components/navbar/types';
 import { createImageUrlFromGuid, parseRockKeyValueList } from '~/lib/utils';
 import { getServerAlgoliaIndexes } from '~/lib/.server/algolia-indexes.server';
 import type { AlgoliaIndexMap } from '~/lib/algolia-indexes';
-import { ContentChannelIds } from '~/lib/rock-config';
+import { ContentChannelIds, toPublicRockUrl } from '~/lib/rock-config';
 import type { RockContentChannelItem } from '~/lib/types/rock-types';
 import { buildPodcastRoutingIndex } from '~/routes/podcasts/podcast-routing.server';
 import type { ContentItemHit } from '~/routes/search/types';
@@ -199,11 +199,12 @@ const fetchFeatureCards = async () => {
 
     // TODO: remove this once we have the real data for the get involved card(s)
     const mockGetInvolvedData = {
-      title: 'New to our Church?',
-      subtitle: 'Learn who we are, what we believe, and how to get connected.',
+      title: 'Volunteer at Church',
+      subtitle:
+        'Make a difference this Christmas by serving at church with a team.',
       callToAction: {
-        title: 'Take the Journey Class',
-        url: '/events/journey',
+        title: 'Find a Place to Serve',
+        url: toPublicRockUrl('https://rock.gocf.org/page/6159'),
       },
       image: 'https://rock.christfellowship.church/GetImage.ashx?id=3190466',
       navMenu: 'get involved',

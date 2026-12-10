@@ -104,4 +104,17 @@ describe('navbar feature cards', () => {
       },
     });
   });
+
+  it('shows the volunteer card under Get Involved, linking to the public Rock host', async () => {
+    mockRockResponses({ episodes: [] });
+
+    const { ministries } = await loader();
+
+    expect(ministries.featureCards).toHaveLength(1);
+    const [card] = ministries.featureCards;
+    expect(card.title).toBe('Volunteer at Church');
+    const ctaUrl = new URL(card.callToAction.url);
+    expect(ctaUrl.hostname).toBe('rock.christfellowship.church');
+    expect(ctaUrl.pathname).toBe('/page/6159');
+  });
 });
