@@ -45,6 +45,7 @@ export function GroupFinderResultsV2({
   selectedTagFilters = {},
   isClosestMatch = false,
   searchClosestMatchHits = [],
+  loadingMoreCount = 0,
 }: {
   groupHits: GroupType[];
   groupNbHits: number;
@@ -66,12 +67,17 @@ export function GroupFinderResultsV2({
   isClosestMatch?: boolean;
   /** A search found nothing: the nearest group that still meets the limits. */
   searchClosestMatchHits?: GroupType[];
+  /**
+   * "Show more groups" is fetching this many more. The cards already shown
+   * stay as they are, with placeholders for the next ones below them.
+   */
+  loadingMoreCount?: number;
 }) {
   const { isStalled, hasLoadError, retry } = useGroupFinderLoadState();
   const view = getGroupFinderResultsView({
     hasLoadError,
     isLoading,
-    isStalled,
+    isStalled: isStalled && loadingMoreCount === 0,
     nbHits: groupNbHits,
     shownHitCount: groupHits.length,
   });
@@ -158,6 +164,17 @@ export function GroupFinderResultsV2({
                   />
                 ))}
               </div>
+              {loadingMoreCount > 0 && (
+                <div
+                  role='status'
+                  aria-label='Loading more groups'
+                  className={cn(RESULTS_GRID_CLASS, 'mt-8')}
+                >
+                  {Array.from({ length: loadingMoreCount }, (_, i) => (
+                    <GroupHitSkeleton key={i} />
+                  ))}
+                </div>
+              )}
             </>
           )}
         </div>

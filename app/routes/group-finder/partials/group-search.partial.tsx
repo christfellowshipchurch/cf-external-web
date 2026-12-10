@@ -748,8 +748,16 @@ function GroupFinderInstantSearchResultsV2({
   const { items, isLastPage, showMore } = useInfiniteHits<GroupType>();
   const { nbHits } = useStats();
   const { status, indexUiState, results } = useInstantSearch();
-  const isLoading = status === 'loading' || status === 'stalled';
+  const isSearching = status === 'loading' || status === 'stalled';
   const softFilterResult = results as SoftFilterResultFields | undefined;
+  // Set by "Show more groups" and cleared when that search settles, so a
+  // new search or filter change still dims the grid as before.
+  const [loadingMore, setLoadingMore] = useState(false);
+  useEffect(() => {
+    if (!isSearching) setLoadingMore(false);
+  }, [isSearching]);
+  const isLoadingMore = loadingMore && isSearching;
+  const isLoading = isSearching && !isLoadingMore;
 
   return (
     <GroupFinderResultsV2
@@ -764,6 +772,11 @@ function GroupFinderInstantSearchResultsV2({
       isClosestMatch={softFilterResult?.closestMatch === true}
       searchClosestMatchHits={
         softFilterResult?.closestMatchHits as GroupType[] | undefined
+      }
+      loadingMoreCount={
+        isLoadingMore
+          ? Math.min(GROUP_FINDER_LOADER_HITS_PER_PAGE, nbHits - items.length)
+          : 0
       }
       header={
         <GroupFinderResultsHeader
@@ -786,8 +799,11 @@ function GroupFinderInstantSearchResultsV2({
           <div className='flex flex-col items-center gap-2.5 pt-10'>
             <button
               type='button'
-              onClick={showMore}
-              disabled={isLoading}
+              onClick={() => {
+                setLoadingMore(true);
+                showMore();
+              }}
+              disabled={isSearching}
               className='flex h-[52px] items-center justify-center rounded-lg border-[1.5px] border-ocean bg-white px-7 text-base font-bold leading-[1.3] text-ocean transition-colors hover:bg-[#E6F4FA] disabled:opacity-60'
             >
               Show more groups

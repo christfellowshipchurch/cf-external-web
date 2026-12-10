@@ -46,6 +46,25 @@ function renderGroupHit(hit: GroupType) {
 }
 
 describe('GroupHitV2', () => {
+  // Rock covers are often multi-megabyte originals shown at about 130px.
+  it('asks Rock for a small cover photo, not the original', () => {
+    const { container } = renderGroupHit(
+      createGroupHit({
+        coverImage: {
+          sources: [
+            {
+              uri: 'https://cloudfront.christfellowship.church/GetImage.ashx?guid=abc',
+            },
+          ],
+        },
+      }),
+    );
+
+    const cover = container.querySelector('img[src*="guid=abc"]');
+    expect(cover?.getAttribute('src')).toContain('maxwidth=400');
+    expect(cover?.getAttribute('src')).toContain('maxheight=400');
+  });
+
   it('falls back to the group/campus city when Algolia returns blank geolocation values', () => {
     renderGroupHit(
       createGroupHit({

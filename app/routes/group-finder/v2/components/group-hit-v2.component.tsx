@@ -227,18 +227,18 @@ function getCardPhotos(hit: GroupType): CardPhoto[] {
     return uri
       ? [
           {
-            src: withRockGetImageSizing(uri, {
-              maxwidth: 400,
-              maxheight: 400,
-              quality: 80,
-            }),
+            src: withRockGetImageSizing(uri, CARD_PHOTO_SIZING),
             alt: leader.firstName,
           },
         ]
       : [];
   });
+  // Covers are often multi-megabyte originals; the card shows them at about
+  // 130px, so ask Rock for the same small size as the leader photos.
   const cover = hit.coverImage?.sources?.[0]?.uri;
-  const coverPhoto = cover ? [{ src: cover, alt: '' }] : [];
+  const coverPhoto = cover
+    ? [{ src: withRockGetImageSizing(cover, CARD_PHOTO_SIZING), alt: '' }]
+    : [];
   return [...leaderPhotos, ...coverPhoto].slice(0, MAX_CARD_PHOTOS);
 }
 
@@ -263,6 +263,9 @@ const COLLAGE_LAYOUTS: Record<number, { photo: string; rotations: string[] }> =
     },
   };
 
+/** Collage photos show at up to 196px wide, so 400px covers 2x screens. */
+const CARD_PHOTO_SIZING = { maxwidth: 400, maxheight: 400, quality: 80 };
+
 function PhotoCollage({
   photos,
   borderClass,
@@ -282,6 +285,7 @@ function PhotoCollage({
           src={photo.src}
           alt={photo.alt}
           loading='lazy'
+          decoding='async'
           className={cn(
             'min-w-0 rounded-[14px] border-[1.5px] object-cover shadow-[0px_6px_14px_0px_rgba(0,26,46,0.22)]',
             layout.photo,
