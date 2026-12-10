@@ -1,15 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { renderWithRouter, screen } from '~/test-utils/render';
+import { createRoutesStub } from 'react-router';
+
+import { render, screen, userEvent, waitFor } from '~/test-utils/render';
 import type { GroupType } from '~/routes/group-finder/types';
 
 vi.mock('../../partials/related-groups.partial', () => ({
   RelatedGroupsPartial: () => null,
-}));
-vi.mock('~/components/modals/group-connect/group-connect-modal', () => ({
-  GroupConnectModal: ({ buttonText }: { buttonText: string }) => (
-    <button type='button'>{buttonText}</button>
-  ),
 }));
 vi.mock('~/hooks/use-sticky-top-below-navbar', () => ({
   useStickyTopBelowNavbarOffsetPx: () => 0,
@@ -47,6 +44,15 @@ function createGroup(overrides: Partial<GroupType> = {}): GroupType {
   };
 }
 
+/** The I'm interested form uses a fetcher, which needs a data router. */
+function renderWithRouter(
+  ui: React.ReactElement,
+  { route = '/group-finder/GUID-1' } = {},
+) {
+  const Stub = createRoutesStub([{ path: '*', Component: () => ui }]);
+  return render(<Stub initialEntries={[route]} />);
+}
+
 describe('GroupSingleV2Content', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -57,6 +63,7 @@ describe('GroupSingleV2Content', () => {
       <GroupSingleV2Content
         hit={createGroup({ meetingLocation: 'Stuart, FL 34994' })}
         nextMeetingDate='2026-12-08'
+        formStartedAt={0}
       />,
       // Palm Beach Gardens to Stuart is about 25 miles.
       { route: '/group-finder/GUID-1?from=lat%3D26.8234%26lng%3D-80.1387' },
@@ -78,6 +85,7 @@ describe('GroupSingleV2Content', () => {
       <GroupSingleV2Content
         hit={createGroup({ meetingType: 'Online', campusName: 'Online' })}
         nextMeetingDate={null}
+        formStartedAt={0}
       />,
       { route: '/group-finder/GUID-1?from=lat%3D26.8234%26lng%3D-80.1387' },
     );
@@ -107,6 +115,7 @@ describe('GroupSingleV2Content', () => {
           campusName: '',
         })}
         nextMeetingDate={null}
+        formStartedAt={0}
       />,
     );
 
@@ -119,5 +128,89 @@ describe('GroupSingleV2Content', () => {
     expect(screen.queryByText('Next meeting')).not.toBeInTheDocument();
     // Kids always has an answer (adultsOnly defaults to False).
     expect(screen.getByText('Kids')).toBeInTheDocument();
+  });
+
+  it('checks the I’m interested form on Send, then live, and shows the sent page', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+    const posted: Record<string, unknown>[] = [];
+    const Stub = createRoutesStub([
+      {
+        path: '/group-finder/:path',
+        Component: () => (
+          <GroupSingleV2Content
+            hit={createGroup()}
+            nextMeetingDate={null}
+            formStartedAt={123}
+          />
+        ),
+        action: async ({ request }) => {
+          posted.push(Object.fromEntries(await request.formData()));
+          return { success: true };
+        },
+      },
+    ]);
+    render(<Stub initialEntries={['/group-finder/GUID-1']} />);
+
+    await user.click(
+      screen.getAllByRole('button', { name: 'I’m interested' })[0],
+    );
+    expect(
+      screen.getByRole('heading', {
+        name: 'Let Nina & Jo know you’re interested',
+      }),
+    ).toBeInTheDocument();
+
+    await user.type(screen.getByLabelText('Phone'), '561 555 01');
+    await user.type(screen.getByLabelText('Email'), 'jordan@email');
+    // No errors before the first Send.
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Send to Nina & Jo' }));
+    expect(screen.getByText('Fix 4 things before sending')).toBeInTheDocument();
+    expect(screen.getByLabelText('First name')).toHaveFocus();
+    expect(document.activeElement).toHaveAccessibleDescription(
+      'Please enter your first name.',
+    );
+    expect(
+      screen.getByText('That number looks too short. Check it and try again.'),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText('Phone')).toHaveValue('561 555 01');
+    expect(posted).toHaveLength(0);
+
+    // After Send, each field rechecks as it changes.
+    await user.type(screen.getByLabelText('First name'), 'Jordan');
+    expect(screen.getByText('Fix 3 things before sending')).toBeInTheDocument();
+    await user.type(screen.getByLabelText('Last name'), 'Lee');
+    await user.type(screen.getByLabelText('Phone'), '42');
+    await user.type(screen.getByLabelText('Email'), '.com');
+    expect(screen.queryByText(/before sending/)).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Send to Nina & Jo' }));
+
+    const sentHeading = await screen.findByRole('heading', {
+      name: 'You’re all set!',
+    });
+    expect(sentHeading).toHaveFocus();
+    expect(posted).toEqual([
+      expect.objectContaining({
+        groupId: '1',
+        firstName: 'Jordan',
+        lastName: 'Lee',
+        phoneNumber: '561 555 0142',
+        email: 'jordan@email.com',
+        campus: 'Port St. Lucie',
+        formStartedAt: '123',
+        website: '',
+      }),
+    ]);
+    expect(
+      screen.getByText('Show up Tuesday at 6 PM. We’ll save you a seat.'),
+    ).toBeInTheDocument();
+    await waitFor(() =>
+      expect(
+        screen.queryByRole('button', { name: 'I’m interested' }),
+      ).not.toBeInTheDocument(),
+    );
   });
 });
