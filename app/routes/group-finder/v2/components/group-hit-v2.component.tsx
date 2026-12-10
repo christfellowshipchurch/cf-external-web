@@ -131,6 +131,23 @@ const TAG_STATE_LABELS: Record<GroupCardTagState, string> = {
   plain: '',
 };
 
+/**
+ * Campus label for Groups Finder 2.0 (Austin's Figma note: always say
+ * "Campus"): "Port St. Lucie" -> "Port St. Lucie Campus", "Online" ->
+ * "Christ Fellowship Online". `short` turns "Christ Fellowship Español …"
+ * into "CFE …" for cards.
+ */
+export function formatCampusLabel(
+  campusName: string,
+  { short = false }: { short?: boolean } = {},
+): string {
+  const trimmed = campusName?.trim() ?? '';
+  const name = short ? formatGroupHitCampusName(trimmed) : trimmed;
+  if (name.toLowerCase() === 'online') return 'Christ Fellowship Online';
+  if (!name || /\bcampus\b|\bonline\b/i.test(name)) return name;
+  return `${name} Campus`;
+}
+
 /** Spanish campuses use a long "Christ Fellowship Español …" label; shorten to "CFE …" on cards. */
 function formatGroupHitCampusName(campusName: string): string {
   const marker = 'Español';
@@ -421,7 +438,7 @@ export function GroupHitV2({
       ? searchMatch.topics.filter((tag) => !pickedTags.has(tag))
       : [],
   );
-  const campusLabel = formatGroupHitCampusName(hit.campusName || '');
+  const campusLabel = formatCampusLabel(hit.campusName || '', { short: true });
   const groupSize = useGroupSize(hit.groupId);
 
   return (

@@ -292,6 +292,30 @@ describe('GroupSingleV2Content', () => {
     ).not.toBeInTheDocument();
   });
 
+  it('says "Campus" on every campus label, including a church meeting place (CFDP-4608)', () => {
+    renderWithRouter(
+      <GroupSingleV2Content
+        hit={createGroup({
+          campusName: 'Christ Fellowship Español Palm Beach Gardens',
+          meetingLocationType: 'Church',
+          meetingLocation: '',
+        })}
+        nextMeetingDate={null}
+        formStartedAt={0}
+      />,
+    );
+
+    expect(
+      screen.getAllByText('Christ Fellowship Español Palm Beach Gardens Campus')
+        .length,
+    ).toBeGreaterThanOrEqual(2);
+    expect(
+      screen.getAllByText(
+        'At Christ Fellowship Español Palm Beach Gardens Campus',
+      ).length,
+    ).toBeGreaterThan(0);
+  });
+
   describe('member range (CFDP-4608)', () => {
     const renderSized = (groupSize: '8-12' | 'new' | null) =>
       renderWithRouter(

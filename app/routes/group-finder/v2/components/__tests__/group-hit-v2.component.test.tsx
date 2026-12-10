@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { GroupType } from '../../../types';
 import {
+  formatCampusLabel,
   formatDistanceMiles,
   formatGroupCardSchedule,
   GroupHitV2,
@@ -128,7 +129,21 @@ describe('GroupHitV2', () => {
     );
 
     expect(screen.getByText('Jupiter')).toBeInTheDocument();
-    expect(screen.getByText('Palm Beach Gardens')).toBeInTheDocument();
+    expect(screen.getByText('Palm Beach Gardens Campus')).toBeInTheDocument();
+  });
+
+  // Austin's Figma note: campus labels always say "Campus" (CFDP-4608).
+  it.each([
+    [
+      'Christ Fellowship Español Royal Palm Beach',
+      'CFE Royal Palm Beach Campus',
+    ],
+    ['Online', 'Christ Fellowship Online'],
+  ])('labels the %s campus "%s"', (campusName, label) => {
+    renderGroupHit(
+      createGroupHit({ campusName, meetingLocation: 'Stuart, FL' }),
+    );
+    expect(screen.getByText(label)).toBeInTheDocument();
   });
 
   it('shows up to three leader photos, then nothing more', () => {
@@ -342,6 +357,17 @@ describe('GroupHitV2 member range (CFDP-4608)', () => {
       expect(screen.queryByTestId('group-size-loading')).toBeNull(),
     );
     expect(screen.queryByText(/members|New group/)).not.toBeInTheDocument();
+  });
+});
+
+describe('formatCampusLabel', () => {
+  it.each([
+    ['Jupiter Campus', 'Jupiter Campus'],
+    ['Christ Fellowship Online', 'Christ Fellowship Online'],
+    ['online', 'Christ Fellowship Online'],
+    ['', ''],
+  ])('labels %j as %j, never doubling "Campus"', (name, label) => {
+    expect(formatCampusLabel(name)).toBe(label);
   });
 });
 
