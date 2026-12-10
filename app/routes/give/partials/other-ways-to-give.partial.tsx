@@ -81,7 +81,7 @@ const otherWaysToGiveData: {
   {
     title: 'Other Online Options',
     description:
-      '*Please note: Gifts given via alternate methods like PayPal and Venmo cannot be designated to a specific fund or campus and will not be on your End-of-Year Giving Statement. If this is needed for tax purposes, we recommend continuing to give through Pushpay.',
+      'Online gifts given through PayPal or Venmo cannot be designated to a specific fund or campus and will not be on your End-of-Year Giving Statement. If you need this for tax purposes, we recommend continuing to give through Pushpay.',
     ctas: [
       {
         icon: 'paypal',
