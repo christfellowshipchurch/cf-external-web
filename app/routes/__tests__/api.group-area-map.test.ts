@@ -87,6 +87,16 @@ describe('group area map image route', () => {
     expect(res.status).toBe(404);
   });
 
+  it.each(['center=1,2', 'sig=x'])(
+    'refuses a repeated %s, which would also bypass the cache',
+    async (extra) => {
+      const res = await run(`${getGroupAreaMap(home)!.src}&${extra}`);
+
+      expect(res.status).toBe(404);
+      expect(fetchMock).not.toHaveBeenCalled();
+    },
+  );
+
   it('is off with the flag off', async () => {
     const src = getGroupAreaMap(home)!.src;
     process.env.GROUP_FINDER_V2 = 'false';

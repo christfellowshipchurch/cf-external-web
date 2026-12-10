@@ -84,8 +84,9 @@ export function getGoogleStaticMapUrl(query: URLSearchParams): string | null {
   const key = process.env.GOOGLE_MAPS_API_KEY?.trim();
   const center = query.get('center');
   const given = query.get('sig');
-  // Extra params would only bust the cache and cost a Google request each.
-  if ([...query.keys()].some((k) => k !== 'center' && k !== 'sig')) return null;
+  // Exactly one center and one sig: extra or repeated params would only bust
+  // the cache and cost a Google request each.
+  if ([...query.keys()].sort().join() !== 'center,sig') return null;
   if (!key || !center || !given || !CENTER_RE.test(center)) return null;
 
   const expected = Buffer.from(sign(center) ?? '');
