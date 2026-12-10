@@ -11,6 +11,18 @@ import {
 
 export { formatDistanceMiles, formatGroupCardSchedule };
 
+/** Area map image size in CSS pixels (Google serves it at 2x). */
+export const AREA_MAP_WIDTH = 640;
+export const AREA_MAP_HEIGHT = 320;
+
+/** The "Where you'll meet" map, built by the detail loader. */
+export type GroupAreaMap = {
+  /** Our image route for the point the page already has. */
+  src: string;
+  /** Dashed area radius in image pixels; null shows a pin (church or public place). */
+  areaRadius: number | null;
+};
+
 export function isOnlineGroup(hit: Pick<GroupType, 'meetingType'>): boolean {
   const type = hit.meetingType?.trim().toLowerCase();
   return type === 'online' || type === 'virtual';
