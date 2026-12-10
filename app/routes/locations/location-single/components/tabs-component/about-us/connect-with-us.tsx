@@ -14,7 +14,7 @@ export const ConnectWithUs = ({
 }) => {
   const isOnline = campusName.toLowerCase().includes('online');
 
-  const reminderLabel = isSpanish ? 'Visítanos' : 'Set a Reminder';
+  const reminderLabel = isSpanish ? 'Visítanos' : 'Plan a Visit';
 
   const CustomButton = React.forwardRef<HTMLButtonElement, ButtonProps>(
     ({ className, ...props }, ref) => (

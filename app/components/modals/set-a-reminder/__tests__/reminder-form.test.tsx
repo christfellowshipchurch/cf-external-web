@@ -65,19 +65,19 @@ describe('ReminderForm', () => {
     expect(screen.getByText('Loading...')).toBeInTheDocument();
   });
 
-  it("shows 'Set a Reminder!' heading for in-person English campus", () => {
+  it("shows 'Plan a Visit!' heading for in-person English campus", () => {
     mockLoadFetcher.data = mockFormData;
     renderForm();
-    expect(screen.getByText('Set a Reminder!')).toBeInTheDocument();
+    expect(screen.getByText('Plan a Visit!')).toBeInTheDocument();
   });
 
-  it("shows 'Set a Reminder!' heading for Online campus", () => {
+  it("shows 'Plan a Visit!' heading for Online campus", () => {
     mockLoadFetcher.data = {
       ...mockFormData,
       campusName: 'Christ Fellowship Online',
     };
     renderForm({ ...defaultProps, url: 'cf-everywhere' });
-    expect(screen.getByText('Set a Reminder!')).toBeInTheDocument();
+    expect(screen.getByText('Plan a Visit!')).toBeInTheDocument();
   });
 
   it("shows 'Visítanos' heading for Español campus", () => {

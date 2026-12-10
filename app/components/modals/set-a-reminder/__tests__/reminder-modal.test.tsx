@@ -28,9 +28,9 @@ function renderModal(props = {}) {
 }
 
 describe('SetAReminderModal', () => {
-  it("renders 'Set a Reminder' for an in-person English campus", () => {
+  it("renders 'Plan a Visit' for an in-person English campus", () => {
     renderModal();
-    expect(screen.getByText('Set a Reminder')).toBeInTheDocument();
+    expect(screen.getByText('Plan a Visit')).toBeInTheDocument();
   });
 
   it("renders 'Visítanos' button text when campusUrl includes 'iglesia'", () => {
@@ -60,7 +60,7 @@ describe('SetAReminderModal', () => {
   it('opens modal and shows flow content when button is clicked', async () => {
     const user = userEvent.setup();
     renderModal();
-    await user.click(screen.getByText('Set a Reminder'));
+    await user.click(screen.getByText('Plan a Visit'));
     expect(screen.getByText('ReminderFlowContent')).toBeInTheDocument();
   });
 });
