@@ -113,6 +113,8 @@ describe('/group-finder Algolia request count', () => {
         'leaders.firstName',
         'leaders.lastName',
         'topics',
+        'peopleWhoAre',
+        'groupFor',
       ],
     },
   ])(

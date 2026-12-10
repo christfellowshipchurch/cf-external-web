@@ -9,6 +9,8 @@ export const GROUP_SEARCH_HIGHLIGHT_ATTRIBUTES = [
   'leaders.firstName',
   'leaders.lastName',
   'topics',
+  'peopleWhoAre',
+  'groupFor',
 ];
 
 /** Why a card matched the search (Spec 6), when it says more than the card shows. */
@@ -25,7 +27,8 @@ const isMatch = (highlight: GroupHighlight | null | undefined) =>
  * no note: the card already shows them.
  */
 export function getGroupSearchMatch(
-  hit: Pick<GroupType, 'leaders' | 'topics' | '_highlightResult'>,
+  hit: Pick<GroupType, 'leaders' | 'topics' | '_highlightResult'> &
+    Partial<Pick<GroupType, 'peopleWhoAre' | 'groupFor'>>,
 ): GroupSearchMatch | null {
   const highlights = hit._highlightResult;
   if (!highlights) return null;
@@ -52,17 +55,31 @@ export function getGroupSearchMatch(
     if (name) return { kind: 'leader', note: `Led by ${name}` };
   }
 
-  // Highlights line up with the record's raw topics array, blanks included.
-  // Only a full match counts: "Bible Basics" matches the title, not the
-  // Bible Study topic. Topics stay whole so they match the card's tags.
-  const topics: string[] = Array.isArray(hit.topics) ? hit.topics : [];
-  const topicHighlights = Array.isArray(highlights.topics)
-    ? highlights.topics
-    : [];
-  const matchedTopics = topics
-    .filter((_, i) => topicHighlights[i]?.matchLevel === 'full')
-    .map((topic) => String(topic).trim())
-    .filter(Boolean);
+  // Card tags: topics, "people who are" and audience (Rule 6 "Topic / tag").
+  // Highlights line up with each raw array, blanks included. Only a full
+  // match counts: "Bible Basics" matches the title, not the Bible Study tag.
+  // Tags stay whole so they match the card's tags.
+  const fullMatches = (values: unknown, tagHighlights: unknown) => {
+    const list = Array.isArray(values) ? values : [];
+    const marks = Array.isArray(tagHighlights) ? tagHighlights : [];
+    return list
+      .filter((_, i) => marks[i]?.matchLevel === 'full')
+      .map((value) => String(value).trim())
+      .filter(Boolean);
+  };
+  const groupFor = hit.groupFor?.trim();
+  const matchedTopics = [
+    ...new Set([
+      ...fullMatches(hit.topics, highlights.topics),
+      ...fullMatches(hit.peopleWhoAre, highlights.peopleWhoAre),
+      // "Anyone" says nothing about a group, so it never becomes a match.
+      ...(groupFor &&
+      groupFor !== 'Anyone' &&
+      highlights.groupFor?.matchLevel === 'full'
+        ? [groupFor]
+        : []),
+    ]),
+  ];
   if (matchedTopics.length > 0) {
     return {
       kind: 'topic',

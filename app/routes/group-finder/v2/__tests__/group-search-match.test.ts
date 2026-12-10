@@ -79,6 +79,34 @@ describe('getGroupSearchMatch', () => {
     });
   });
 
+  it('matches people-who-are and audience tags, but never Anyone', () => {
+    expect(
+      getGroupSearchMatch({
+        leaders: null,
+        topics: ['Prayer'],
+        peopleWhoAre: ['Single', 'Young Adults'],
+        groupFor: 'Women',
+        _highlightResult: {
+          topics: [none],
+          peopleWhoAre: [none, full],
+          groupFor: full,
+        },
+      }),
+    ).toEqual({
+      kind: 'topic',
+      note: 'Topic: Young Adults, Women',
+      topics: ['Young Adults', 'Women'],
+    });
+    expect(
+      getGroupSearchMatch({
+        leaders: null,
+        topics: [],
+        groupFor: 'Anyone',
+        _highlightResult: { groupFor: full },
+      }),
+    ).toBeNull();
+  });
+
   it('returns null without highlights or with no leader or topic match', () => {
     expect(
       getGroupSearchMatch({ leaders: null, topics: ['Prayer'] }),

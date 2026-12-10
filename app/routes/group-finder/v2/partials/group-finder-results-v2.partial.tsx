@@ -44,6 +44,7 @@ export function GroupFinderResultsV2({
   pagination,
   selectedTagFilters = {},
   isClosestMatch = false,
+  searchClosestMatchHits = [],
 }: {
   groupHits: GroupType[];
   groupNbHits: number;
@@ -63,6 +64,8 @@ export function GroupFinderResultsV2({
   selectedTagFilters?: GroupCardTagFilters;
   /** Nothing met any picked filter, so the grid shows the closest groups instead. */
   isClosestMatch?: boolean;
+  /** A search found nothing: the nearest group that still meets the limits. */
+  searchClosestMatchHits?: GroupType[];
 }) {
   const { isStalled, hasLoadError, retry } = useGroupFinderLoadState();
   const view = getGroupFinderResultsView({
@@ -86,10 +89,34 @@ export function GroupFinderResultsV2({
           {view === 'error' ? (
             <GroupFinderLoadError onRetry={retry} />
           ) : view === 'empty' ? (
-            <GroupFinderNoResults
-              query={query}
-              onAdjustFilters={onAdjustFilters}
-            />
+            <div className='flex flex-col gap-10'>
+              {query?.trim() && searchClosestMatchHits.length > 0 && (
+                <section aria-labelledby='group-search-closest-match'>
+                  <h2
+                    id='group-search-closest-match'
+                    className='mb-3 text-xs font-bold uppercase tracking-[0.08em] text-text-secondary'
+                  >
+                    Closest match
+                  </h2>
+                  <div className={RESULTS_GRID_CLASS}>
+                    {searchClosestMatchHits.slice(0, 1).map((hit) => (
+                      <GroupHitV2
+                        key={hit.objectID}
+                        hit={hit}
+                        backUrl={fromGroupFinderUrl}
+                        isGeoSearch={isGeoSearch}
+                        campusCityByName={campusCityByName}
+                        selectedTagFilters={selectedTagFilters}
+                      />
+                    ))}
+                  </div>
+                </section>
+              )}
+              <GroupFinderNoResults
+                query={query}
+                onAdjustFilters={onAdjustFilters}
+              />
+            </div>
           ) : view === 'skeleton' ? (
             <div
               role='status'

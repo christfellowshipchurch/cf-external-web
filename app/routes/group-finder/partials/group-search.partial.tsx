@@ -696,11 +696,15 @@ function GroupFinderInstantSearchResults({
         query={query}
         onAdjustFilters={onOpenFilters}
         isClosestMatch={softFilterResult?.closestMatch === true}
+        searchClosestMatchHits={
+          softFilterResult?.closestMatchHits as GroupType[] | undefined
+        }
         header={
           <GroupFinderResultsHeader
             hitCount={nbHits}
             showGroupsLaunchNotify={showGroupsLaunchNotify}
             matchSummary={getGroupMatchSummary(nbHits, softFilterResult ?? {})}
+            groupFinderV2
           />
         }
         showHeader={nbHits > 0 || showGroupsLaunchNotify}
@@ -869,16 +873,22 @@ function GroupFinderResultsHeader({
   hitCount,
   showGroupsLaunchNotify,
   matchSummary,
+  groupFinderV2 = false,
 }: {
   hitCount: number;
   showGroupsLaunchNotify: boolean;
+  /** 2.0 reads "13 groups" (Figma), not "13 Results". */
+  groupFinderV2?: boolean;
   /** 2.0 only: "N groups · M match everything you picked" replaces the count. */
   matchSummary?: string | null;
 }) {
   const formattedHitCount = hitCount.toLocaleString();
+  const groupCount = `${formattedHitCount} ${hitCount === 1 ? 'group' : 'groups'}`;
   const matchCountCopy = matchSummary
-    ? `${formattedHitCount} ${hitCount === 1 ? 'group' : 'groups'} · ${matchSummary}`
-    : null;
+    ? `${groupCount} · ${matchSummary}`
+    : groupFinderV2
+      ? groupCount
+      : null;
 
   return (
     <div className='mb-4 md:mb-6 max-w-[1296px] lg:mr-auto'>

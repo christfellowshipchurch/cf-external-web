@@ -360,11 +360,10 @@ export function GroupHitV2({
       : selectedTagFilters,
   );
   // Matched by the search but not picked as a filter, for the screen-reader label.
+  const pickedTags = new Set(Object.values(selectedTagFilters).flat());
   const searchOnlyTopics = new Set(
     searchMatch?.kind === 'topic'
-      ? searchMatch.topics.filter(
-          (topic) => !selectedTagFilters.topics?.includes(topic),
-        )
+      ? searchMatch.topics.filter((tag) => !pickedTags.has(tag))
       : [],
   );
   const campusLabel = formatGroupHitCampusName(hit.campusName || '');

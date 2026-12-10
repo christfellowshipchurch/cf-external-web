@@ -79,7 +79,13 @@ describe('GroupSearch client search params', () => {
     {
       flag: 'on',
       groupFinderV2: true,
-      expected: ['leaders.firstName', 'leaders.lastName', 'topics'],
+      expected: [
+        'leaders.firstName',
+        'leaders.lastName',
+        'topics',
+        'peopleWhoAre',
+        'groupFor',
+      ],
     },
     { flag: 'off', groupFinderV2: false, expected: undefined },
   ])(

@@ -46,7 +46,8 @@ export type GroupPeopleWhoAre =
   | 'Empty Nesters'
   | 'New Believers'
   | 'Parents'
-  | 'Professionals';
+  | 'Professionals'
+  | 'Young Adults';
 
 export type GroupLanguage = 'English' | 'Spanish' | 'Other';
 
@@ -110,6 +111,8 @@ export interface GroupType {
       lastName?: GroupHighlight;
     }> | null;
     topics?: GroupHighlight[] | null;
+    peopleWhoAre?: GroupHighlight[] | null;
+    groupFor?: GroupHighlight | null;
   };
 }
 
