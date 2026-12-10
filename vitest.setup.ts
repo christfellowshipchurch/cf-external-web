@@ -16,12 +16,14 @@ Object.defineProperty(window, 'matchMedia', {
   })),
 });
 
-// Mock the ResizeObserver
-global.ResizeObserver = vi.fn().mockImplementation(() => ({
-  observe: vi.fn(),
-  unobserve: vi.fn(),
-  disconnect: vi.fn(),
-}));
+// Mock the ResizeObserver. A `function`, not an arrow, so `new` works.
+global.ResizeObserver = vi.fn().mockImplementation(function () {
+  return {
+    observe: vi.fn(),
+    unobserve: vi.fn(),
+    disconnect: vi.fn(),
+  };
+});
 
 // Mock the IntersectionObserver
 global.IntersectionObserver = vi.fn().mockImplementation(() => ({

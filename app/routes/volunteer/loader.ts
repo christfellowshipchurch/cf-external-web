@@ -3,26 +3,41 @@ import { LoaderFunctionArgs } from 'react-router';
 import { Trip, VolunteerAtChurchResource } from './types';
 import { createImageUrlFromGuid } from '~/lib/utils';
 import { getCoordinatesForCountry } from './country-coordinates';
-import { ContentChannelIds } from '~/lib/rock-config';
+import { ContentChannelIds, toPublicRockUrl } from '~/lib/rock-config';
 import { fetchDreamTeamBuckets } from './dream-team-buckets.server';
 import { getServerAlgoliaIndexes } from '~/lib/.server/algolia-indexes.server';
 import type { AlgoliaIndexMap } from '~/lib/algolia-indexes';
 
 const MISSION_TRIPS_CONTENT_CHANNEL_ID = ContentChannelIds.missionTrips;
 
+// Seasonal card shown before the Rock Dream Team buckets; static so it survives a Rock failure.
+const CHRISTMAS_DREAM_TEAM_CARD: VolunteerAtChurchResource = {
+  name: 'Volunteer This Christmas',
+  description: 'Join the Christmas Volunteers at your location.',
+  tag: 'Christmas',
+  image: '/assets/images/volunteer/christmas-dream-team.webp',
+  pathname: toPublicRockUrl('https://rock.gocf.org/page/6159'),
+  theme: 'christmas',
+};
+
+// Returns [] when Rock fails, so the rest of the volunteer page still renders.
 const fetchVolunteerTrips = async () => {
-  const rawTrips = await fetchContentItems({
-    endpoint: 'ContentChannelItems',
-    filterByDateRange: true,
-    queryParams: {
-      $filter: `ContentChannelId eq ${MISSION_TRIPS_CONTENT_CHANNEL_ID}`,
-      loadAttributes: 'simple',
-    },
-  });
+  try {
+    const rawTrips = await fetchContentItems({
+      endpoint: 'ContentChannelItems',
+      filterByDateRange: true,
+      queryParams: {
+        $filter: `ContentChannelId eq ${MISSION_TRIPS_CONTENT_CHANNEL_ID}`,
+        loadAttributes: 'simple',
+      },
+    });
 
-  const trips = Array.isArray(rawTrips) ? rawTrips : [rawTrips];
-
-  return trips;
+    if (!rawTrips) return [];
+    return Array.isArray(rawTrips) ? rawTrips : [rawTrips];
+  } catch (error) {
+    console.error('Error fetching volunteer mission trips:', error);
+    return [];
+  }
 };
 
 export type LoaderReturnType = {
@@ -82,7 +97,7 @@ export async function loader({ request: _request }: LoaderFunctionArgs) {
 
   return Response.json({
     volunteerTrips: groupedTrips,
-    dreamTeamBuckets,
+    dreamTeamBuckets: [CHRISTMAS_DREAM_TEAM_CARD, ...dreamTeamBuckets],
     ALGOLIA_APP_ID: process.env.ALGOLIA_APP_ID ?? '',
     ALGOLIA_SEARCH_API_KEY: process.env.ALGOLIA_SEARCH_API_KEY ?? '',
     algoliaIndexes: getServerAlgoliaIndexes(),

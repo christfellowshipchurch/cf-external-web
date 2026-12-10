@@ -46,9 +46,10 @@ export type GroupPeopleWhoAre =
   | 'Empty Nesters'
   | 'New Believers'
   | 'Parents'
-  | 'Professionals';
+  | 'Professionals'
+  | 'Young Adults';
 
-export type GroupLanguage = 'English' | 'Spanish';
+export type GroupLanguage = 'English' | 'Spanish' | 'Other';
 
 export type GroupTopic =
   | 'Bible Study'
@@ -103,6 +104,22 @@ export interface GroupType {
   _geoloc: { lat: number | ''; lng: number | '' } | null;
   /** Present when getRankingInfo is true and aroundLatLng is set; distance in meters from search point. */
   _rankingInfo?: { geoDistance?: number };
+  /** Groups Finder 2.0: highlights for `GROUP_SEARCH_HIGHLIGHT_ATTRIBUTES`, which set the card's match note. */
+  _highlightResult?: {
+    leaders?: Array<{
+      firstName?: GroupHighlight;
+      lastName?: GroupHighlight;
+    }> | null;
+    topics?: GroupHighlight[] | null;
+    peopleWhoAre?: GroupHighlight[] | null;
+    groupFor?: GroupHighlight | null;
+  };
+}
+
+/** One highlighted value from Algolia's `_highlightResult`. */
+export interface GroupHighlight {
+  value: string;
+  matchLevel: 'none' | 'partial' | 'full';
 }
 
 /** Normalize `topics` from Algolia into display tags. */

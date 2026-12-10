@@ -47,8 +47,11 @@ export function buildGroupFinderInstantSearchUiState(
  */
 export function GroupFinderInstantSearchSync({
   indexName,
+  ignorePage = false,
 }: {
   indexName: string;
+  /** 2.0: "Show more groups" owns the page, so the URL never sets it. */
+  ignorePage?: boolean;
 }) {
   const [searchParams] = useSearchParams();
   const { setUiState, uiState } = useInstantSearch();
@@ -61,6 +64,7 @@ export function GroupFinderInstantSearchSync({
 
   useEffect(() => {
     const urlState = parseGroupFinderUrlState(searchParams);
+    if (ignorePage) delete urlState.page;
     const nextUiState = buildGroupFinderInstantSearchUiState(
       urlState,
       indexName,
@@ -77,7 +81,7 @@ export function GroupFinderInstantSearchSync({
     const nextRl = JSON.stringify(indexSlice.refinementList ?? {});
     const prevRl = JSON.stringify(prevIndex.refinementList ?? {});
     const nextPage = (indexSlice.page as number) ?? 0;
-    const prevPage = (prevIndex.page as number) ?? 0;
+    const prevPage = ignorePage ? 0 : ((prevIndex.page as number) ?? 0);
 
     // Only InstantSearch-owned state (query/refinementList/page) belongs in
     // uiState. Age and geo live in the URL but outside uiState, so when only
@@ -117,7 +121,7 @@ export function GroupFinderInstantSearchSync({
         [indexName]: nextIndex,
       };
     });
-  }, [indexName, searchParams, setUiState]);
+  }, [ignorePage, indexName, searchParams, setUiState]);
 
   return null;
 }

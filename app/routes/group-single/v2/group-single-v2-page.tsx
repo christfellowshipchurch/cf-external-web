@@ -8,7 +8,6 @@ import {
 import { createPortal } from 'react-dom';
 import { Link, useSearchParams } from 'react-router';
 
-import { GroupConnectModal } from '~/components/modals/group-connect/group-connect-modal';
 import { useCopyPagePath } from '~/hooks/use-copy-page-path';
 import { useStickyTopBelowNavbarOffsetPx } from '~/hooks/use-sticky-top-below-navbar';
 import type { icons } from '~/lib/icons';
@@ -18,11 +17,15 @@ import type { GroupType } from '~/routes/group-finder/types';
 import { GroupHitV2 } from '~/routes/group-finder/v2/components/group-hit-v2.component';
 
 import { GroupFAQ } from '../components/faq.component';
+import { GroupInterestSent } from './components/group-interest-sent.component';
+import { GroupInterestSheet } from './components/group-interest-sheet.component';
 import { useGroupSearchBackUrl } from '../group-single-back-url';
 import type { LoaderReturnType } from '../loader';
 import { GroupNotFound } from '../group-single-page';
 import { RelatedGroupsPartial } from '../partials/related-groups.partial';
 import {
+  AREA_MAP_HEIGHT,
+  AREA_MAP_WIDTH,
   formatCampusLabel,
   formatGroupCardSchedule,
   formatLeaderNames,
@@ -36,6 +39,7 @@ import {
   getGroupPrivacyNote,
   isOnlineGroup,
   type GlanceTile,
+  type GroupAreaMap,
 } from './group-detail-v2';
 
 /**
@@ -135,40 +139,12 @@ function PillButton({
   );
 }
 
-function InterestButton({
-  groupId,
-  campus,
-  className,
-}: {
-  groupId: string;
-  campus: string;
-  className?: string;
-}) {
-  return (
-    <GroupConnectModal
-      groupId={groupId}
-      campus={campus}
-      buttonText='I’m interested'
-      ModalButton={(props) => (
-        <button
-          type='button'
-          {...props}
-          className={cn(
-            'flex items-center justify-center rounded-xl bg-[#0092bc] px-6 font-bold text-white transition-colors hover:bg-[#007da3]',
-            className,
-          )}
-        />
-      )}
-    />
-  );
-}
-
 /** Portals to `body` so `position: fixed` is not trapped by transformed ancestors. */
 function MobileStickyBar({ children }: { children: ReactNode }) {
   const [mounted, setMounted] = useState(false);
   useLayoutEffect(() => setMounted(true), []);
   const bar = (
-    <div className='fixed inset-x-0 bottom-0 z-30 flex items-center justify-between gap-4 border-t border-[#d9e2e8] bg-white px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom,0px))] shadow-[0_-4px_24px_rgba(0,0,0,0.06)] lg:hidden'>
+    <div className='fixed inset-x-0 bottom-[var(--cookie-banner-height,0px)] z-30 flex transition-[bottom] duration-300 ease-in-out motion-reduce:transition-none items-center justify-between gap-4 border-t border-[#d9e2e8] bg-white px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom,0px))] shadow-[0_-4px_24px_rgba(0,0,0,0.06)] lg:hidden'>
       {children}
     </div>
   );
@@ -228,6 +204,66 @@ function LeaderPhoto({
   );
 }
 
+/**
+ * Map of the area around the group: a dashed circle of at least 1 km radius for
+ * homes and unknown places, a pin only for churches and public places. The
+ * image comes from our own route, so no map key reaches the browser.
+ */
+function AreaMap({ map }: { map: GroupAreaMap }) {
+  const ref = useRef<HTMLImageElement>(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    const img = ref.current;
+    if (img?.complete && img.naturalWidth === 0) setFailed(true);
+  }, [map.src]);
+
+  if (failed) return null;
+  return (
+    <div
+      className='relative bg-[#e8ecee]'
+      style={{ aspectRatio: `${AREA_MAP_WIDTH} / ${AREA_MAP_HEIGHT}` }}
+    >
+      <img
+        ref={ref}
+        src={map.src}
+        alt=''
+        loading='lazy'
+        onError={() => setFailed(true)}
+        className='absolute inset-0 size-full'
+      />
+      {map.areaRadius ? (
+        <svg
+          viewBox={`0 0 ${AREA_MAP_WIDTH} ${AREA_MAP_HEIGHT}`}
+          aria-hidden
+          className='absolute inset-0 size-full'
+        >
+          <circle
+            data-testid='group-area-circle'
+            cx={AREA_MAP_WIDTH / 2}
+            cy={AREA_MAP_HEIGHT / 2}
+            r={map.areaRadius}
+            fill='#0092bc'
+            fillOpacity={0.2}
+            stroke='#0092bc'
+            strokeWidth={3}
+            strokeDasharray='7 6'
+            vectorEffect='non-scaling-stroke'
+          />
+        </svg>
+      ) : (
+        <span data-testid='group-area-pin'>
+          <Icon
+            name='mapFilled'
+            size={40}
+            color='#0092bc'
+            className='absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-full drop-shadow'
+          />
+        </span>
+      )}
+    </div>
+  );
+}
+
 function LeaderFaces({ hit, size }: { hit: GroupType; size: 48 | 72 }) {
   const photos = (hit.leaders ?? [])
     .map((leader) => ({
@@ -259,9 +295,14 @@ function LeaderFaces({ hit, size }: { hit: GroupType; size: 48 | 72 }) {
 export function GroupSingleV2Content({
   hit,
   nextMeetingDate,
+  areaMap = null,
+  formStartedAt,
 }: {
   hit: GroupType;
   nextMeetingDate: string | null;
+  areaMap?: GroupAreaMap | null;
+  /** Server time the page loaded, for the I'm interested form's bot check. */
+  formStartedAt: number;
 }) {
   const backUrl = useGroupSearchBackUrl();
   const [searchParams] = useSearchParams();
@@ -285,6 +326,27 @@ export function GroupSingleV2Content({
   const summary = hit.summary?.trim();
   const showWhere = online || !!area || !!campusLabel;
   const whenTile = tiles.find((t) => t.key === 'when');
+  const hasFaces = (hit.leaders ?? []).some((l) => l.photo?.sources?.[0]?.uri);
+  // The route reuses this component across groups, so remember which one was sent.
+  const [sentGroupId, setSentGroupId] = useState<string | null>(null);
+  const sent = sentGroupId === groupId;
+
+  useEffect(() => {
+    if (sent) window.scrollTo({ top: 0 });
+  }, [sent]);
+
+  const interestButton = (className: string) => (
+    <GroupInterestSheet
+      groupId={groupId}
+      campus={hit.campusName ?? ''}
+      leaderNames={leaderNames}
+      faces={hasFaces ? <LeaderFaces hit={hit} size={48} /> : null}
+      online={online}
+      formStartedAt={formStartedAt}
+      triggerClassName={className}
+      onSent={() => setSentGroupId(groupId)}
+    />
+  );
 
   const shareButton = (floating: boolean) => (
     <PillButton
@@ -295,13 +357,30 @@ export function GroupSingleV2Content({
     />
   );
 
+  if (sent) {
+    return (
+      <GroupInterestSent
+        title={hit.title}
+        leaderNames={leaderNames}
+        faces={hasFaces ? <LeaderFaces hit={hit} size={72} /> : null}
+        online={online}
+        // "Tuesdays at 6 PM" -> "Tuesday at 6 PM"
+        schedule={schedule.replace(/^(\w+day)s\b/, '$1')}
+        backUrl={backUrl}
+        shareLabel={copied ? 'Link copied' : 'Share this group'}
+        onShare={() => void copyPath()}
+        onBack={() => setSentGroupId(null)}
+      />
+    );
+  }
+
   return (
     <section className={cn('flex flex-col bg-white pb-24 lg:pb-0', INK)}>
       {copied ? (
         <p
           role='status'
           aria-live='polite'
-          className='pointer-events-none fixed bottom-28 left-1/2 z-40 -translate-x-1/2 rounded-full bg-[#0b2e44] px-4 py-2 text-sm font-semibold text-white shadow-md'
+          className='pointer-events-none fixed bottom-[calc(7rem+var(--cookie-banner-height,0px))] left-1/2 z-40 -translate-x-1/2 rounded-full bg-[#0b2e44] px-4 py-2 text-sm font-semibold text-white shadow-md'
         >
           Link copied
         </p>
@@ -411,50 +490,53 @@ export function GroupSingleV2Content({
                   to
                 </h2>
                 <div className='flex flex-col overflow-hidden rounded-[24px] border border-[#d9e2e8] shadow-[0_12px_32px_rgba(0,26,46,0.14)] xl:grid xl:grid-cols-[524fr_380fr] xl:gap-6 xl:overflow-visible xl:border-0 xl:shadow-none'>
-                  <div className='flex flex-1 flex-col gap-3 bg-white p-6 xl:rounded-[24px] xl:border xl:border-[#d9e2e8] xl:p-7 xl:shadow-[0_12px_32px_rgba(0,26,46,0.14)]'>
-                    <p
-                      className={cn(
-                        EYEBROW,
-                        'flex items-center gap-2 text-[#0092bc]',
-                      )}
-                    >
-                      <Icon
-                        name={online ? 'video' : 'mapFilled'}
-                        size={18}
-                        color='currentColor'
-                      />
-                      {online ? 'How you’ll meet' : 'Where you’ll meet'}
-                    </p>
-                    <p className='text-[26px] font-extrabold leading-[1.2]'>
-                      {online
-                        ? 'Meets by video call'
-                        : (area ?? 'Location shared after you connect')}
-                    </p>
-                    {online ? (
-                      <p className='flex items-center gap-2 text-[17px] font-bold'>
-                        <Icon name='globe' size={20} color='currentColor' />
-                        Join from anywhere. No drive needed.
+                  <div className='flex flex-1 flex-col bg-white xl:overflow-hidden xl:rounded-[24px] xl:border xl:border-[#d9e2e8] xl:shadow-[0_12px_32px_rgba(0,26,46,0.14)]'>
+                    {areaMap && !online ? <AreaMap map={areaMap} /> : null}
+                    <div className='flex flex-col gap-3 p-6 xl:p-7'>
+                      <p
+                        className={cn(
+                          EYEBROW,
+                          'flex items-center gap-2 text-[#0092bc]',
+                        )}
+                      >
+                        <Icon
+                          name={online ? 'video' : 'mapFilled'}
+                          size={18}
+                          color='currentColor'
+                        />
+                        {online ? 'How you’ll meet' : 'Where you’ll meet'}
                       </p>
-                    ) : distance ? (
-                      <p className='flex items-center gap-2 text-[17px] font-bold'>
-                        <Icon name='car' size={20} color='currentColor' />
-                        About {distance.replace(' away', '')} from you
+                      <p className='text-[26px] font-extrabold leading-[1.2]'>
+                        {online
+                          ? 'Meets by video call'
+                          : (area ?? 'Location shared after you connect')}
                       </p>
-                    ) : null}
-                    <p
-                      className={cn(
-                        'flex items-start gap-2 text-[15px] leading-[1.5]',
-                        MUTED,
-                      )}
-                    >
-                      <Icon
-                        name='lockAlt'
-                        size={18}
-                        color='currentColor'
-                        className='mt-0.5 shrink-0'
-                      />
-                      {privacyNote}
-                    </p>
+                      {online ? (
+                        <p className='flex items-center gap-2 text-[17px] font-bold'>
+                          <Icon name='globe' size={20} color='currentColor' />
+                          Join from anywhere. No drive needed.
+                        </p>
+                      ) : distance ? (
+                        <p className='flex items-center gap-2 text-[17px] font-bold'>
+                          <Icon name='car' size={20} color='currentColor' />
+                          About {distance.replace(' away', '')} from you
+                        </p>
+                      ) : null}
+                      <p
+                        className={cn(
+                          'flex items-start gap-2 text-[15px] leading-[1.5]',
+                          MUTED,
+                        )}
+                      >
+                        <Icon
+                          name='lockAlt'
+                          size={18}
+                          color='currentColor'
+                          className='mt-0.5 shrink-0'
+                        />
+                        {privacyNote}
+                      </p>
+                    </div>
                   </div>
                   {campusLabel ? (
                     <div className='flex flex-col gap-3.5 bg-[#0b3a52] p-6 text-white xl:rounded-[24px] xl:p-8'>
@@ -680,11 +762,7 @@ export function GroupSingleV2Content({
                     </div>
                   </div>
                 ))}
-              <InterestButton
-                groupId={groupId}
-                campus={hit.campusName}
-                className='h-[58px] w-full text-lg'
-              />
+              {interestButton('h-[58px] w-full text-lg')}
               <p className='text-center text-[13px] font-medium text-[#7a8791]'>
                 No sign-in needed. {leaderNames || 'The leaders'} will reach out
                 to you.
@@ -719,11 +797,7 @@ export function GroupSingleV2Content({
               : (area?.replace(/^(Near|At) /, '') ?? campusLabel)}
           </p>
         </div>
-        <InterestButton
-          groupId={groupId}
-          campus={hit.campusName}
-          className='h-12 shrink-0 text-base'
-        />
+        {interestButton('h-12 shrink-0 text-base')}
       </MobileStickyBar>
     </section>
   );
@@ -734,9 +808,14 @@ export function GroupSingleV2Page({
 }: {
   loaderData: LoaderReturnType;
 }) {
-  const { group, nextMeetingDate } = loaderData;
+  const { group, nextMeetingDate, areaMap, formStartedAt } = loaderData;
   return group ? (
-    <GroupSingleV2Content hit={group} nextMeetingDate={nextMeetingDate} />
+    <GroupSingleV2Content
+      hit={group}
+      nextMeetingDate={nextMeetingDate}
+      areaMap={areaMap}
+      formStartedAt={formStartedAt}
+    />
   ) : (
     <GroupNotFound />
   );

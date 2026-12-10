@@ -1,5 +1,16 @@
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
+import { cn } from '~/lib/utils';
 import { Button } from '~/primitives/button/button.primitive';
+
+/**
+ * The banner's height while it shows, set on `<html>` so fixed bottom bars
+ * (the group detail interest bar) can sit above it instead of under it.
+ */
+const HEIGHT_VAR = '--cookie-banner-height';
+
+/** Matches `duration-300` on the banner and the group detail interest bar. */
+const SLIDE_MS = 300;
 
 interface CookieConsentProps {
   isVisible: boolean;
@@ -12,13 +23,51 @@ export function CookieConsent({
   onAccept,
   onDecline,
 }: CookieConsentProps) {
-  if (!isVisible) return null;
+  const ref = useRef<HTMLDivElement>(null);
+  // Stays mounted while it slides out after a choice.
+  const [isMounted, setIsMounted] = useState(isVisible);
+  const [isOnScreen, setIsOnScreen] = useState(false);
+
+  useEffect(() => {
+    if (isVisible) {
+      setIsMounted(true);
+      return;
+    }
+    setIsOnScreen(false);
+    const timer = setTimeout(() => setIsMounted(false), SLIDE_MS);
+    return () => clearTimeout(timer);
+  }, [isVisible]);
+
+  // Slide in, and publish the height until a choice is made. Clearing it
+  // then lets bars resting on the banner slide down alongside it.
+  useEffect(() => {
+    const banner = ref.current;
+    if (!banner || !isVisible) return;
+    const frame = requestAnimationFrame(() => setIsOnScreen(true));
+    const root = document.documentElement;
+    const observer = new ResizeObserver(() =>
+      root.style.setProperty(HEIGHT_VAR, `${banner.offsetHeight}px`),
+    );
+    observer.observe(banner);
+    return () => {
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+      root.style.removeProperty(HEIGHT_VAR);
+    };
+  }, [isVisible, isMounted]);
+
+  if (!isMounted) return null;
 
   return (
     <div
+      ref={ref}
       role='dialog'
       aria-labelledby='cookie-consent-title'
-      className='fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 shadow-lg transform transition-transform duration-300 ease-in-out z-50'
+      inert={!isVisible}
+      className={cn(
+        'fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 shadow-lg transition-transform duration-300 ease-in-out motion-reduce:transition-none z-50',
+        isOnScreen ? 'translate-y-0' : 'translate-y-full',
+      )}
     >
       <div className='max-w-7xl mx-auto px-4 py-4 sm:px-6 lg:px-8'>
         <div className='flex flex-col sm:flex-row items-center justify-between gap-4'>

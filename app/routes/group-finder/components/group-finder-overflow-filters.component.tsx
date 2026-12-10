@@ -10,7 +10,6 @@ import { hasInstantSearchIndexUiActiveFilters } from '~/lib/algolia-active-filte
 import {
   getGroupFinderMoreOverflowFilterData,
   getGroupFinderTabletFiltersPanelData,
-  type GroupSearchDesktopFilterOpts,
 } from '../group-search-filters.data';
 import {
   parseGroupFinderUrlState,
@@ -39,7 +38,6 @@ export function GroupFinderOverflowFiltersPanel({
   onClearAllToUrl,
   mobileBottomSheet = false,
   bottomSheetTitle,
-  v2Sections,
 }: {
   onHide: () => void;
   ageInput: string;
@@ -51,7 +49,6 @@ export function GroupFinderOverflowFiltersPanel({
   onClearAllToUrl?: () => void;
   mobileBottomSheet?: boolean;
   bottomSheetTitle: string;
-  v2Sections?: GroupSearchDesktopFilterOpts['v2Sections'];
 }) {
   const filterOpts = useMemo(
     () => ({
@@ -59,9 +56,8 @@ export function GroupFinderOverflowFiltersPanel({
       setCoordinates,
       locationSource,
       onLocationKind,
-      v2Sections,
     }),
-    [coordinates, setCoordinates, locationSource, onLocationKind, v2Sections],
+    [coordinates, setCoordinates, locationSource, onLocationKind],
   );
 
   const mobileData = useMemo(

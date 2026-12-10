@@ -1,12 +1,78 @@
 import * as RadixSlider from '@radix-ui/react-slider';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useNavigation, useSearchParams } from 'react-router';
 
 import { cn } from '~/lib/utils';
 import { Icon } from '~/primitives/icon/icon';
-import { GROUP_FINDER_RADIUS_STOPS } from '../../group-finder-url-state';
+import {
+  GROUP_FINDER_PARAMS,
+  GROUP_FINDER_RADIUS_STOPS,
+} from '../../group-finder-url-state';
 import { isNoLimitRadius } from '../hard-search-params';
 import type { StartingPoint } from '../place-search';
 import { StartingPointPicker } from './starting-point-picker.component';
+
+const SAVE_TIMEOUT_MS = 10_000;
+
+type LatLng = { lat: number; lng: number };
+
+function samePoint(a: LatLng | null, b: LatLng | null) {
+  return a?.lat === b?.lat && a?.lng === b?.lng;
+}
+
+/**
+ * The starting point being saved: set or removed here but not in the URL
+ * yet. Each URL write waits for the router to reload the root loader, so the
+ * panel would otherwise show the old value (and let people pick again) for a
+ * second or more. It clears once the URL has the point, or once the router
+ * goes idle without it, which means the save failed.
+ */
+function usePendingStartingPoint(startingPoint: StartingPoint | null) {
+  const navigation = useNavigation();
+  const [searchParams] = useSearchParams();
+  // The URL updates in the same render the router goes idle; `startingPoint`
+  // follows a render later, so success or failure is read from the URL.
+  const lat = searchParams.get(GROUP_FINDER_PARAMS.LAT);
+  const lng = searchParams.get(GROUP_FINDER_PARAMS.LNG);
+  const urlPoint =
+    lat != null && lng != null ? { lat: Number(lat), lng: Number(lng) } : null;
+  // `undefined`: nothing saving. `null`: removing the starting point.
+  const [pending, setPending] = useState<StartingPoint | null | undefined>(
+    undefined,
+  );
+  const [failed, setFailed] = useState(false);
+  const wasNavigating = useRef(false);
+
+  useEffect(() => {
+    const navigating = navigation.state !== 'idle';
+    const finished = wasNavigating.current && !navigating;
+    wasNavigating.current = navigating;
+    if (pending === undefined) return;
+    if (samePoint(pending, startingPoint)) {
+      setPending(undefined);
+    } else if (finished && !samePoint(pending, urlPoint)) {
+      setPending(undefined);
+      setFailed(true);
+    }
+  }, [navigation.state, pending, startingPoint, urlPoint?.lat, urlPoint?.lng]);
+
+  // Never leave the buttons locked: give up after a while and say so.
+  useEffect(() => {
+    if (pending === undefined) return;
+    const timer = window.setTimeout(() => {
+      setPending(undefined);
+      setFailed(true);
+    }, SAVE_TIMEOUT_MS);
+    return () => window.clearTimeout(timer);
+  }, [pending]);
+
+  const start = (point: StartingPoint | null) => {
+    setFailed(false);
+    if (!samePoint(point, startingPoint)) setPending(point);
+  };
+
+  return { saving: pending !== undefined, pending, failed, start };
+}
 
 function radiusLabel(radius: number) {
   return isNoLimitRadius(radius) ? `${radius}+ mi` : `${radius} mi`;
@@ -34,6 +100,18 @@ export function GroupFinderDistanceControl({
   onOnlineOnlyChange: (onlineOnly: boolean) => void;
 }) {
   const [pickerOpen, setPickerOpen] = useState(false);
+  const save = usePendingStartingPoint(startingPoint);
+  const changeStartingPoint = (point: StartingPoint | null) => {
+    save.start(point);
+    onStartingPointChange(point);
+  };
+  // While saving, show where the point is going, not where it was.
+  const shownPoint = save.saving ? (save.pending ?? null) : startingPoint;
+  const mapIcon = save.saving ? (
+    <Icon name='loader' size={16} className='shrink-0 animate-spin' />
+  ) : (
+    <Icon name='map' size={16} className='shrink-0' />
+  );
   const stopIndex = Math.max(
     0,
     (GROUP_FINDER_RADIUS_STOPS as readonly number[]).indexOf(radius),
@@ -54,23 +132,24 @@ export function GroupFinderDistanceControl({
           {radiusLabel(radius)}
         </span>
         <span>of</span>
-        {startingPoint ? (
+        {shownPoint ? (
           <span className='inline-flex min-w-0 max-w-full items-center gap-1'>
             <button
               type='button'
-              disabled={radiusDisabled}
+              disabled={radiusDisabled || save.saving}
+              aria-busy={save.saving}
               onClick={() => setPickerOpen(true)}
-              className='inline-flex min-w-0 items-center gap-1 rounded-md px-1 font-bold text-ocean underline decoration-dotted underline-offset-4 disabled:cursor-not-allowed'
+              className='inline-flex min-w-0 items-center gap-1 rounded-md px-1 font-bold text-ocean underline decoration-dotted underline-offset-4 disabled:cursor-not-allowed disabled:text-text-secondary disabled:no-underline'
             >
-              <Icon name='map' size={16} className='shrink-0' />
-              <span className='truncate'>{startingPoint.label}</span>
+              {mapIcon}
+              <span className='truncate'>{shownPoint.label}</span>
             </button>
             <button
               type='button'
               aria-label='Remove starting point'
-              disabled={radiusDisabled}
-              onClick={() => onStartingPointChange(null)}
-              className='shrink-0 text-text-secondary disabled:cursor-not-allowed'
+              disabled={radiusDisabled || save.saving}
+              onClick={() => changeStartingPoint(null)}
+              className='shrink-0 text-text-secondary disabled:cursor-not-allowed disabled:opacity-40'
             >
               <Icon name='x' size={16} />
             </button>
@@ -78,15 +157,26 @@ export function GroupFinderDistanceControl({
         ) : (
           <button
             type='button'
-            disabled={radiusDisabled}
+            disabled={radiusDisabled || save.saving}
+            aria-busy={save.saving}
             onClick={() => setPickerOpen(true)}
-            className='inline-flex items-center gap-1 rounded-md border-2 border-dashed border-ocean px-2 py-0.5 font-bold text-ocean disabled:cursor-not-allowed'
+            className='inline-flex items-center gap-1 rounded-md border-2 border-dashed border-ocean px-2 py-0.5 font-bold text-ocean disabled:cursor-not-allowed disabled:border-[#DEE0E3] disabled:text-text-secondary'
           >
-            <Icon name='map' size={16} />
+            {mapIcon}
             Add your location
           </button>
         )}
       </div>
+      {save.failed ? (
+        <p role='alert' className='-mt-2 text-sm text-[#B42318]'>
+          We couldn’t update your starting point. Try again.
+        </p>
+      ) : null}
+      {save.saving ? (
+        <p role='status' className='sr-only'>
+          Saving your starting point
+        </p>
+      ) : null}
 
       <div
         className={cn('flex flex-col gap-1', radiusDisabled && 'opacity-50')}
@@ -119,7 +209,7 @@ export function GroupFinderDistanceControl({
             <span key={stop}>{radiusLabel(stop)}</span>
           ))}
         </div>
-        {!startingPoint && !radiusDisabled ? (
+        {!shownPoint && !radiusDisabled ? (
           <p className='text-xs text-text-secondary'>
             Add your location to limit groups by distance.
           </p>
@@ -147,7 +237,7 @@ export function GroupFinderDistanceControl({
         apiKey={apiKey}
         value={startingPoint}
         radiusMiles={isNoLimitRadius(radius) ? null : radius}
-        onConfirm={onStartingPointChange}
+        onConfirm={changeStartingPoint}
       />
     </div>
   );

@@ -102,16 +102,24 @@ describe('/group-finder Algolia request count', () => {
       groupFinderV2: false,
       aroundRadius: 'all',
       filters: undefined,
+      attributesToHighlight: undefined,
     },
     {
       flag: 'on',
       groupFinderV2: true,
       aroundRadius: 40234,
       filters: 'campusName:"Jupiter"',
+      attributesToHighlight: [
+        'leaders.firstName',
+        'leaders.lastName',
+        'topics',
+        'peopleWhoAre',
+        'groupFor',
+      ],
     },
   ])(
-    'applies radius and campus only with the flag $flag',
-    async ({ groupFinderV2, aroundRadius, filters }) => {
+    'applies radius, campus only and match-note highlights only with the flag $flag',
+    async ({ groupFinderV2, aroundRadius, filters, attributesToHighlight }) => {
       const server = createSearchClient();
       await getGroupFinderServerState({
         searchClient: server.client,
@@ -132,6 +140,31 @@ describe('/group-finder Algolia request count', () => {
       };
       expect(main.params.aroundRadius).toBe(aroundRadius);
       expect(main.params.filters).toBe(filters);
+      expect(main.params.attributesToHighlight).toEqual(attributesToHighlight);
+    },
+  );
+
+  // 2.0's "Show more groups" grows the list from the first page, so a link
+  // with a page shows the first page, not only that page's groups.
+  it.each([
+    { flag: 'off', groupFinderV2: false, page: 2 },
+    { flag: 'on', groupFinderV2: true, page: 0 },
+  ])(
+    'a linked page 3 asks for Algolia page $page with the flag $flag',
+    async ({ groupFinderV2, page }) => {
+      const server = createSearchClient();
+      await getGroupFinderServerState({
+        searchClient: server.client,
+        indexName: INDEX_NAME,
+        minMaxAgeValues: [],
+        groupFinderV2,
+        urlState: { page: 2 },
+      });
+
+      const main = server.search.mock.calls[0]?.[0]?.[0] as {
+        params: Record<string, unknown>;
+      };
+      expect(main.params.page ?? 0).toBe(page);
     },
   );
 });
