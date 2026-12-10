@@ -66,7 +66,7 @@ export function HeroNavCard({
         className={cn(
           'mt-[17px] text-sm font-semibold flex w-full items-center justify-between transition-colors duration-300',
           theme === 'christmas'
-            ? 'text-[#9d1f15]'
+            ? 'text-[#9d1f15] hover:text-[#7a1810]'
             : 'text-ocean hover:text-navy',
         )}
       >
