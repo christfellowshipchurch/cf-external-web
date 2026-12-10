@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { createRoutesStub } from 'react-router';
+import { createRoutesStub, Link, useParams } from 'react-router';
 
 import { render, screen, userEvent, waitFor } from '~/test-utils/render';
 import type { GroupType } from '~/routes/group-finder/types';
@@ -212,5 +212,55 @@ describe('GroupSingleV2Content', () => {
         screen.queryByRole('button', { name: 'I’m interested' }),
       ).not.toBeInTheDocument(),
     );
+  });
+
+  it('shows the sent page only for the group that was sent', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+    // Related-group links reuse the same route component, as on the site.
+    function Detail() {
+      const { path } = useParams();
+      return (
+        <>
+          <Link to='/group-finder/GUID-2'>Other group</Link>
+          <GroupSingleV2Content
+            hit={
+              path === 'GUID-2'
+                ? createGroup({ groupId: 2, title: 'Other Group' })
+                : createGroup()
+            }
+            nextMeetingDate={null}
+            formStartedAt={123}
+          />
+        </>
+      );
+    }
+    const Stub = createRoutesStub([
+      {
+        path: '/group-finder/:path',
+        Component: Detail,
+        action: () => ({ success: true }),
+      },
+    ]);
+    render(<Stub initialEntries={['/group-finder/GUID-1']} />);
+
+    await user.click(
+      screen.getAllByRole('button', { name: 'I’m interested' })[0],
+    );
+    await user.type(screen.getByLabelText('First name'), 'Jordan');
+    await user.type(screen.getByLabelText('Last name'), 'Lee');
+    await user.type(screen.getByLabelText('Phone'), '5615550142');
+    await user.type(screen.getByLabelText('Email'), 'jordan@email.com');
+    await user.click(screen.getByRole('button', { name: 'Send to Nina & Jo' }));
+    await screen.findByRole('heading', { name: 'You’re all set!' });
+
+    await user.click(screen.getByRole('link', { name: 'Other group' }));
+
+    expect(
+      await screen.findByRole('heading', { name: 'Other Group' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('heading', { name: 'You’re all set!' }),
+    ).not.toBeInTheDocument();
   });
 });

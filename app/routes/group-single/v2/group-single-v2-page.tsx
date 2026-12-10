@@ -262,7 +262,9 @@ export function GroupSingleV2Content({
   const showWhere = online || !!area || !!campusLabel;
   const whenTile = tiles.find((t) => t.key === 'when');
   const hasFaces = (hit.leaders ?? []).some((l) => l.photo?.sources?.[0]?.uri);
-  const [sent, setSent] = useState(false);
+  // The route reuses this component across groups, so remember which one was sent.
+  const [sentGroupId, setSentGroupId] = useState<string | null>(null);
+  const sent = sentGroupId === groupId;
 
   useEffect(() => {
     if (sent) window.scrollTo({ top: 0 });
@@ -277,7 +279,7 @@ export function GroupSingleV2Content({
       online={online}
       formStartedAt={formStartedAt}
       triggerClassName={className}
-      onSent={() => setSent(true)}
+      onSent={() => setSentGroupId(groupId)}
     />
   );
 
@@ -302,7 +304,7 @@ export function GroupSingleV2Content({
         backUrl={backUrl}
         shareLabel={copied ? 'Link copied' : 'Share this group'}
         onShare={() => void copyPath()}
-        onBack={() => setSent(false)}
+        onBack={() => setSentGroupId(null)}
       />
     );
   }
