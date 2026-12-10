@@ -25,6 +25,7 @@ export function HeroNavCard({
   subtitle,
   callToAction = { title: 'Learn More', url: '#' },
   image,
+  theme,
   variant = 'desktop',
 }: NavCardBaseProps) {
   const [loaded, setLoaded] = useState(false);
@@ -33,26 +34,44 @@ export function HeroNavCard({
     <a
       href={callToAction?.url}
       className={cn(
-        'bg-white p-4 rounded-[8px] shadow-md hover:text-ocean transition-colors max-w-[320px]',
+        'bg-white p-4 rounded-[8px] shadow-sm hover:text-ocean transition-colors max-w-[320px]',
         variant === 'mobile' && 'p-3',
       )}
     >
-      {!loaded && <ImageLoader height={280} />}
-      <img
-        src={image}
-        alt={title}
-        className={`w-80 2xl:w-[320px]! rounded-[8px] bg-center bg-cover ${
-          loaded ? 'opacity-100' : 'opacity-0'
-        }`}
-        onLoad={() => setLoaded(true)}
-      />
-      <div className='flex flex-col gap-2 mt-4'>
-        <h3 className='text-lg font-extrabold text-neutral-darker'>{title}</h3>
-        <p className='font-medium text-sm text-neutral-default'>{subtitle}</p>
+      <div className='relative w-[282px] h-[216px]'>
+        {!loaded && (
+          <div className='absolute inset-0'>
+            <ImageLoader height={216} />
+          </div>
+        )}
+        <img
+          src={image}
+          alt=''
+          className={`size-full object-cover rounded-[8px] ${
+            loaded ? 'opacity-100' : 'opacity-0'
+          }`}
+          onLoad={() => setLoaded(true)}
+        />
       </div>
-      <div className='mt-6 font-semibold flex w-full text-ocean hover:text-navy transition-colors duration-300 justify-between'>
+      <div className='flex flex-col gap-0.5 mt-[18px] max-w-[267px]'>
+        <h3 className='text-lg leading-[1.4] font-extrabold text-neutral-darker'>
+          {title}
+        </h3>
+        {/* min-h keeps two subtitle lines so the CTA sits at the same height */}
+        <p className='font-medium text-xs leading-[18px] min-h-9 text-neutral-default'>
+          {subtitle}
+        </p>
+      </div>
+      <div
+        className={cn(
+          'mt-[17px] text-sm font-semibold flex w-full items-center justify-between transition-colors duration-300',
+          theme === 'christmas'
+            ? 'text-[#9d1f15] hover:text-[#7a1810]'
+            : 'text-ocean hover:text-navy',
+        )}
+      >
         <span>{callToAction?.title}</span>
-        <Icon name='arrowRight' />
+        <Icon name='arrowRight' size={20} />
       </div>
     </a>
   );
