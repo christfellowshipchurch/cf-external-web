@@ -9,6 +9,8 @@ import {
   getGroupCardTags,
 } from '../group-card-tags';
 import { getGroupSearchMatch } from '../group-search-match';
+import { NEW_GROUP_LABEL, groupSizeRangeLabel } from '../group-size';
+import { useGroupSize } from '../use-group-size';
 
 const MAX_CARD_PHOTOS = 3;
 
@@ -72,6 +74,8 @@ const THEME_CLASSES: Record<
     photoBorder: string;
     /** Search match note ("Led by …"); the Figma's light-blue on dark. */
     matchNote: string;
+    /** New group badge background, so it stands out from the card. */
+    newBadge: string;
   }
 > = {
   light: {
@@ -83,6 +87,7 @@ const THEME_CLASSES: Record<
     missingTag: 'text-[#5d7383] border-[#7d93a3]',
     photoBorder: 'border-white',
     matchNote: 'text-[#007da3]',
+    newBadge: 'bg-white',
   },
   sky: {
     card: 'bg-[#a9ddf3]',
@@ -93,6 +98,7 @@ const THEME_CLASSES: Record<
     missingTag: 'text-[#4f6878] border-[#6f8999]',
     photoBorder: 'border-white',
     matchNote: 'text-[#005f80]',
+    newBadge: 'bg-[#ddf3fa]',
   },
   dark: {
     card: 'bg-[#0b3a52]',
@@ -103,6 +109,7 @@ const THEME_CLASSES: Record<
     missingTag: 'text-[#a9c3d1] border-[#8fa9b8]',
     photoBorder: 'border-[#f3eee3]',
     matchNote: 'text-[#8fd8f2]',
+    newBadge: 'bg-[#ddf3fa]',
   },
   gray: {
     card: 'bg-[#f1f3f4]',
@@ -113,6 +120,7 @@ const THEME_CLASSES: Record<
     missingTag: 'text-[#5d7383] border-[#7d93a3]',
     photoBorder: 'border-white',
     matchNote: 'text-[#007da3]',
+    newBadge: 'bg-[#ddf3fa]',
   },
 };
 
@@ -306,6 +314,41 @@ function PhotoCollage({
   );
 }
 
+/**
+ * Spec 4's New group badge, shown instead of a member range for 0–5 members.
+ * `stacked` puts it on two lines for cards, which are too narrow for one.
+ */
+export function NewGroupBadge({
+  stacked = false,
+  className,
+}: {
+  stacked?: boolean;
+  className?: string;
+}) {
+  return (
+    <span
+      className={cn(
+        'flex w-fit items-start gap-1.5 bg-[#ddf3fa] py-2 pl-3 pr-3.5 text-sm font-bold leading-[1.2] text-[#0b2e44]',
+        stacked ? 'rounded-[14px]' : 'rounded-full',
+        className,
+      )}
+    >
+      <span
+        aria-hidden
+        className='mt-[0.3em] size-2 shrink-0 rounded-full bg-ocean'
+      />
+      {stacked ? (
+        <span className='flex flex-col'>
+          <span>New group</span>
+          <span className='font-medium'>just getting started</span>
+        </span>
+      ) : (
+        NEW_GROUP_LABEL
+      )}
+    </span>
+  );
+}
+
 export function GroupHitV2({
   hit,
   backUrl,
@@ -379,6 +422,7 @@ export function GroupHitV2({
       : [],
   );
   const campusLabel = formatGroupHitCampusName(hit.campusName || '');
+  const groupSize = useGroupSize(hit.groupId);
 
   return (
     <Link
@@ -475,8 +519,8 @@ export function GroupHitV2({
         ))}
       </div>
 
-      {/* Footer: campus pill (people icon = campus community) + open arrow */}
-      <div className='flex items-end self-end pr-12'>
+      {/* Footer: campus pill (people icon = campus community), member range, open arrow */}
+      <div className='flex flex-col items-start gap-2.5 self-end pr-12'>
         {campusLabel && (
           <span
             className={cn(
@@ -488,6 +532,25 @@ export function GroupHitV2({
             {campusLabel}
           </span>
         )}
+        {groupSize === 'new' ? (
+          <NewGroupBadge stacked className={styles.newBadge} />
+        ) : groupSize ? (
+          <p
+            className={cn(
+              'text-lg font-extrabold leading-[1.3]',
+              styles.heading,
+            )}
+          >
+            {groupSizeRangeLabel(groupSize)}
+          </p>
+        ) : groupSize === undefined && hit.groupId ? (
+          // Holds the range's line while it loads, so the card doesn't jump.
+          <span
+            aria-hidden
+            data-testid='group-size-loading'
+            className='h-[23px]'
+          />
+        ) : null}
       </div>
       <span
         aria-hidden

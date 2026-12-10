@@ -65,7 +65,10 @@ describe('group-single loader', () => {
 
     const data = await loadJson(GROUP_GUID);
 
-    expect(mockFetchGroup).toHaveBeenCalledWith(GROUP_GUID.toUpperCase());
+    expect(mockFetchGroup).toHaveBeenCalledWith(
+      GROUP_GUID.toUpperCase(),
+      expect.any(Object),
+    );
     expect(data.group.title).toBe('Private Group');
     expect(data.isPublic).toBe(false);
     expect(data.groupGuid).toBe(GROUP_GUID.toUpperCase());
@@ -193,6 +196,30 @@ describe('group-single loader', () => {
       process.env.GROUP_FINDER_V2 = 'true';
       const data = await loadJson('not-a-group');
       expect(data.groupFinderV2).toBe(true);
+    });
+
+    it('reads the member range from Rock only with the flag on (CFDP-4608)', async () => {
+      mockFetchGroup.mockResolvedValue({
+        isPublic: true,
+        nextMeetingDate: null,
+        groupSize: '8-12',
+        group: { title: 'G', groupGuid: GROUP_GUID.toUpperCase() },
+      });
+
+      process.env.GROUP_FINDER_V2 = 'false';
+      await loadJson(GROUP_GUID);
+      expect(mockFetchGroup).toHaveBeenLastCalledWith(
+        GROUP_GUID.toUpperCase(),
+        { groupSize: false },
+      );
+
+      process.env.GROUP_FINDER_V2 = 'true';
+      const data = await loadJson(GROUP_GUID);
+      expect(mockFetchGroup).toHaveBeenLastCalledWith(
+        GROUP_GUID.toUpperCase(),
+        { groupSize: true },
+      );
+      expect(data.groupSize).toBe('8-12');
     });
   });
 });

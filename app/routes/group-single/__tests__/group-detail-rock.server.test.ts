@@ -27,6 +27,7 @@ import {
 } from '~/lib/.server/rock-people-groups';
 import {
   fetchGroupDetailFromRock,
+  fetchGroupSizes,
   GROUP_FINDER_GROUP_TYPE_ID,
   nextMeetingDateFromIcal,
 } from '../group-detail-rock.server';
@@ -484,6 +485,98 @@ describe('fetchGroupDetailFromRock', () => {
     expect(detail?.group.leaders?.map((leader) => leader.firstName)).toEqual([
       'Merian',
     ]);
+  });
+});
+
+describe('group size (CFDP-4608)', () => {
+  type Query = { queryParams: { $select?: string; $filter: string } };
+  const isSizeRead = (q: Query) => q.queryParams.$select !== undefined;
+  const memberRows = (groupId: number, n: number) =>
+    Array.from({ length: n }, () => ({ groupId }));
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('turns active member counts into Spec 4 ranges, reading only group ids', async () => {
+    mockFetchGroups.mockResolvedValue([
+      { id: 3 },
+      { id: 7 },
+      { id: 10 },
+      { id: 25 },
+      // A group with no active members yet.
+      { id: 50 },
+    ]);
+    mockFetchGroupMembers.mockResolvedValue([
+      ...memberRows(3, 3),
+      ...memberRows(7, 7),
+      ...memberRows(10, 10),
+      ...memberRows(25, 25),
+    ]);
+
+    // 99 isn't a live Group Finder group, so Rock's group read leaves it out.
+    const sizes = await fetchGroupSizes([25, 3, 10, 7, 50, 99]);
+
+    expect(sizes).toEqual({
+      3: 'new',
+      7: 'under-8',
+      10: '8-12',
+      25: '20-plus',
+      50: 'new',
+    });
+    const members = mockFetchGroupMembers.mock.calls[0][0] as Query;
+    expect(members.queryParams.$select).toBe('GroupId');
+    expect(members.queryParams).not.toHaveProperty('$expand');
+    expect(members.queryParams.$filter).toBe(
+      "(GroupId eq 3 or GroupId eq 7 or GroupId eq 10 or GroupId eq 25 or GroupId eq 50 or GroupId eq 99) and GroupMemberStatus eq 'Active' and IsArchived eq false",
+    );
+    const groups = mockFetchGroups.mock.calls[0][0] as Query;
+    expect(groups.queryParams.$filter).toContain(
+      `GroupTypeId eq ${GROUP_FINDER_GROUP_TYPE_ID} and IsActive eq true and IsArchived eq false`,
+    );
+    expect(groups.queryParams.$filter).not.toContain('IsPublic');
+
+    await fetchGroupSizes([3], { publicOnly: true });
+    const publicOnly = mockFetchGroups.mock.calls[1][0] as Query;
+    expect(publicOnly.queryParams.$filter).toContain('and IsPublic eq true');
+  });
+
+  it('gives the detail page its range only when asked', async () => {
+    mockRock();
+    mockFetchGroups.mockImplementation(async (q: Query) =>
+      isSizeRead(q) ? [{ id: 1796279 }] : groupRow(),
+    );
+    mockFetchGroupMembers.mockImplementation(async (q: Query) =>
+      isSizeRead(q) ? memberRows(1796279, 7) : [],
+    );
+
+    expect(
+      (await fetchGroupDetailFromRock(GROUP_GUID, { groupSize: true }))
+        ?.groupSize,
+    ).toBe('under-8');
+
+    vi.clearAllMocks();
+    const without = await fetchGroupDetailFromRock(GROUP_GUID);
+    expect(without?.groupSize).toBeNull();
+    expect(mockFetchGroupMembers.mock.calls.some(([q]) => isSizeRead(q))).toBe(
+      false,
+    );
+  });
+
+  it('hides the range, and still loads the group, when the count read fails', async () => {
+    mockRock();
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    mockFetchGroupMembers.mockImplementation(async (q: Query) => {
+      if (isSizeRead(q)) throw new Error('Rock v2 POST failed: 500');
+      return [];
+    });
+
+    const detail = await fetchGroupDetailFromRock(GROUP_GUID, {
+      groupSize: true,
+    });
+
+    expect(detail?.group.title).toBe('20s & 30s Sit Together for Service');
+    expect(detail?.groupSize).toBeNull();
   });
 });
 
