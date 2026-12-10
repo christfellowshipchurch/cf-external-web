@@ -291,4 +291,61 @@ describe('GroupSingleV2Content', () => {
       screen.queryByRole('heading', { name: 'You’re all set!' }),
     ).not.toBeInTheDocument();
   });
+
+  describe('area map (CFDP-4624)', () => {
+    const circle = () =>
+      document.querySelector('[data-testid=group-area-circle]');
+    const mapImg = () =>
+      document.querySelector('img[src^="/api/group-area-map"]');
+
+    it('draws a home as a circle, never a pin', () => {
+      renderWithRouter(
+        <GroupSingleV2Content
+          hit={createGroup()}
+          nextMeetingDate={null}
+          formStartedAt={0}
+          areaMap={{
+            src: '/api/group-area-map?center=27.2,-80.25&sig=x',
+            areaRadius: 118,
+          }}
+        />,
+      );
+      expect(mapImg()).toBeInTheDocument();
+      expect(circle()).toHaveAttribute('r', '118');
+      expect(document.querySelector('[data-testid=group-area-pin]')).toBeNull();
+    });
+
+    it('shows a pin and no circle for a church', () => {
+      renderWithRouter(
+        <GroupSingleV2Content
+          hit={createGroup({ meetingLocationType: 'Church' })}
+          nextMeetingDate={null}
+          formStartedAt={0}
+          areaMap={{
+            src: '/api/group-area-map?center=27.1975,-80.2528&sig=x',
+            areaRadius: null,
+          }}
+        />,
+      );
+      expect(circle()).toBeNull();
+      expect(
+        document.querySelector('[data-testid=group-area-pin]'),
+      ).toBeInTheDocument();
+    });
+
+    it('shows no map for an online group', () => {
+      renderWithRouter(
+        <GroupSingleV2Content
+          hit={createGroup({ meetingType: 'Online' })}
+          nextMeetingDate={null}
+          formStartedAt={0}
+          areaMap={{
+            src: '/api/group-area-map?center=27.2,-80.25&sig=x',
+            areaRadius: 118,
+          }}
+        />,
+      );
+      expect(mapImg()).toBeNull();
+    });
+  });
 });

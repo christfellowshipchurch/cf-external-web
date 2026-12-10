@@ -2,6 +2,8 @@ import { LoaderFunctionArgs } from 'react-router';
 import { AuthenticationError } from '~/lib/.server/error-types';
 import { getServerAlgoliaIndexes } from '~/lib/.server/algolia-indexes.server';
 import { isGroupFinderV2Enabled } from '~/lib/.server/feature-flags';
+import { getGroupAreaMap } from '~/lib/.server/group-area-map';
+import type { GroupAreaMap } from './v2/group-detail-v2';
 import { GroupType } from '../group-finder/types';
 import type { AlgoliaIndexMap } from '~/lib/algolia-indexes';
 import {
@@ -25,6 +27,8 @@ export type LoaderReturnType = {
   nextMeetingDate: string | null;
   /** Groups Finder 2.0 flag (`GROUP_FINDER_V2`). */
   groupFinderV2: boolean;
+  /** "Where you'll meet" map (2.0 only); null for online groups or no coordinates. */
+  areaMap: GroupAreaMap | null;
   /** Server time the page loaded, for the I'm interested form's bot check. */
   formStartedAt: number;
 };
@@ -53,15 +57,19 @@ export async function loader({ params }: LoaderFunctionArgs) {
     ? await fetchGroupDetailFromRock(normalizedGuid)
     : null;
 
+  const group = detail?.group ?? null;
+  const groupFinderV2 = isGroupFinderV2Enabled();
+
   return Response.json({
     ALGOLIA_APP_ID: appId,
     ALGOLIA_SEARCH_API_KEY: searchApiKey,
     algoliaIndexes,
     groupGuid: normalizedGuid,
-    group: detail?.group ?? null,
+    group,
     isPublic: detail?.isPublic ?? true,
     nextMeetingDate: detail?.nextMeetingDate ?? null,
-    groupFinderV2: isGroupFinderV2Enabled(),
+    groupFinderV2,
+    areaMap: groupFinderV2 && group ? getGroupAreaMap(group) : null,
     formStartedAt: Date.now(),
   } satisfies LoaderReturnType);
 }
