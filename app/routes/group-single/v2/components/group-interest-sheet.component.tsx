@@ -322,11 +322,16 @@ function InterestForm({
             className={inputClass(!!errors.email, true)}
           />
         </Field>
-        <Field label='Campus' field='campus' error={errors.campus}>
+        <Field
+          label='Campus'
+          field='campus'
+          error={errors.campus}
+          icon='usersSolid'
+        >
           {/* Names, as the current form sends; Rock looks the campus up by name. */}
           <select
             {...fieldProps('campus')}
-            className={inputClass(!!errors.campus)}
+            className={inputClass(!!errors.campus, true)}
           >
             <option value=''>Choose a campus</option>
             {campusNames.map((name) => (

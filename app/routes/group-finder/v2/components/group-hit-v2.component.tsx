@@ -484,7 +484,7 @@ export function GroupHitV2({
               styles.accent,
             )}
           >
-            <Icon name='group' size={18} color='currentColor' />
+            <Icon name='usersSolid' size={18} color='currentColor' />
             {campusLabel}
           </span>
         )}

@@ -81,6 +81,11 @@ export const Icon = ({
                       | undefined)
                   : undefined
               }
+              strokeLinejoin={
+                strokePath && 'strokeLinejoin' in entry
+                  ? (entry.strokeLinejoin as 'round' | 'miter' | 'bevel')
+                  : undefined
+              }
             />
           );
         })}

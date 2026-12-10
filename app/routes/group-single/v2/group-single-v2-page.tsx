@@ -71,7 +71,7 @@ const FIRST_TIME: { icon: IconName; title: string; body: string }[] = [
     body: 'Casual clothes, no prep needed. Just bring yourself.',
   },
   {
-    icon: 'user',
+    icon: 'seat',
     title: 'We’ll save you a seat',
     body: 'Quick introductions, then we dive in. Nobody puts you on the spot.',
   },
@@ -451,7 +451,7 @@ export function GroupSingleV2Content({
                 ) : null}
                 {campusLabel ? (
                   <span className='flex items-center gap-2 rounded-full border-[1.5px] border-[#005f80] py-2 pl-3 pr-4 font-bold text-[#005f80]'>
-                    <Icon name='group' size={20} color='currentColor' />
+                    <Icon name='usersSolid' size={20} color='currentColor' />
                     {campusLabel}
                   </span>
                 ) : null}
@@ -541,7 +541,11 @@ export function GroupSingleV2Content({
                   {campusLabel ? (
                     <div className='flex flex-col gap-3.5 bg-[#0b3a52] p-6 text-white xl:rounded-[24px] xl:p-8'>
                       <span className='hidden size-16 items-center justify-center rounded-full bg-[#1d5a78] text-ocean xl:flex'>
-                        <Icon name='group' size={34} color='currentColor' />
+                        <Icon
+                          name='usersSolid'
+                          size={34}
+                          color='currentColor'
+                        />
                       </span>
                       <p className={cn(EYEBROW, 'text-[#8fd8f2]')}>
                         Who you’ll belong to
@@ -737,7 +741,7 @@ export function GroupSingleV2Content({
                     : null,
                 campusLabel
                   ? {
-                      icon: 'group' as IconName,
+                      icon: 'usersSolid' as IconName,
                       title: campusLabel,
                       body: 'The church community this group belongs to',
                     }
