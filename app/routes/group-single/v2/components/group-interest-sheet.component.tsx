@@ -338,7 +338,7 @@ function InterestForm({
           {campus && values.campus && values.campus !== campus ? (
             <p
               role='status'
-              className={cn('flex items-start gap-1.5 text-[15px]', MUTED)}
+              className={cn('mt-2 flex items-start gap-1.5 text-[15px]', MUTED)}
             >
               <Icon
                 name='infoCircle'
