@@ -31,6 +31,11 @@ export type SoftFilterResultFields = {
   exactNbHits?: number;
   /** Nothing met any picked filter, so these results ignore them. */
   closestMatch?: boolean;
+  /**
+   * The search found nothing, so this is the nearest group without the
+   * search words that still meets the hard limits, ranked by the picks.
+   */
+  closestMatchHits?: unknown[];
 };
 
 function filterAttribute(filter: string) {
@@ -118,7 +123,14 @@ export function withSoftGroupFilters<
       mainIndex >= 0
         ? splitFacetFilters(paramsOf(requests[mainIndex]).facetFilters)
         : null;
-    if (!split) return search(requests, ...rest);
+    if (!split) {
+      return withSearchClosestMatch(
+        await search(requests, ...rest),
+        requests,
+        mainIndex,
+        {},
+      );
+    }
 
     const { hard, soft } = split;
     const mainRequest = requests[mainIndex];
@@ -175,6 +187,41 @@ export function withSoftGroupFilters<
     }
 
     results[mainIndex] = main;
+    return withSearchClosestMatch(
+      { ...response, results },
+      requests,
+      mainIndex,
+      { facetFilters: hard, optionalFilters: soft },
+    );
+  };
+
+  /** A search with no hits gets one closest group (Figma 3604-4166). */
+  const withSearchClosestMatch = async (
+    response: SearchResponse,
+    requests: SearchRequest[],
+    mainIndex: number,
+    filterParams: SearchParams,
+  ): Promise<SearchResponse> => {
+    const mainRequest = mainIndex >= 0 ? requests[mainIndex] : undefined;
+    const query = mainRequest ? paramsOf(mainRequest).query : undefined;
+    const main = mainIndex >= 0 ? response.results[mainIndex] : undefined;
+    if (!mainRequest || !main || main.nbHits || !String(query ?? '').trim()) {
+      return response;
+    }
+    const closest = await search([
+      withParams(mainRequest, {
+        ...filterParams,
+        query: '',
+        hitsPerPage: 1,
+        page: 0,
+        facets: [],
+        analytics: false,
+      }),
+    ]);
+    const hits = (closest.results[0]?.hits as unknown[] | undefined) ?? [];
+    if (hits.length === 0) return response;
+    const results = [...response.results];
+    results[mainIndex] = { ...main, closestMatchHits: hits };
     return { ...response, results };
   };
 

@@ -154,6 +154,49 @@ describe('withSoftGroupFilters', () => {
     });
   });
 
+  it('adds the nearest group within the limits when a search finds nothing', async () => {
+    const search = vi.fn(async (requests: Request[]) => ({
+      results: requests.map((request) => ({
+        nbHits: request.params.query ? 0 : 50,
+        hits: request.params.query ? [] : [{ objectID: 'walk' }],
+      })),
+    }));
+
+    const response = await withSoftGroupFilters({ search }).search([
+      mainRequest({
+        query: 'hiking',
+        filters: 'campusName:"Jupiter"',
+        facetFilters: [['topics:Sports']],
+      }),
+    ]);
+
+    const closest = search.mock.calls.at(-1)![0][0].params;
+    // Drops the search words, keeps the hard limits, ranks by the picks.
+    expect(closest).toMatchObject({
+      query: '',
+      hitsPerPage: 1,
+      filters: 'campusName:"Jupiter"',
+      optionalFilters: ['topics:Sports'],
+    });
+    expect(response.results[0]).toMatchObject({
+      nbHits: 0,
+      closestMatchHits: [{ objectID: 'walk' }],
+    });
+  });
+
+  it('adds no closest group to an empty result without a search', async () => {
+    const search = vi.fn(async (requests: Request[]) => ({
+      results: requests.map(() => ({ nbHits: 0, hits: [] })),
+    }));
+
+    const response = await withSoftGroupFilters({ search }).search([
+      mainRequest({ query: '' }),
+    ]);
+
+    expect(search).toHaveBeenCalledTimes(1);
+    expect(response.results[0]).not.toHaveProperty('closestMatchHits');
+  });
+
   it('accepts the { requests } form of a v5 search call', async () => {
     const client = createClient(() => 3);
 
