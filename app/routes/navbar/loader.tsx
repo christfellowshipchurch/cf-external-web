@@ -150,6 +150,19 @@ const pickMostRecentContentItem = (
     : { ...article, contentType: 'article' as const };
 };
 
+// Static Get Involved card. Kept out of the Rock fetches so it still shows when Rock fails.
+const GET_INVOLVED_CARD: FeatureCard = {
+  title: 'Volunteer This Christmas',
+  subtitle:
+    'Help welcome families on Dec 20, 23 & 24. How you serve is up to you!',
+  callToAction: {
+    title: 'Sign Up to Serve',
+    url: toPublicRockUrl('https://rock.gocf.org/page/6159'),
+  },
+  image: 'https://www.christmasatcf.com/2026/photos/welcome.webp',
+  navMenu: 'get involved',
+};
+
 const fetchFeatureCards = async () => {
   try {
     const [latestArticleData, latestPodcastEpisode, latestSermonData] =
@@ -197,22 +210,7 @@ const fetchFeatureCards = async () => {
       latestPodcastEpisode,
     );
 
-    // TODO: remove this once we have the real data for the get involved card(s)
-    const mockGetInvolvedData = {
-      title: 'Volunteer This Christmas',
-      subtitle:
-        'Help welcome families on Dec 20, 23 & 24. How you serve is up to you!',
-      callToAction: {
-        title: 'Sign Up to Serve',
-        url: toPublicRockUrl('https://rock.gocf.org/page/6159'),
-      },
-      image: 'https://www.christmasatcf.com/2026/photos/welcome.webp',
-      navMenu: 'get involved',
-    };
-
-    return [sermon, latestArticleOrPodcastCard, mockGetInvolvedData].filter(
-      Boolean,
-    );
+    return [sermon, latestArticleOrPodcastCard].filter(Boolean);
   } catch (error) {
     console.error('Error fetching feature cards:', error);
     return [];
@@ -278,7 +276,7 @@ export async function loader(): Promise<RootLoaderData> {
       //   12,
       // );
       return {
-        ministries: { featureCards: [] },
+        ministries: { featureCards: [GET_INVOLVED_CARD] },
         watchReadListen: { featureCards: [] },
         algolia: {
           ALGOLIA_APP_ID: process.env.ALGOLIA_APP_ID,
@@ -295,11 +293,6 @@ export async function loader(): Promise<RootLoaderData> {
 
     // Transform the raw data into FeatureCard type
     const mappedFeatureCards: FeatureCard[] = rawFeatureCards.map((card) => {
-      // Hardcoding the get involved card for now
-      if (card.navMenu && card.navMenu.toLowerCase() === 'get involved') {
-        return card;
-      }
-
       const attributes = card.attributeValues;
 
       if (card.contentType === 'podcast') {
@@ -335,9 +328,6 @@ export async function loader(): Promise<RootLoaderData> {
     });
 
     // Sort cards into their respective menus based on the navMenu attribute
-    const ministryCards = mappedFeatureCards.filter(
-      (card) => card.navMenu.toLowerCase() === 'get involved',
-    );
     const mediaCards = mappedFeatureCards.filter(
       (card) => card.navMenu.toLowerCase() === 'media',
     );
@@ -353,7 +343,7 @@ export async function loader(): Promise<RootLoaderData> {
     return {
       // Navbar Data
       ministries: {
-        featureCards: ministryCards,
+        featureCards: [GET_INVOLVED_CARD],
       },
       watchReadListen: {
         featureCards: mediaCards,
@@ -375,7 +365,7 @@ export async function loader(): Promise<RootLoaderData> {
     // Return empty arrays instead of throwing to prevent UI from breaking
     return {
       // Navbar Data
-      ministries: { featureCards: [] },
+      ministries: { featureCards: [GET_INVOLVED_CARD] },
       watchReadListen: { featureCards: [] },
       algolia: {
         ALGOLIA_APP_ID: process.env.ALGOLIA_APP_ID,
