@@ -8,6 +8,7 @@ export interface FeatureCard {
   };
   image: string;
   navMenu: string; // Which menu this card belongs to
+  theme?: 'christmas'; // Seasonal CTA color on the hero card
 }
 
 export interface MenuItem {
