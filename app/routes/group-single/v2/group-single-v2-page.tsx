@@ -8,7 +8,6 @@ import {
 import { createPortal } from 'react-dom';
 import { Link, useSearchParams } from 'react-router';
 
-import { useCopyPagePath } from '~/hooks/use-copy-page-path';
 import { useStickyTopBelowNavbarOffsetPx } from '~/hooks/use-sticky-top-below-navbar';
 import type { icons } from '~/lib/icons';
 import { cn, withRockGetImageSizing } from '~/lib/utils';
@@ -41,6 +40,7 @@ import {
   type GlanceTile,
   type GroupAreaMap,
 } from './group-detail-v2';
+import { useShareGroup } from './use-share-group';
 
 /**
  * Every icon on this page comes from the site's set (`~/lib/icons`) as the
@@ -306,7 +306,7 @@ export function GroupSingleV2Content({
 }) {
   const backUrl = useGroupSearchBackUrl();
   const [searchParams] = useSearchParams();
-  const { copyPath, copied } = useCopyPagePath();
+  const { share, copied } = useShareGroup(hit.title);
   const stickyTopPx = useStickyTopBelowNavbarOffsetPx();
 
   const groupId = String(hit.groupId ?? hit.objectID);
@@ -350,9 +350,9 @@ export function GroupSingleV2Content({
 
   const shareButton = (floating: boolean) => (
     <PillButton
-      icon='shareAlt'
+      icon='shareArrow'
       label={copied ? 'Link copied' : 'Share'}
-      onClick={() => void copyPath()}
+      onClick={() => void share()}
       floating={floating}
     />
   );
@@ -368,7 +368,7 @@ export function GroupSingleV2Content({
         schedule={schedule.replace(/^(\w+day)s\b/, '$1')}
         backUrl={backUrl}
         shareLabel={copied ? 'Link copied' : 'Share this group'}
-        onShare={() => void copyPath()}
+        onShare={() => void share()}
         onBack={() => setSentGroupId(null)}
       />
     );
