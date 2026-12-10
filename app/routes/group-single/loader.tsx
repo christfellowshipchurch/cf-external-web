@@ -25,6 +25,8 @@ export type LoaderReturnType = {
   nextMeetingDate: string | null;
   /** Groups Finder 2.0 flag (`GROUP_FINDER_V2`). */
   groupFinderV2: boolean;
+  /** Server time the page loaded, for the I'm interested form's bot check. */
+  formStartedAt: number;
 };
 
 export { normalizeGroupGuid };
@@ -60,5 +62,6 @@ export async function loader({ params }: LoaderFunctionArgs) {
     isPublic: detail?.isPublic ?? true,
     nextMeetingDate: detail?.nextMeetingDate ?? null,
     groupFinderV2: isGroupFinderV2Enabled(),
+    formStartedAt: Date.now(),
   } satisfies LoaderReturnType);
 }
