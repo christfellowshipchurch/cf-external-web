@@ -22,7 +22,7 @@ export const ConnectWithUs = ({
         ref={ref}
         intent='primary'
         className={cn(
-          'w-fit shrink-0 whitespace-nowrap !rounded-lg !bg-ocean !text-white hover:!bg-navy',
+          'w-fit lg:shrink-0 whitespace-nowrap !rounded-lg !bg-ocean !text-white hover:!bg-navy',
           className,
         )}
         {...props}
