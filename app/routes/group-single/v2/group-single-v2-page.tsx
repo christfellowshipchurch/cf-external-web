@@ -168,7 +168,7 @@ function MobileStickyBar({ children }: { children: ReactNode }) {
   const [mounted, setMounted] = useState(false);
   useLayoutEffect(() => setMounted(true), []);
   const bar = (
-    <div className='fixed inset-x-0 bottom-0 z-30 flex items-center justify-between gap-4 border-t border-[#d9e2e8] bg-white px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom,0px))] shadow-[0_-4px_24px_rgba(0,0,0,0.06)] lg:hidden'>
+    <div className='fixed inset-x-0 bottom-[var(--cookie-banner-height,0px)] z-30 flex transition-[bottom] duration-300 ease-in-out motion-reduce:transition-none items-center justify-between gap-4 border-t border-[#d9e2e8] bg-white px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom,0px))] shadow-[0_-4px_24px_rgba(0,0,0,0.06)] lg:hidden'>
       {children}
     </div>
   );
@@ -301,7 +301,7 @@ export function GroupSingleV2Content({
         <p
           role='status'
           aria-live='polite'
-          className='pointer-events-none fixed bottom-28 left-1/2 z-40 -translate-x-1/2 rounded-full bg-[#0b2e44] px-4 py-2 text-sm font-semibold text-white shadow-md'
+          className='pointer-events-none fixed bottom-[calc(7rem+var(--cookie-banner-height,0px))] left-1/2 z-40 -translate-x-1/2 rounded-full bg-[#0b2e44] px-4 py-2 text-sm font-semibold text-white shadow-md'
         >
           Link copied
         </p>
