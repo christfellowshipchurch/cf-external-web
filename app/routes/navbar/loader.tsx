@@ -153,14 +153,14 @@ const pickMostRecentContentItem = (
 // Static Get Involved card. Kept out of the Rock fetches so it still shows when Rock fails.
 const GET_INVOLVED_CARD: FeatureCard = {
   title: 'Volunteer This Christmas',
-  subtitle:
-    'Help welcome families on Dec 20, 23 & 24. How you serve is up to you!',
+  subtitle: 'Join the Christmas Volunteers at your location.',
   callToAction: {
-    title: 'Sign Up to Serve',
+    title: 'Sign up to serve',
     url: toPublicRockUrl('https://rock.gocf.org/page/6159'),
   },
-  image: 'https://www.christmasatcf.com/2026/photos/welcome.webp',
+  image: '/assets/images/volunteer/christmas-volunteers.webp',
   navMenu: 'get involved',
+  theme: 'christmas',
 };
 
 const fetchFeatureCards = async () => {
