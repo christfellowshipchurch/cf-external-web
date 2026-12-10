@@ -41,29 +41,12 @@ beforeEach(() => {
 });
 
 describe('volunteer loader dreamTeamBuckets', () => {
-  it('puts the Christmas card first, linking to the public Rock sign-up', async () => {
+  it('returns the Rock Dream Team buckets unchanged', async () => {
     mockFetchBuckets.mockResolvedValueOnce([ROCK_BUCKET]);
 
     const { dreamTeamBuckets } = await runLoader();
 
-    expect(dreamTeamBuckets).toHaveLength(2);
-    expect(dreamTeamBuckets[0]).toMatchObject({
-      name: 'Volunteer This Christmas',
-      theme: 'christmas',
-      pathname: 'https://rock.christfellowship.church/page/6159',
-    });
-    expect(dreamTeamBuckets[1]).toEqual(ROCK_BUCKET);
-  });
-
-  it('still shows the Christmas card when the Rock bucket fetch comes back empty', async () => {
-    // fetchDreamTeamBuckets returns [] when Rock fails.
-    mockFetchBuckets.mockResolvedValueOnce([]);
-
-    const { dreamTeamBuckets } = await runLoader();
-
-    expect(dreamTeamBuckets.map((b) => b.name)).toEqual([
-      'Volunteer This Christmas',
-    ]);
+    expect(dreamTeamBuckets).toEqual([ROCK_BUCKET]);
   });
 });
 
@@ -76,7 +59,7 @@ describe('volunteer loader volunteerTrips', () => {
     const { volunteerTrips, dreamTeamBuckets } = await runLoader();
 
     expect(volunteerTrips).toEqual({});
-    expect(dreamTeamBuckets).toHaveLength(2);
+    expect(dreamTeamBuckets).toEqual([ROCK_BUCKET]);
   });
 
   it('groups trips by country', async () => {

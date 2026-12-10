@@ -3,10 +3,14 @@ import { fetchContentItems } from '~/lib/.server/rock-content-items';
 
 // import { fetchTopSearches } from "~/lib/.server/fetch-top-searches";
 import type { FeatureCard } from '~/components/navbar/types';
-import { createImageUrlFromGuid, parseRockKeyValueList } from '~/lib/utils';
+import {
+  createImageUrlFromGuid,
+  parseRockKeyValueList,
+  withRockGetImageSizing,
+} from '~/lib/utils';
 import { getServerAlgoliaIndexes } from '~/lib/.server/algolia-indexes.server';
 import type { AlgoliaIndexMap } from '~/lib/algolia-indexes';
-import { ContentChannelIds, toPublicRockUrl } from '~/lib/rock-config';
+import { ContentChannelIds } from '~/lib/rock-config';
 import type { RockContentChannelItem } from '~/lib/types/rock-types';
 import { buildPodcastRoutingIndex } from '~/routes/podcasts/podcast-routing.server';
 import type { ContentItemHit } from '~/routes/search/types';
@@ -152,15 +156,18 @@ const pickMostRecentContentItem = (
 
 // Static Get Involved card. Kept out of the Rock fetches so it still shows when Rock fails.
 const GET_INVOLVED_CARD: FeatureCard = {
-  title: 'Volunteer This Christmas',
-  subtitle: 'Join the Christmas Volunteers at your location.',
+  title: 'New to our Church?',
+  subtitle: 'Learn who we are, what we believe, and how to get connected.',
   callToAction: {
-    title: 'Sign up to serve',
-    url: toPublicRockUrl('https://rock.gocf.org/page/6159'),
+    title: 'Take the Journey Class',
+    url: '/events/journey',
   },
-  image: '/assets/images/volunteer/christmas-volunteers.webp',
+  // Height-bound at 2x the 216px photo box so the cover crop stays sharp, without the full-size original.
+  image: withRockGetImageSizing(
+    'https://rock.christfellowship.church/GetImage.ashx?id=3190466',
+    { maxwidth: 800, maxheight: 432 },
+  ),
   navMenu: 'get involved',
-  theme: 'christmas',
 };
 
 const fetchFeatureCards = async () => {
