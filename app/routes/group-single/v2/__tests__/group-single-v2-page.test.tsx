@@ -44,12 +44,25 @@ function createGroup(overrides: Partial<GroupType> = {}): GroupType {
   };
 }
 
+const campusesRoute = {
+  path: '/group-finder-notify',
+  loader: () => ({
+    campuses: [
+      { id: 1, guid: 'g-1', name: 'Port St. Lucie' },
+      { id: 2, guid: 'g-2', name: 'Stuart' },
+    ],
+  }),
+};
+
 /** The I'm interested form uses a fetcher, which needs a data router. */
 function renderWithRouter(
   ui: React.ReactElement,
   { route = '/group-finder/GUID-1' } = {},
 ) {
-  const Stub = createRoutesStub([{ path: '*', Component: () => ui }]);
+  const Stub = createRoutesStub([
+    campusesRoute,
+    { path: '*', Component: () => ui },
+  ]);
   return render(<Stub initialEntries={[route]} />);
 }
 
@@ -135,6 +148,7 @@ describe('GroupSingleV2Content', () => {
     vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
     const posted: Record<string, unknown>[] = [];
     const Stub = createRoutesStub([
+      campusesRoute,
       {
         path: '/group-finder/:path',
         Component: () => (
@@ -184,6 +198,19 @@ describe('GroupSingleV2Content', () => {
     await user.type(screen.getByLabelText('Last name'), 'Lee');
     await user.type(screen.getByLabelText('Phone'), '42');
     await user.type(screen.getByLabelText('Email'), '.com');
+
+    // People can choose their own campus; a different one gets a heads-up.
+    expect(screen.getByLabelText('Campus')).toHaveValue('Port St. Lucie');
+    expect(screen.queryByText(/This group is part of/)).not.toBeInTheDocument();
+    await user.selectOptions(
+      screen.getByLabelText('Campus'),
+      await screen.findByRole('option', { name: 'Stuart' }),
+    );
+    expect(
+      screen.getByText(
+        'This group is part of our Port St. Lucie campus. You can still join it.',
+      ),
+    ).toBeInTheDocument();
     expect(screen.queryByText(/before sending/)).not.toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Send to Nina & Jo' }));
@@ -199,7 +226,7 @@ describe('GroupSingleV2Content', () => {
         lastName: 'Lee',
         phoneNumber: '561 555 0142',
         email: 'jordan@email.com',
-        campus: 'Port St. Lucie',
+        campus: 'Stuart',
         formStartedAt: '123',
         website: '',
       }),
@@ -236,6 +263,7 @@ describe('GroupSingleV2Content', () => {
       );
     }
     const Stub = createRoutesStub([
+      campusesRoute,
       {
         path: '/group-finder/:path',
         Component: Detail,

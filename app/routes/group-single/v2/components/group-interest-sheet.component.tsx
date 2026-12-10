@@ -33,7 +33,7 @@ type SendResult = { success?: boolean; error?: string };
 
 type InterestSheetProps = {
   groupId: string;
-  /** The group's campus, sent as today; a picker shows when it's blank. */
+  /** The group's campus, the picker's default. People can choose another. */
   campus: string;
   /** "Nina & Jo", or '' when the group lists no leaders. */
   leaderNames: string;
@@ -151,13 +151,21 @@ function InterestForm({
   const [sendError, setSendError] = useState<string | null>(null);
 
   const sending = fetcher.state !== 'idle';
+  // The group's campus stays an option even before the list loads.
+  const campusNames = [
+    ...new Set(
+      [campus, ...(campusesFetcher.data?.campuses ?? []).map((c) => c.name)]
+        .filter(Boolean)
+        .sort(),
+    ),
+  ];
   const errorCount = Object.keys(errors).length;
   const leaders = leaderNames || 'the leaders';
 
   useEffect(() => {
-    if (!campus) campusesFetcher.load('/group-finder-notify');
-    // Load the campus list once, when the group has no campus.
-  }, [campus]);
+    campusesFetcher.load('/group-finder-notify');
+    // Load the campus list once, when the form opens.
+  }, []);
 
   useEffect(() => {
     if (fetcher.state !== 'idle' || !fetcher.data) return;
@@ -315,30 +323,32 @@ function InterestForm({
           />
         </Field>
         <Field label='Campus' field='campus' error={errors.campus}>
-          {campus ? (
-            <>
-              <input type='hidden' name='campus' value={campus} />
-              <select
-                id='interest-campus'
-                disabled
-                className={cn(inputClass(false), 'bg-[#f3f6f9]')}
-              >
-                <option>{campus}</option>
-              </select>
-            </>
-          ) : (
-            <select
-              {...fieldProps('campus')}
-              className={inputClass(!!errors.campus)}
+          {/* Names, as the current form sends; Rock looks the campus up by name. */}
+          <select
+            {...fieldProps('campus')}
+            className={inputClass(!!errors.campus)}
+          >
+            <option value=''>Choose a campus</option>
+            {campusNames.map((name) => (
+              <option key={name} value={name}>
+                {name}
+              </option>
+            ))}
+          </select>
+          {campus && values.campus && values.campus !== campus ? (
+            <p
+              role='status'
+              className={cn('flex items-start gap-1.5 text-[15px]', MUTED)}
             >
-              <option value=''>Choose a campus</option>
-              {(campusesFetcher.data?.campuses ?? []).map(({ guid, name }) => (
-                <option key={guid} value={guid}>
-                  {name}
-                </option>
-              ))}
-            </select>
-          )}
+              <Icon
+                name='infoCircle'
+                size={18}
+                color='currentColor'
+                className='mt-0.5 shrink-0'
+              />
+              This group is part of our {campus} campus. You can still join it.
+            </p>
+          ) : null}
         </Field>
 
         <p className={cn('flex items-center gap-2 text-[13px]', MUTED)}>
