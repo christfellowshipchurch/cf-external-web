@@ -263,8 +263,16 @@ const COLLAGE_LAYOUTS: Record<number, { photo: string; rotations: string[] }> =
     },
   };
 
-/** Collage photos show at up to 196px wide, so 400px covers 2x screens. */
-const CARD_PHOTO_SIZING = { maxwidth: 400, maxheight: 400, quality: 80 };
+/**
+ * Collage photos show at up to 196px wide, so 400px covers 2x screens. JPEG,
+ * because Rock ignores `quality` for PNGs, which stayed over 250KB at 400px.
+ */
+const CARD_PHOTO_SIZING = {
+  maxwidth: 400,
+  maxheight: 400,
+  quality: 80,
+  format: 'jpg',
+} as const;
 
 function PhotoCollage({
   photos,

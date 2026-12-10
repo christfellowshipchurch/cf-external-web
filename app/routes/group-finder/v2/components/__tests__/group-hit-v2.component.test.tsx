@@ -63,6 +63,7 @@ describe('GroupHitV2', () => {
     const cover = container.querySelector('img[src*="guid=abc"]');
     expect(cover?.getAttribute('src')).toContain('maxwidth=400');
     expect(cover?.getAttribute('src')).toContain('maxheight=400');
+    expect(cover?.getAttribute('src')).toContain('format=jpg');
   });
 
   it('falls back to the group/campus city when Algolia returns blank geolocation values', () => {

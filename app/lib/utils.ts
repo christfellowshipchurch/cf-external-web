@@ -40,7 +40,13 @@ export const createImageUrlFromGuid = (uri: string) =>
  */
 export function withRockGetImageSizing(
   raw: string,
-  sizing: { maxwidth: number; maxheight: number; quality?: number },
+  sizing: {
+    maxwidth: number;
+    maxheight: number;
+    quality?: number;
+    /** Re-encode, e.g. `jpg` so a large PNG honours `quality`. */
+    format?: 'jpg';
+  },
 ): string {
   const trimmed = raw.trim();
   if (!trimmed || !/GetImage\.ashx/i.test(trimmed)) return raw;
@@ -51,11 +57,13 @@ export function withRockGetImageSizing(
     if (sizing.quality !== undefined) {
       url.searchParams.set('quality', String(sizing.quality));
     }
+    if (sizing.format) url.searchParams.set('format', sizing.format);
     return url.toString();
   } catch {
     const joiner = trimmed.includes('?') ? '&' : '?';
     const q = sizing.quality !== undefined ? `&quality=${sizing.quality}` : '';
-    return `${trimmed}${joiner}maxwidth=${sizing.maxwidth}&maxheight=${sizing.maxheight}${q}`;
+    const f = sizing.format ? `&format=${sizing.format}` : '';
+    return `${trimmed}${joiner}maxwidth=${sizing.maxwidth}&maxheight=${sizing.maxheight}${q}${f}`;
   }
 }
 
