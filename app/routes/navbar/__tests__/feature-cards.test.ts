@@ -112,7 +112,7 @@ describe('navbar feature cards', () => {
 
     expect(ministries.featureCards).toHaveLength(1);
     const [card] = ministries.featureCards;
-    expect(card.title).toBe('Volunteer at Church');
+    expect(card.title).toBe('Volunteer This Christmas');
     const ctaUrl = new URL(card.callToAction.url);
     expect(ctaUrl.hostname).toBe('rock.christfellowship.church');
     expect(ctaUrl.pathname).toBe('/page/6159');

@@ -199,14 +199,14 @@ const fetchFeatureCards = async () => {
 
     // TODO: remove this once we have the real data for the get involved card(s)
     const mockGetInvolvedData = {
-      title: 'Volunteer at Church',
+      title: 'Volunteer This Christmas',
       subtitle:
-        'Make a difference this Christmas by serving at church with a team.',
+        'Help welcome families on Dec 20, 23 & 24. How you serve is up to you!',
       callToAction: {
-        title: 'Find a Place to Serve',
+        title: 'Sign Up to Serve',
         url: toPublicRockUrl('https://rock.gocf.org/page/6159'),
       },
-      image: 'https://rock.christfellowship.church/GetImage.ashx?id=3190466',
+      image: 'https://www.christmasatcf.com/2026/photos/welcome.webp',
       navMenu: 'get involved',
     };
 
