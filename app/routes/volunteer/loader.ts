@@ -20,19 +20,24 @@ const CHRISTMAS_DREAM_TEAM_CARD: VolunteerAtChurchResource = {
   theme: 'christmas',
 };
 
+// Returns [] when Rock fails, so the rest of the volunteer page still renders.
 const fetchVolunteerTrips = async () => {
-  const rawTrips = await fetchContentItems({
-    endpoint: 'ContentChannelItems',
-    filterByDateRange: true,
-    queryParams: {
-      $filter: `ContentChannelId eq ${MISSION_TRIPS_CONTENT_CHANNEL_ID}`,
-      loadAttributes: 'simple',
-    },
-  });
+  try {
+    const rawTrips = await fetchContentItems({
+      endpoint: 'ContentChannelItems',
+      filterByDateRange: true,
+      queryParams: {
+        $filter: `ContentChannelId eq ${MISSION_TRIPS_CONTENT_CHANNEL_ID}`,
+        loadAttributes: 'simple',
+      },
+    });
 
-  const trips = Array.isArray(rawTrips) ? rawTrips : [rawTrips];
-
-  return trips;
+    if (!rawTrips) return [];
+    return Array.isArray(rawTrips) ? rawTrips : [rawTrips];
+  } catch (error) {
+    console.error('Error fetching volunteer mission trips:', error);
+    return [];
+  }
 };
 
 export type LoaderReturnType = {

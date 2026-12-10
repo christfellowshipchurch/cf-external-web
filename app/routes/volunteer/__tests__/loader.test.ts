@@ -66,3 +66,36 @@ describe('volunteer loader dreamTeamBuckets', () => {
     ]);
   });
 });
+
+describe('volunteer loader volunteerTrips', () => {
+  it('still renders the page with no trips when the mission-trips fetch rejects', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    mockFetchContentItems.mockRejectedValueOnce(new Error('Rock down'));
+    mockFetchBuckets.mockResolvedValueOnce([ROCK_BUCKET]);
+
+    const { volunteerTrips, dreamTeamBuckets } = await runLoader();
+
+    expect(volunteerTrips).toEqual({});
+    expect(dreamTeamBuckets).toHaveLength(2);
+  });
+
+  it('groups trips by country', async () => {
+    mockFetchContentItems.mockResolvedValueOnce([
+      {
+        id: '7',
+        title: 'Kenya Trip',
+        content: 'Serve in Nairobi',
+        attributeValues: { country: { value: 'Kenya' } },
+      },
+    ]);
+    mockFetchBuckets.mockResolvedValueOnce([]);
+
+    const { volunteerTrips } = await runLoader();
+
+    expect(Object.keys(volunteerTrips)).toEqual(['Kenya']);
+    expect(volunteerTrips.Kenya[0]).toMatchObject({
+      id: 7,
+      title: 'Kenya Trip',
+    });
+  });
+});
