@@ -54,6 +54,29 @@ export function validateInterestField(
   }
 }
 
+/**
+ * How the person wants leaders to reach them (CFDP-4630). Phone and email stay
+ * required either way, since Rock matches the person on both.
+ */
+export const CONTACT_PREFERENCES = ['Text', 'Email'] as const;
+export type ContactPreference = (typeof CONTACT_PREFERENCES)[number];
+
+export const isContactPreference = (
+  value: string,
+): value is ContactPreference =>
+  (CONTACT_PREFERENCES as readonly string[]).includes(value);
+
+/** The longest "Anything you'd like them to know?" note Rock accepts from us. */
+export const INTEREST_NOTE_MAX_LENGTH = 500;
+
+/** "(561) 555-0142" from any 10-digit US number; anything else as typed. */
+export function formatPhoneNumber(value: string) {
+  const digits = phoneDigits(value);
+  return digits.length === 10
+    ? `(${digits.slice(0, 3)}) ${digits.slice(3, 6)}-${digits.slice(6)}`
+    : value.trim();
+}
+
 export function validateInterestForm(values: InterestValues): InterestErrors {
   const errors: InterestErrors = {};
   for (const field of INTEREST_FIELDS) {

@@ -6,6 +6,10 @@ import {
   resolveGroupClassSignupTarget,
   updateRockPersonCampusForSignup,
 } from '~/lib/.server/rock-signup';
+import {
+  INTEREST_NOTE_MAX_LENGTH,
+  isContactPreference,
+} from '~/routes/group-single/v2/interest-form';
 
 export const action = async ({ request }: ActionFunctionArgs) => {
   try {
@@ -17,6 +21,10 @@ export const action = async ({ request }: ActionFunctionArgs) => {
     const email = formData.email?.toString() ?? '';
     const groupId = formData.groupId?.toString() ?? '';
     const campus = formData.campus?.toString() ?? '';
+
+    // Optional, sent only by the Groups Finder 2.0 form (CFDP-4630).
+    const contactPreference = formData.contactPreference?.toString() ?? '';
+    const interestNote = formData.interestNote?.toString().trim() ?? '';
 
     if (
       !firstName ||
@@ -31,6 +39,15 @@ export const action = async ({ request }: ActionFunctionArgs) => {
         { status: 400 },
       );
     }
+    if (
+      (contactPreference && !isContactPreference(contactPreference)) ||
+      interestNote.length > INTEREST_NOTE_MAX_LENGTH
+    ) {
+      return Response.json(
+        { error: 'Invalid contact details' },
+        { status: 400 },
+      );
+    }
 
     const signupTarget = await resolveGroupClassSignupTarget(groupId);
     const personId = await findOrCreateRockPersonForSignup({
@@ -42,8 +59,14 @@ export const action = async ({ request }: ActionFunctionArgs) => {
 
     await updateRockPersonCampusForSignup(personId, campus);
     if (signupTarget === 'group') {
-      await launchGroupSignupWorkflow(groupId, personId);
+      await launchGroupSignupWorkflow(groupId, personId, {
+        contactPreference: isContactPreference(contactPreference)
+          ? contactPreference
+          : undefined,
+        interestNote: interestNote || undefined,
+      });
     } else {
+      // Workflow 654 has no place for these, and class leaders get no pending email.
       await launchClassSignupWorkflow(groupId, personId);
     }
 

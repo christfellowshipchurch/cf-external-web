@@ -6,6 +6,9 @@ import type { icons } from '~/lib/icons';
 import { cn } from '~/lib/utils';
 import Icon from '~/primitives/icon';
 
+import { formatPhoneNumber } from '../interest-form';
+import type { InterestSent } from './group-interest-sheet.component';
+
 const INK = 'text-[#0b2e44]';
 const MUTED = 'text-[#5e6670]';
 
@@ -13,11 +16,13 @@ const MUTED = 'text-[#5e6670]';
  * The "You're all set!" page (CFDP-4604, Figma "Sent"). It replaces the detail
  * page at the same URL, so nothing the person typed ends up in a link.
  * Workflow 1941 emails the person a confirmation, and leaders get an email the
- * next morning, so the copy promises neither a text nor a time.
+ * next morning with the person's text-or-email choice (CFDP-4630), so the copy
+ * names that choice but promises no time.
  */
 export function GroupInterestSent({
   title,
   leaderNames,
+  sent,
   faces,
   online,
   schedule,
@@ -29,6 +34,7 @@ export function GroupInterestSent({
   title: string;
   /** "Nina & Jo", or '' when the group lists no leaders. */
   leaderNames: string;
+  sent: InterestSent;
   faces: ReactNode;
   online: boolean;
   /** "Tuesday at 6 PM", or '' when the group has no schedule. */
@@ -41,6 +47,12 @@ export function GroupInterestSent({
   const headingRef = useRef<React.ComponentRef<'h1'>>(null);
   // The sheet closes and the page swaps, so move focus to the news.
   useEffect(() => headingRef.current?.focus(), []);
+
+  const reachOut = `${leaderNames || 'Your group leaders'} will ${
+    sent.contactPreference === 'Text'
+      ? `text you at ${formatPhoneNumber(sent.phoneNumber)}`
+      : `email you at ${sent.email}`
+  }`;
 
   const steps: { icon: keyof typeof icons; text: string }[] = [
     { icon: 'messageBubble', text: 'They’ll say hi and answer any questions.' },
@@ -92,8 +104,8 @@ export function GroupInterestSent({
             You’re all set!
           </h1>
           <p className={cn('max-w-sm text-lg leading-[1.5]', MUTED)}>
-            {leaderNames || 'Your group leaders'} will reach out, usually within
-            a few days. We’ve emailed you a confirmation.
+            {reachOut}, usually within a few days. We’ve emailed you a
+            confirmation.
           </p>
         </div>
 
