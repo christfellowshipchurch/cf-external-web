@@ -21,6 +21,13 @@ export function milesBetween(a: LatLng, b: LatLng): number {
   return 3958.8 * 2 * Math.asin(Math.sqrt(h));
 }
 
+/** Short Español names, but the online campus keeps its full name here. */
+function campusListLabel(value: string) {
+  return formatCampusLabel(value, {
+    short: !ONLINE_CAMPUS_PATTERN.test(value),
+  });
+}
+
 function formatMiles(miles: number) {
   return `${miles < 10 ? Math.round(miles * 10) / 10 : Math.round(miles)} mi away`;
 }
@@ -69,7 +76,7 @@ export function GroupFinderCampusControl({
         !isOnline && geo && startingPoint
           ? milesBetween(startingPoint, geo)
           : null;
-      return { value, label: formatCampusLabel(value), isOnline, miles };
+      return { value, label: campusListLabel(value), isOnline, miles };
     });
     // Nearest first when a starting point is set; online campuses last.
     return rows.sort(
@@ -114,7 +121,7 @@ export function GroupFinderCampusControl({
           <span className='flex w-full items-center gap-2'>
             <Icon name='church' size={20} className='shrink-0' />
             <span className='min-w-0 flex-1 truncate text-lg font-bold'>
-              {selected ? formatCampusLabel(selected) : 'Choose your campus'}
+              {selected ? campusListLabel(selected) : 'Choose your campus'}
             </span>
             <Icon
               name={listOpen ? 'chevronUp' : 'chevronDown'}

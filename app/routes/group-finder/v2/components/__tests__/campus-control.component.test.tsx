@@ -30,6 +30,7 @@ describe('GroupFinderCampusControl', () => {
       { value: 'Stuart', isRefined: true },
       { value: 'Jupiter', isRefined: false },
       { value: 'Online (CF Everywhere)', isRefined: false },
+      { value: 'Christ Fellowship Español Royal Palm Beach', isRefined: false },
     ];
   });
 
@@ -43,6 +44,14 @@ describe('GroupFinderCampusControl', () => {
     await user.click(screen.getByRole('button', { name: 'Jupiter Campus' }));
 
     expect(refine.mock.calls).toEqual([['Stuart'], ['Jupiter']]);
+
+    // Español campuses use the short name in the list too.
+    refine.mockClear();
+    await user.click(screen.getByRole('button', { name: /Stuart Campus/ }));
+    await user.click(screen.getByRole('button', { name: 'CFE Royal Palm' }));
+    expect(refine).toHaveBeenLastCalledWith(
+      'Christ Fellowship Español Royal Palm Beach',
+    );
   });
 
   it('finds the online campus by its label or its raw name', async () => {

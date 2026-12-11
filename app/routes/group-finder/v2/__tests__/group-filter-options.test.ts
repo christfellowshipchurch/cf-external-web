@@ -94,11 +94,8 @@ describe('getAppliedFilterChips', () => {
   // Austin's Figma note: campus labels say "Campus", like the cards (CFDP-4647).
   it.each([
     ['Palm Beach Gardens', 'Palm Beach Gardens Campus'],
-    ['Online', 'Christ Fellowship Online'],
-    [
-      'Christ Fellowship Español Royal Palm Beach',
-      'CFE Royal Palm Beach Campus',
-    ],
+    ['Online (CF Everywhere)', 'CF Online'],
+    ['Christ Fellowship Español Royal Palm Beach', 'CFE Royal Palm'],
   ])('labels the %s campus chip "%s"', (campusName, label) => {
     const state = fromUrl(`campusName=${encodeURIComponent(campusName)}`);
     expect(getAppliedFilterChips(state).map((c) => c.label)).toEqual([label]);

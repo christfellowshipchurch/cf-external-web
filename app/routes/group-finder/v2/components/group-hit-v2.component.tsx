@@ -135,18 +135,29 @@ const TAG_STATE_LABELS: Record<GroupCardTagState, string> = {
  * Campus label for Groups Finder 2.0 (Austin's Figma note: always say
  * "Campus"): "Port St. Lucie" -> "Port St. Lucie Campus", "Online" and
  * the groups index's "Online (CF Everywhere)" -> "Christ Fellowship Online".
- * `short` turns "Christ Fellowship Español …" into "CFE …" for cards.
+ * `short`, for pills and the campus list, uses shorter names that fit on one
+ * line: "CFE Royal Palm", "CFE Palm Beach Gardens" and "CF Online".
  */
 export function formatCampusLabel(
   campusName: string,
   { short = false }: { short?: boolean } = {},
 ): string {
-  const trimmed = campusName?.trim() ?? '';
-  const name = short ? formatGroupHitCampusName(trimmed) : trimmed;
-  if (/^online\b/i.test(name)) return 'Christ Fellowship Online';
+  const name = campusName?.trim() ?? '';
+  if (/^online\b/i.test(name)) {
+    return short ? 'CF Online' : 'Christ Fellowship Online';
+  }
+  if (short && name.includes('Español')) {
+    return SHORT_CAMPUS_LABELS[name] ?? formatGroupHitCampusName(name);
+  }
   if (!name || /\bcampus\b|\bonline\b/i.test(name)) return name;
   return `${name} Campus`;
 }
+
+/** Short Español campus names (Leo, Dec 11; design can revisit). */
+const SHORT_CAMPUS_LABELS: Record<string, string> = {
+  'Christ Fellowship Español Royal Palm Beach': 'CFE Royal Palm',
+  'Christ Fellowship Español Palm Beach Gardens': 'CFE Palm Beach Gardens',
+};
 
 /** Spanish campuses use a long "Christ Fellowship Español …" label; shorten to "CFE …" on cards. */
 function formatGroupHitCampusName(campusName: string): string {
