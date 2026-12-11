@@ -1,5 +1,6 @@
 import { RockCampuses } from '~/lib/rock-config';
 import {
+  formatCampusLabel,
   formatDistanceMiles,
   formatGroupCardSchedule,
 } from '~/routes/group-finder/v2/components/group-hit-v2.component';
@@ -9,7 +10,7 @@ import {
   splitGroupTopics,
 } from '~/routes/group-finder/types';
 
-export { formatDistanceMiles, formatGroupCardSchedule };
+export { formatCampusLabel, formatDistanceMiles, formatGroupCardSchedule };
 
 /** Area map image size in CSS pixels (Google serves it at 2x). */
 export const AREA_MAP_WIDTH = 640;
@@ -65,7 +66,9 @@ export function getGroupAreaLabel(
   const city = (hit.meetingLocation ?? '').split(',')[0]?.trim();
   if (city) return `Near ${city}`;
   const campus = hit.campusName?.trim();
-  if (hit.meetingLocationType === 'Church' && campus) return `At ${campus}`;
+  if (hit.meetingLocationType === 'Church' && campus) {
+    return `At ${formatCampusLabel(campus)}`;
+  }
   return null;
 }
 
@@ -236,12 +239,4 @@ export function getCampusPagePath(campusName: string): string | null {
   const name = campusName?.trim();
   const campus = RockCampuses.find((c) => c.name === name);
   return campus ? `/locations/${campus.pathname}` : null;
-}
-
-/** "Port St. Lucie" -> "Port St. Lucie Campus"; online and Español names stay as they are. */
-export function formatCampusLabel(campusName: string): string {
-  const name = campusName?.trim() ?? '';
-  if (name === 'Online') return 'Christ Fellowship Online';
-  if (!name || /campus|online|español/i.test(name)) return name;
-  return `${name} Campus`;
 }

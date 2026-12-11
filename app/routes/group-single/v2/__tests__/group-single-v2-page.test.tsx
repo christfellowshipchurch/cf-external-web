@@ -381,6 +381,75 @@ describe('GroupSingleV2Content', () => {
     });
   });
 
+  it('says "Campus" on every campus label, including a church meeting place (CFDP-4608)', () => {
+    renderWithRouter(
+      <GroupSingleV2Content
+        hit={createGroup({
+          campusName: 'Christ Fellowship Español Palm Beach Gardens',
+          meetingLocationType: 'Church',
+          meetingLocation: '',
+        })}
+        nextMeetingDate={null}
+        formStartedAt={0}
+      />,
+    );
+
+    expect(
+      screen.getAllByText('Christ Fellowship Español Palm Beach Gardens Campus')
+        .length,
+    ).toBeGreaterThanOrEqual(2);
+    expect(
+      screen.getAllByText(
+        'At Christ Fellowship Español Palm Beach Gardens Campus',
+      ).length,
+    ).toBeGreaterThan(0);
+  });
+
+  describe('member range (CFDP-4608)', () => {
+    const renderSized = (groupSize: '8-12' | 'new' | null) =>
+      renderWithRouter(
+        <GroupSingleV2Content
+          hit={createGroup()}
+          nextMeetingDate='2026-12-08'
+          groupSize={groupSize}
+          formStartedAt={0}
+        />,
+      );
+
+    it('shows the range in the quick facts and the sticky bar', async () => {
+      renderSized('8-12');
+
+      expect(screen.getAllByText('8–12 members')).toHaveLength(1);
+      expect(
+        await screen.findByText('8–12 members · Stuart'),
+      ).toBeInTheDocument();
+      expect(screen.queryByText(/New group|one of the first/)).toBeNull();
+    });
+
+    it('shows a new group the badge and callout instead of a range', async () => {
+      renderSized('new');
+
+      expect(
+        screen.getByText('New group · just getting started'),
+      ).toBeInTheDocument();
+      expect(screen.getByText('You’d be one of the first')).toBeInTheDocument();
+      expect(
+        screen.getByText(
+          'Next meeting Tuesday, Dec 8. Get in at the start, when everyone’s new.',
+        ),
+      ).toBeInTheDocument();
+      expect(await screen.findByText('New group · Stuart')).toBeInTheDocument();
+      expect(screen.queryByText(/members/)).toBeNull();
+    });
+
+    it('hides the range when there is none (the read failed)', async () => {
+      renderSized(null);
+
+      expect(await screen.findByText('Stuart')).toBeInTheDocument();
+      expect(screen.queryByText(/members|New group/)).toBeNull();
+    });
+  });
+
   describe('area map (CFDP-4624)', () => {
     const circle = () =>
       document.querySelector('[data-testid=group-area-circle]');
