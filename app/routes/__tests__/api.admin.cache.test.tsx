@@ -1,5 +1,5 @@
 import type { ActionFunctionArgs, LoaderFunctionArgs } from 'react-router';
-import { describe, expect, it, vi, beforeEach } from 'vitest';
+import { afterEach, describe, expect, it, vi, beforeEach } from 'vitest';
 import { buildCacheKey } from '~/lib/.server/cache-utils';
 import { fetchContentItems } from '~/lib/.server/rock-content-items';
 import { fetchGroups } from '~/lib/.server/rock-people-groups';
@@ -459,7 +459,13 @@ describe('admin cache invalidation (POST target=mission-trips)', () => {
     createArgs(secret, { search: '?target=mission-trips' });
 
   beforeEach(() => {
-    process.env.CACHE_INVALIDATION_SECRET = 'test-secret';
+    vi.stubEnv('CACHE_INVALIDATION_SECRET', 'test-secret');
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
   });
 
   /** Caches the trips list the way the volunteer page does, at `now`. */
@@ -480,8 +486,6 @@ describe('admin cache invalidation (POST target=mission-trips)', () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date(now));
     await fetchContentItems({ ...missionTripsRequest(), ttl: 60 });
-    vi.unstubAllEnvs();
-    vi.unstubAllGlobals();
     return cached;
   };
 
@@ -498,7 +502,6 @@ describe('admin cache invalidation (POST target=mission-trips)', () => {
     mocks.redis = { pipeline: vi.fn(), del };
 
     const response = await action(tripsArgs());
-    vi.useRealTimers();
 
     expect(store.size).toBe(0);
     expect(readData(response)).toEqual({
