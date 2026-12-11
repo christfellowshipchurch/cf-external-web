@@ -132,13 +132,11 @@ describe('GroupHitV2', () => {
     expect(screen.getByText('Palm Beach Gardens Campus')).toBeInTheDocument();
   });
 
-  // Austin's Figma note: campus labels always say "Campus" (CFDP-4608).
+  // Pills use short names that fit on one line (CFDP-4647).
   it.each([
-    [
-      'Christ Fellowship Español Royal Palm Beach',
-      'CFE Royal Palm Beach Campus',
-    ],
-    ['Online', 'Christ Fellowship Online'],
+    ['Christ Fellowship Español Royal Palm Beach', 'CFE Royal Palm'],
+    ['Christ Fellowship Español Palm Beach Gardens', 'CFE Palm Beach Gardens'],
+    ['Online (CF Everywhere)', 'CF Online'],
   ])('labels the %s campus "%s"', (campusName, label) => {
     renderGroupHit(
       createGroupHit({ campusName, meetingLocation: 'Stuart, FL' }),
@@ -365,6 +363,8 @@ describe('formatCampusLabel', () => {
     ['Jupiter Campus', 'Jupiter Campus'],
     ['Christ Fellowship Online', 'Christ Fellowship Online'],
     ['online', 'Christ Fellowship Online'],
+    // The groups index's name for the online campus.
+    ['Online (CF Everywhere)', 'Christ Fellowship Online'],
     ['', ''],
   ])('labels %j as %j, never doubling "Campus"', (name, label) => {
     expect(formatCampusLabel(name)).toBe(label);
