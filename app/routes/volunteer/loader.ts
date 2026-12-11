@@ -3,21 +3,10 @@ import { LoaderFunctionArgs } from 'react-router';
 import { Trip, VolunteerAtChurchResource } from './types';
 import { createImageUrlFromGuid } from '~/lib/utils';
 import { getCoordinatesForCountry } from './country-coordinates';
-import { toPublicRockUrl } from '~/lib/rock-config';
 import { fetchDreamTeamBuckets } from './dream-team-buckets.server';
 import { getServerAlgoliaIndexes } from '~/lib/.server/algolia-indexes.server';
 import { missionTripsRequest } from './mission-trips.server';
 import type { AlgoliaIndexMap } from '~/lib/algolia-indexes';
-
-// Seasonal card shown before the Rock Dream Team buckets; static so it survives a Rock failure.
-const CHRISTMAS_DREAM_TEAM_CARD: VolunteerAtChurchResource = {
-  name: 'Volunteer This Christmas',
-  description: 'Join the Christmas Volunteers at your location.',
-  tag: 'Christmas',
-  image: '/assets/images/volunteer/christmas-dream-team.webp',
-  pathname: toPublicRockUrl('https://rock.gocf.org/page/6159'),
-  theme: 'christmas',
-};
 
 // Returns [] when Rock fails, so the rest of the volunteer page still renders.
 const fetchVolunteerTrips = async () => {
@@ -89,7 +78,7 @@ export async function loader({ request: _request }: LoaderFunctionArgs) {
 
   return Response.json({
     volunteerTrips: groupedTrips,
-    dreamTeamBuckets: [CHRISTMAS_DREAM_TEAM_CARD, ...dreamTeamBuckets],
+    dreamTeamBuckets,
     ALGOLIA_APP_ID: process.env.ALGOLIA_APP_ID ?? '',
     ALGOLIA_SEARCH_API_KEY: process.env.ALGOLIA_SEARCH_API_KEY ?? '',
     algoliaIndexes: getServerAlgoliaIndexes(),
