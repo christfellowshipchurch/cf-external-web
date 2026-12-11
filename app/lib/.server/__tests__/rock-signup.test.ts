@@ -432,6 +432,32 @@ describe('launchGroupSignupWorkflow', () => {
     expect(sentToRock()).toEqual(ADULT_GROUP_SIGNUP_LAUNCH);
   });
 
+  it('adds the contact choice and note for the leaders, leaving out blanks', async () => {
+    vi.stubEnv('ROCK_GROUP_SIGNUP_WORKFLOW_ID', '1941');
+    mockFetchGroupMembers.mockResolvedValue([]);
+
+    await launchGroupSignupWorkflow('10', '20', {
+      contactPreference: 'Email',
+      interestNote: 'Is childcare available?',
+    });
+    await launchGroupSignupWorkflow('10', '20', {
+      contactPreference: 'Text',
+      interestNote: '',
+    });
+
+    expect(sentToRock(0).body.attributeValues).toEqual({
+      GroupId: '10',
+      PersonId: '20',
+      ContactPreference: 'Email',
+      InterestNote: 'Is childcare available?',
+    });
+    expect(sentToRock(1).body.attributeValues).toEqual({
+      GroupId: '10',
+      PersonId: '20',
+      ContactPreference: 'Text',
+    });
+  });
+
   it('fails loud while the workflow id is not configured', async () => {
     vi.stubEnv('ROCK_GROUP_SIGNUP_WORKFLOW_ID', '');
     mockFetchGroupMembers.mockResolvedValueOnce([]);

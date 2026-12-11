@@ -24,7 +24,10 @@ import {
 
 import { GroupFAQV2 } from './components/group-faq-v2.component';
 import { GroupInterestSent } from './components/group-interest-sent.component';
-import { GroupInterestSheet } from './components/group-interest-sheet.component';
+import {
+  GroupInterestSheet,
+  type InterestSent,
+} from './components/group-interest-sheet.component';
 import { useGroupSearchBackUrl } from '../group-single-back-url';
 import type { LoaderReturnType } from '../loader';
 import { GroupNotFound } from '../group-single-page';
@@ -340,8 +343,10 @@ export function GroupSingleV2Content({
   const whenTile = tiles.find((t) => t.key === 'when');
   const hasFaces = (hit.leaders ?? []).some((l) => l.photo?.sources?.[0]?.uri);
   // The route reuses this component across groups, so remember which one was sent.
-  const [sentGroupId, setSentGroupId] = useState<string | null>(null);
-  const sent = sentGroupId === groupId;
+  const [sentTo, setSentTo] = useState<
+    (InterestSent & { groupId: string }) | null
+  >(null);
+  const sent = sentTo?.groupId === groupId ? sentTo : null;
 
   useEffect(() => {
     if (sent) window.scrollTo({ top: 0 });
@@ -356,7 +361,7 @@ export function GroupSingleV2Content({
       online={online}
       formStartedAt={formStartedAt}
       triggerClassName={className}
-      onSent={() => setSentGroupId(groupId)}
+      onSent={(details) => setSentTo({ ...details, groupId })}
     />
   );
 
@@ -374,6 +379,7 @@ export function GroupSingleV2Content({
       <GroupInterestSent
         title={hit.title}
         leaderNames={leaderNames}
+        sent={sent}
         faces={hasFaces ? <LeaderFaces hit={hit} size={72} /> : null}
         online={online}
         // "Tuesdays at 6 PM" -> "Tuesday at 6 PM"
@@ -381,7 +387,7 @@ export function GroupSingleV2Content({
         backUrl={backUrl}
         shareLabel={copied ? 'Link copied' : 'Share this group'}
         onShare={() => void share()}
-        onBack={() => setSentGroupId(null)}
+        onBack={() => setSentTo(null)}
       />
     );
   }
