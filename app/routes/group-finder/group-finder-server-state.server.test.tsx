@@ -115,6 +115,10 @@ describe('/group-finder Algolia request count', () => {
         'topics',
         'peopleWhoAre',
         'groupFor',
+        'title',
+        'summary',
+        'campusName',
+        'meetingLocation',
       ],
     },
   ])(
