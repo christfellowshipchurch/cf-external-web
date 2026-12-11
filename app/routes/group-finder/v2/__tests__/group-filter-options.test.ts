@@ -85,10 +85,23 @@ describe('getAppliedFilterChips', () => {
   it('removing the campus also drops "Only groups from this campus"', () => {
     const state = fromUrl('campusName=Stuart&campusOnly=1&topics=Prayer');
     expect(getAppliedFilterChips(state).map((c) => c.label)).toEqual([
-      'Only Stuart',
+      'Only Stuart Campus',
       'Prayer',
     ]);
-    expect(removeChip(state, 'Only Stuart')).toBe('topics=Prayer');
+    expect(removeChip(state, 'Only Stuart Campus')).toBe('topics=Prayer');
+  });
+
+  // Austin's Figma note: campus labels say "Campus", like the cards (CFDP-4647).
+  it.each([
+    ['Palm Beach Gardens', 'Palm Beach Gardens Campus'],
+    ['Online', 'Christ Fellowship Online'],
+    [
+      'Christ Fellowship Español Royal Palm Beach',
+      'CFE Royal Palm Beach Campus',
+    ],
+  ])('labels the %s campus chip "%s"', (campusName, label) => {
+    const state = fromUrl(`campusName=${encodeURIComponent(campusName)}`);
+    expect(getAppliedFilterChips(state).map((c) => c.label)).toEqual([label]);
   });
 
   it('removing the distance clears the starting point and radius together', () => {

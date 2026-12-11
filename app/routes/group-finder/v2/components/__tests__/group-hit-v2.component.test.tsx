@@ -365,6 +365,8 @@ describe('formatCampusLabel', () => {
     ['Jupiter Campus', 'Jupiter Campus'],
     ['Christ Fellowship Online', 'Christ Fellowship Online'],
     ['online', 'Christ Fellowship Online'],
+    // The groups index's name for the online campus.
+    ['Online (CF Everywhere)', 'Christ Fellowship Online'],
     ['', ''],
   ])('labels %j as %j, never doubling "Campus"', (name, label) => {
     expect(formatCampusLabel(name)).toBe(label);

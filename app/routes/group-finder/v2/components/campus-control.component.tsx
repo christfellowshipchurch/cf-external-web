@@ -4,6 +4,8 @@ import { useRefinementList } from 'react-instantsearch';
 import { cn } from '~/lib/utils';
 import { Icon } from '~/primitives/icon/icon';
 
+import { formatCampusLabel } from './group-hit-v2.component';
+
 type LatLng = { lat: number; lng: number };
 
 const ONLINE_CAMPUS_PATTERN = /online|everywhere/i;
@@ -67,7 +69,7 @@ export function GroupFinderCampusControl({
         !isOnline && geo && startingPoint
           ? milesBetween(startingPoint, geo)
           : null;
-      return { value, label: value, isOnline, miles };
+      return { value, label: formatCampusLabel(value), isOnline, miles };
     });
     // Nearest first when a starting point is set; online campuses last.
     return rows.sort(
@@ -80,7 +82,10 @@ export function GroupFinderCampusControl({
 
   const query = search.trim().toLowerCase();
   const visible = query
-    ? campuses.filter((c) => c.label.toLowerCase().includes(query))
+    ? campuses.filter((c) =>
+        // The raw name too, so "everywhere" still finds the online campus.
+        `${c.value} ${c.label}`.toLowerCase().includes(query),
+      )
     : campuses;
 
   const choose = (value: string) => {
@@ -109,7 +114,7 @@ export function GroupFinderCampusControl({
           <span className='flex w-full items-center gap-2'>
             <Icon name='church' size={20} className='shrink-0' />
             <span className='min-w-0 flex-1 truncate text-lg font-bold'>
-              {selected ?? 'Choose your campus'}
+              {selected ? formatCampusLabel(selected) : 'Choose your campus'}
             </span>
             <Icon
               name={listOpen ? 'chevronUp' : 'chevronDown'}

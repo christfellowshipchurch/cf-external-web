@@ -200,15 +200,19 @@ describe('GroupSingleV2Content', () => {
     await user.type(screen.getByLabelText('Email'), '.com');
 
     // People can choose their own campus; a different one gets a heads-up.
+    // Options read "… Campus" but send Rock the bare name.
     expect(screen.getByLabelText('Campus')).toHaveValue('Port St. Lucie');
+    expect(
+      screen.getByRole('option', { name: 'Port St. Lucie Campus' }),
+    ).toBeInTheDocument();
     expect(screen.queryByText(/This group is part of/)).not.toBeInTheDocument();
     await user.selectOptions(
       screen.getByLabelText('Campus'),
-      await screen.findByRole('option', { name: 'Stuart' }),
+      await screen.findByRole('option', { name: 'Stuart Campus' }),
     );
     expect(
       screen.getByText(
-        'This group is part of our Port St. Lucie campus. You can still join it.',
+        'This group is part of Port St. Lucie Campus. You can still join it.',
       ),
     ).toBeInTheDocument();
     expect(screen.queryByText(/before sending/)).not.toBeInTheDocument();

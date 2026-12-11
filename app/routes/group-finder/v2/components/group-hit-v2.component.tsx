@@ -133,9 +133,9 @@ const TAG_STATE_LABELS: Record<GroupCardTagState, string> = {
 
 /**
  * Campus label for Groups Finder 2.0 (Austin's Figma note: always say
- * "Campus"): "Port St. Lucie" -> "Port St. Lucie Campus", "Online" ->
- * "Christ Fellowship Online". `short` turns "Christ Fellowship Español …"
- * into "CFE …" for cards.
+ * "Campus"): "Port St. Lucie" -> "Port St. Lucie Campus", "Online" and
+ * the groups index's "Online (CF Everywhere)" -> "Christ Fellowship Online".
+ * `short` turns "Christ Fellowship Español …" into "CFE …" for cards.
  */
 export function formatCampusLabel(
   campusName: string,
@@ -143,7 +143,7 @@ export function formatCampusLabel(
 ): string {
   const trimmed = campusName?.trim() ?? '';
   const name = short ? formatGroupHitCampusName(trimmed) : trimmed;
-  if (name.toLowerCase() === 'online') return 'Christ Fellowship Online';
+  if (/^online\b/i.test(name)) return 'Christ Fellowship Online';
   if (!name || /\bcampus\b|\bonline\b/i.test(name)) return name;
   return `${name} Campus`;
 }
