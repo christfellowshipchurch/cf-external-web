@@ -39,7 +39,7 @@ export function SetAReminderModal({
   };
 
   const isSpanish = campusUrl?.includes('iglesia');
-  const buttonLabel = isSpanish ? 'Visítanos' : 'Set a Reminder';
+  const buttonLabel = isSpanish ? 'Visítanos' : 'Plan a Visit';
 
   return (
     <Modal open={openModal} onOpenChange={handleOpenChange}>
