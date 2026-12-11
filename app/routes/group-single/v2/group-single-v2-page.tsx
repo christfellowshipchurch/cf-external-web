@@ -8,15 +8,21 @@ import {
 import { createPortal } from 'react-dom';
 import { Link, useSearchParams } from 'react-router';
 
-import { useCopyPagePath } from '~/hooks/use-copy-page-path';
 import { useStickyTopBelowNavbarOffsetPx } from '~/hooks/use-sticky-top-below-navbar';
 import type { icons } from '~/lib/icons';
 import { cn, withRockGetImageSizing } from '~/lib/utils';
 import Icon from '~/primitives/icon';
 import type { GroupType } from '~/routes/group-finder/types';
-import { GroupHitV2 } from '~/routes/group-finder/v2/components/group-hit-v2.component';
+import {
+  GroupHitV2,
+  NewGroupBadge,
+} from '~/routes/group-finder/v2/components/group-hit-v2.component';
+import {
+  type GroupSize,
+  groupSizeRangeLabel,
+} from '~/routes/group-finder/v2/group-size';
 
-import { GroupFAQ } from '../components/faq.component';
+import { GroupFAQV2 } from './components/group-faq-v2.component';
 import { GroupInterestSent } from './components/group-interest-sent.component';
 import { GroupInterestSheet } from './components/group-interest-sheet.component';
 import { useGroupSearchBackUrl } from '../group-single-back-url';
@@ -41,6 +47,7 @@ import {
   type GlanceTile,
   type GroupAreaMap,
 } from './group-detail-v2';
+import { useShareGroup } from './use-share-group';
 
 /**
  * Every icon on this page comes from the site's set (`~/lib/icons`) as the
@@ -71,7 +78,7 @@ const FIRST_TIME: { icon: IconName; title: string; body: string }[] = [
     body: 'Casual clothes, no prep needed. Just bring yourself.',
   },
   {
-    icon: 'user',
+    icon: 'seat',
     title: 'We’ll save you a seat',
     body: 'Quick introductions, then we dive in. Nobody puts you on the spot.',
   },
@@ -295,18 +302,21 @@ function LeaderFaces({ hit, size }: { hit: GroupType; size: 48 | 72 }) {
 export function GroupSingleV2Content({
   hit,
   nextMeetingDate,
+  groupSize = null,
   areaMap = null,
   formStartedAt,
 }: {
   hit: GroupType;
   nextMeetingDate: string | null;
+  /** Member range; null hides it (read failed or unknown). */
+  groupSize?: GroupSize | null;
   areaMap?: GroupAreaMap | null;
   /** Server time the page loaded, for the I'm interested form's bot check. */
   formStartedAt: number;
 }) {
   const backUrl = useGroupSearchBackUrl();
   const [searchParams] = useSearchParams();
-  const { copyPath, copied } = useCopyPagePath();
+  const { share, copied } = useShareGroup(hit.title);
   const stickyTopPx = useStickyTopBelowNavbarOffsetPx();
 
   const groupId = String(hit.groupId ?? hit.objectID);
@@ -324,6 +334,8 @@ export function GroupSingleV2Content({
   const tiles = getGlanceTiles(hit);
   const privacyNote = getGroupPrivacyNote(hit);
   const summary = hit.summary?.trim();
+  const sizeRange = groupSize ? groupSizeRangeLabel(groupSize) : null;
+  const isNewGroup = groupSize === 'new';
   const showWhere = online || !!area || !!campusLabel;
   const whenTile = tiles.find((t) => t.key === 'when');
   const hasFaces = (hit.leaders ?? []).some((l) => l.photo?.sources?.[0]?.uri);
@@ -350,9 +362,9 @@ export function GroupSingleV2Content({
 
   const shareButton = (floating: boolean) => (
     <PillButton
-      icon='shareAlt'
+      icon='shareArrow'
       label={copied ? 'Link copied' : 'Share'}
-      onClick={() => void copyPath()}
+      onClick={() => void share()}
       floating={floating}
     />
   );
@@ -368,7 +380,7 @@ export function GroupSingleV2Content({
         schedule={schedule.replace(/^(\w+day)s\b/, '$1')}
         backUrl={backUrl}
         shareLabel={copied ? 'Link copied' : 'Share this group'}
-        onShare={() => void copyPath()}
+        onShare={() => void share()}
         onBack={() => setSentGroupId(null)}
       />
     );
@@ -451,16 +463,38 @@ export function GroupSingleV2Content({
                 ) : null}
                 {campusLabel ? (
                   <span className='flex items-center gap-2 rounded-full border-[1.5px] border-[#005f80] py-2 pl-3 pr-4 font-bold text-[#005f80]'>
-                    <Icon name='group' size={20} color='currentColor' />
+                    <Icon name='usersSolid' size={20} color='currentColor' />
                     {campusLabel}
                   </span>
                 ) : null}
               </div>
-              {schedule || distance || online ? (
+              {schedule || distance || online || groupSize ? (
                 <div className='flex flex-wrap gap-2.5'>
                   {schedule ? <Chip icon='calendarAlt'>{schedule}</Chip> : null}
                   {distance ? <Chip icon='mapFilled'>{distance}</Chip> : null}
                   {online ? <Chip icon='globe'>Online</Chip> : null}
+                  {sizeRange ? <Chip icon='user'>{sizeRange}</Chip> : null}
+                  {isNewGroup ? (
+                    <NewGroupBadge className='text-[15px]' />
+                  ) : null}
+                </div>
+              ) : null}
+              {isNewGroup ? (
+                <div className='flex items-center gap-3.5 rounded-[18px] bg-[#0b3a52] p-4 md:p-5'>
+                  <span className='flex size-11 shrink-0 items-center justify-center rounded-full bg-[#1d5a78] text-[#8fd8f2]'>
+                    <Icon name='star' size={22} color='currentColor' />
+                  </span>
+                  <div className='flex flex-col gap-0.5'>
+                    <p className='text-[17px] font-extrabold leading-[1.25] text-white'>
+                      You’d be one of the first
+                    </p>
+                    <p className='text-sm leading-[1.45] text-[#cfe3ec]'>
+                      {nextMeetingDate
+                        ? `Next meeting ${formatMeetingDate(nextMeetingDate)}. `
+                        : ''}
+                      Get in at the start, when everyone’s new.
+                    </p>
+                  </div>
                 </div>
               ) : null}
               {summary ? (
@@ -541,7 +575,11 @@ export function GroupSingleV2Content({
                   {campusLabel ? (
                     <div className='flex flex-col gap-3.5 bg-[#0b3a52] p-6 text-white xl:rounded-[24px] xl:p-8'>
                       <span className='hidden size-16 items-center justify-center rounded-full bg-[#1d5a78] text-ocean xl:flex'>
-                        <Icon name='group' size={34} color='currentColor' />
+                        <Icon
+                          name='usersSolid'
+                          size={34}
+                          color='currentColor'
+                        />
                       </span>
                       <p className={cn(EYEBROW, 'text-[#8fd8f2]')}>
                         Who you’ll belong to
@@ -674,8 +712,11 @@ export function GroupSingleV2Content({
               </ul>
             </div>
 
-            {/* FAQ: the shared list, as today */}
-            <GroupFAQ />
+            {/* FAQ: the shared questions, in the new style */}
+            <div className='flex flex-col gap-5'>
+              <h2 className={SECTION_HEADING}>Questions</h2>
+              <GroupFAQV2 />
+            </div>
           </div>
 
           {/* Desktop sticky summary card */}
@@ -737,7 +778,7 @@ export function GroupSingleV2Content({
                     : null,
                 campusLabel
                   ? {
-                      icon: 'group' as IconName,
+                      icon: 'usersSolid' as IconName,
                       title: campusLabel,
                       body: 'The church community this group belongs to',
                     }
@@ -792,9 +833,14 @@ export function GroupSingleV2Content({
         <div className='min-w-0'>
           <p className='truncate font-extrabold'>{schedule || hit.title}</p>
           <p className={cn('truncate text-sm', MUTED)}>
-            {online
-              ? 'Online'
-              : (area?.replace(/^(Near|At) /, '') ?? campusLabel)}
+            {[
+              isNewGroup ? 'New group' : sizeRange,
+              online
+                ? 'Online'
+                : (area?.replace(/^(Near|At) /, '') ?? campusLabel),
+            ]
+              .filter(Boolean)
+              .join(' · ')}
           </p>
         </div>
         {interestButton('h-12 shrink-0 text-base')}
@@ -808,11 +854,13 @@ export function GroupSingleV2Page({
 }: {
   loaderData: LoaderReturnType;
 }) {
-  const { group, nextMeetingDate, areaMap, formStartedAt } = loaderData;
+  const { group, nextMeetingDate, groupSize, areaMap, formStartedAt } =
+    loaderData;
   return group ? (
     <GroupSingleV2Content
       hit={group}
       nextMeetingDate={nextMeetingDate}
+      groupSize={groupSize}
       areaMap={areaMap}
       formStartedAt={formStartedAt}
     />

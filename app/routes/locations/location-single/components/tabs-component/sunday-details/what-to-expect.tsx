@@ -124,7 +124,7 @@ export const LocationSingleReminderModalButton = forwardRef<
       )}
       {...props}
     >
-      {children ?? 'Set a Reminder'}
+      {children ?? 'Plan a Visit'}
     </Button>
   );
 });

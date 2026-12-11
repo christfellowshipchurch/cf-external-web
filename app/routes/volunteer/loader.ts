@@ -3,24 +3,15 @@ import { LoaderFunctionArgs } from 'react-router';
 import { Trip, VolunteerAtChurchResource } from './types';
 import { createImageUrlFromGuid } from '~/lib/utils';
 import { getCoordinatesForCountry } from './country-coordinates';
-import { ContentChannelIds } from '~/lib/rock-config';
 import { fetchDreamTeamBuckets } from './dream-team-buckets.server';
 import { getServerAlgoliaIndexes } from '~/lib/.server/algolia-indexes.server';
+import { missionTripsRequest } from './mission-trips.server';
 import type { AlgoliaIndexMap } from '~/lib/algolia-indexes';
-
-const MISSION_TRIPS_CONTENT_CHANNEL_ID = ContentChannelIds.missionTrips;
 
 // Returns [] when Rock fails, so the rest of the volunteer page still renders.
 const fetchVolunteerTrips = async () => {
   try {
-    const rawTrips = await fetchContentItems({
-      endpoint: 'ContentChannelItems',
-      filterByDateRange: true,
-      queryParams: {
-        $filter: `ContentChannelId eq ${MISSION_TRIPS_CONTENT_CHANNEL_ID}`,
-        loadAttributes: 'simple',
-      },
-    });
+    const rawTrips = await fetchContentItems(missionTripsRequest());
 
     if (!rawTrips) return [];
     return Array.isArray(rawTrips) ? rawTrips : [rawTrips];

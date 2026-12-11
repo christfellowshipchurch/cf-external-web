@@ -150,7 +150,7 @@ export function GroupInterestSent({
             onClick={onShare}
             className='flex h-14 items-center justify-center gap-2 rounded-xl border-[1.5px] border-[#0092bc] text-lg font-bold text-[#0092bc] hover:bg-[#f3f6f9]'
           >
-            <Icon name='shareAlt' size={20} color='currentColor' />
+            <Icon name='shareArrow' size={20} color='currentColor' />
             {shareLabel}
           </button>
         </div>

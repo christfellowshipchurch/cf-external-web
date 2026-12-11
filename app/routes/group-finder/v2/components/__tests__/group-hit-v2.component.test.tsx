@@ -1,9 +1,10 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { GroupType } from '../../../types';
 import {
+  formatCampusLabel,
   formatDistanceMiles,
   formatGroupCardSchedule,
   GroupHitV2,
@@ -128,7 +129,19 @@ describe('GroupHitV2', () => {
     );
 
     expect(screen.getByText('Jupiter')).toBeInTheDocument();
-    expect(screen.getByText('Palm Beach Gardens')).toBeInTheDocument();
+    expect(screen.getByText('Palm Beach Gardens Campus')).toBeInTheDocument();
+  });
+
+  // Pills use short names that fit on one line (CFDP-4647).
+  it.each([
+    ['Christ Fellowship Español Royal Palm Beach', 'CFE Royal Palm'],
+    ['Christ Fellowship Español Palm Beach Gardens', 'CFE Palm Beach Gardens'],
+    ['Online (CF Everywhere)', 'CF Online'],
+  ])('labels the %s campus "%s"', (campusName, label) => {
+    renderGroupHit(
+      createGroupHit({ campusName, meetingLocation: 'Stuart, FL' }),
+    );
+    expect(screen.getByText(label)).toBeInTheDocument();
   });
 
   it('shows up to three leader photos, then nothing more', () => {
@@ -282,6 +295,79 @@ describe('GroupHitV2 search match note', () => {
     );
 
     expect(screen.queryByText(/^Led by|^Topic:/)).not.toBeInTheDocument();
+  });
+});
+
+describe('GroupHitV2 member range (CFDP-4608)', () => {
+  const fetchMock = vi.fn();
+
+  beforeEach(async () => {
+    vi.clearAllMocks();
+    // Let reads queued by earlier tests' cards go out first.
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    vi.stubGlobal('fetch', fetchMock);
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  // The hook caches by id for the whole page, so each test uses its own ids.
+  it('reads every card on screen in one request and shows each range', async () => {
+    fetchMock.mockResolvedValue(
+      Response.json({ sizes: { 101: '8-12', 102: 'new', 103: '20-plus' } }),
+    );
+    render(
+      <MemoryRouter>
+        {[103, 101, 102].map((groupId) => (
+          <GroupHitV2
+            key={groupId}
+            hit={createGroupHit({
+              objectID: String(groupId),
+              groupId,
+              title: `Group ${groupId}`,
+            })}
+          />
+        ))}
+      </MemoryRouter>,
+    );
+
+    const card = (title: string) =>
+      screen.getByRole('heading', { name: title }).closest('a')!;
+    await waitFor(() =>
+      expect(card('Group 101')).toHaveTextContent('8–12 members'),
+    );
+    expect(card('Group 103')).toHaveTextContent('20+ members');
+    expect(card('Group 102')).toHaveTextContent(
+      /New group\s*just getting started/,
+    );
+    expect(card('Group 102')).not.toHaveTextContent(/members/);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock).toHaveBeenCalledWith('/api/group-sizes?ids=101,102,103');
+  });
+
+  it('shows no range when the read fails', async () => {
+    fetchMock.mockResolvedValue(new Response('', { status: 502 }));
+    renderGroupHit(createGroupHit({ groupId: 201 }));
+
+    expect(screen.getByTestId('group-size-loading')).toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.queryByTestId('group-size-loading')).toBeNull(),
+    );
+    expect(screen.queryByText(/members|New group/)).not.toBeInTheDocument();
+  });
+});
+
+describe('formatCampusLabel', () => {
+  it.each([
+    ['Jupiter Campus', 'Jupiter Campus'],
+    ['Christ Fellowship Online', 'Christ Fellowship Online'],
+    ['online', 'Christ Fellowship Online'],
+    // The groups index's name for the online campus.
+    ['Online (CF Everywhere)', 'Christ Fellowship Online'],
+    ['', ''],
+  ])('labels %j as %j, never doubling "Campus"', (name, label) => {
+    expect(formatCampusLabel(name)).toBe(label);
   });
 });
 

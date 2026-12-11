@@ -14,6 +14,7 @@ vi.mock('~/lib/.server/algolia-indexes.server', () => ({
 }));
 
 import { fetchContentItems } from '~/lib/.server/rock-content-items';
+import { missionTripsRequest } from '../mission-trips.server';
 import { fetchDreamTeamBuckets } from '../dream-team-buckets.server';
 import { loader, type LoaderReturnType } from '../loader';
 
@@ -51,6 +52,16 @@ describe('volunteer loader dreamTeamBuckets', () => {
 });
 
 describe('volunteer loader volunteerTrips', () => {
+  // The admin "Clear mission trips" button deletes the key built from this request.
+  it('reads trips with the request the admin cache clear targets', async () => {
+    mockFetchContentItems.mockResolvedValueOnce([]);
+    mockFetchBuckets.mockResolvedValueOnce([]);
+
+    await runLoader();
+
+    expect(mockFetchContentItems).toHaveBeenCalledWith(missionTripsRequest());
+  });
+
   it('still renders the page with no trips when the mission-trips fetch rejects', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     mockFetchContentItems.mockRejectedValueOnce(new Error('Rock down'));

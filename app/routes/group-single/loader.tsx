@@ -4,6 +4,7 @@ import { getServerAlgoliaIndexes } from '~/lib/.server/algolia-indexes.server';
 import { isGroupFinderV2Enabled } from '~/lib/.server/feature-flags';
 import { getGroupAreaMap } from '~/lib/.server/group-area-map';
 import type { GroupAreaMap } from './v2/group-detail-v2';
+import type { GroupSize } from '../group-finder/v2/group-size';
 import { GroupType } from '../group-finder/types';
 import type { AlgoliaIndexMap } from '~/lib/algolia-indexes';
 import {
@@ -25,6 +26,8 @@ export type LoaderReturnType = {
   isPublic: boolean;
   /** Next date the group meets, `YYYY-MM-DD` (Eastern), or null. */
   nextMeetingDate: string | null;
+  /** Member range (2.0 only); null when the flag is off or the read failed. */
+  groupSize: GroupSize | null;
   /** Groups Finder 2.0 flag (`GROUP_FINDER_V2`). */
   groupFinderV2: boolean;
   /** "Where you'll meet" map (2.0 only); null for online groups or no coordinates. */
@@ -53,12 +56,14 @@ export async function loader({ params }: LoaderFunctionArgs) {
   const normalizedGuid = isRockGroupGuid(groupGuid)
     ? normalizeGroupGuid(groupGuid)
     : groupGuid;
+  const groupFinderV2 = isGroupFinderV2Enabled();
   const detail = isRockGroupGuid(groupGuid)
-    ? await fetchGroupDetailFromRock(normalizedGuid)
+    ? await fetchGroupDetailFromRock(normalizedGuid, {
+        groupSize: groupFinderV2,
+      })
     : null;
 
   const group = detail?.group ?? null;
-  const groupFinderV2 = isGroupFinderV2Enabled();
 
   return Response.json({
     ALGOLIA_APP_ID: appId,
@@ -68,6 +73,7 @@ export async function loader({ params }: LoaderFunctionArgs) {
     group,
     isPublic: detail?.isPublic ?? true,
     nextMeetingDate: detail?.nextMeetingDate ?? null,
+    groupSize: detail?.groupSize ?? null,
     groupFinderV2,
     areaMap: groupFinderV2 && group ? getGroupAreaMap(group) : null,
     formStartedAt: Date.now(),

@@ -16,6 +16,10 @@ import type {
   GroupMeetingType,
   GroupType,
 } from '~/routes/group-finder/types';
+import {
+  type GroupSize,
+  groupSizeFromCount,
+} from '~/routes/group-finder/v2/group-size';
 
 /**
  * Rock "Groups - Adult" (the Group Finder type). Other group types — families,
@@ -104,6 +108,8 @@ export type GroupDetailFromRock = {
   isPublic: boolean;
   /** Next date the schedule meets, `YYYY-MM-DD` (Eastern), or null. */
   nextMeetingDate: string | null;
+  /** Spec 4 member range; null when not asked for or the read failed. */
+  groupSize: GroupSize | null;
 };
 
 export function isRockGroupGuid(value: string): boolean {
@@ -533,6 +539,58 @@ function groupMembersFilter(groupId: number, leaderRolesOnly: boolean): string {
   return `${active} and (${roles})`;
 }
 
+/**
+ * Spec 4 range for each Group Finder group in `groupIds` (CFDP-4608), from two
+ * cached reads that run together: the ids that are live Group Finder groups,
+ * and one row per active, non-archived member holding only its `GroupId`, so
+ * no names leave Rock. Leaders count toward the total for now (open question
+ * for the groups team). Other ids are left out. Throws when Rock fails.
+ */
+export async function fetchGroupSizes(
+  groupIds: number[],
+  /** Leave out Private groups, for callers that don't hold the group's GUID. */
+  { publicOnly = false }: { publicOnly?: boolean } = {},
+): Promise<Record<number, GroupSize>> {
+  const ids = [...new Set(groupIds)]
+    .filter((id) => Number.isInteger(id) && id > 0)
+    .sort((a, b) => a - b);
+  if (!ids.length) return {};
+  const anyId = (field: string) =>
+    `(${ids.map((id) => `${field} eq ${id}`).join(' or ')})`;
+
+  const [groups, members] = await Promise.all([
+    fetchGroups({
+      endpoint: 'Groups',
+      queryParams: {
+        $filter: `${anyId('Id')} and GroupTypeId eq ${GROUP_FINDER_GROUP_TYPE_ID} and IsActive eq true and IsArchived eq false${publicOnly ? ' and IsPublic eq true' : ''}`,
+        $select: 'Id',
+      },
+      ttl: TTL.SHORT,
+    }),
+    fetchRockGroupMembers({
+      endpoint: 'GroupMembers',
+      queryParams: {
+        $filter: `${anyId('GroupId')} and GroupMemberStatus eq 'Active' and IsArchived eq false`,
+        $select: 'GroupId',
+      },
+      ttl: TTL.SHORT,
+    }),
+  ]);
+
+  const counts = new Map<number, number>();
+  for (const group of asList<{ id?: number | string }>(groups)) {
+    const id = toFiniteNumber(group.id);
+    if (id != null && ids.includes(id)) counts.set(id, 0);
+  }
+  for (const member of asList<{ groupId?: number | string }>(members)) {
+    const id = toFiniteNumber(member.groupId);
+    if (id != null && counts.has(id)) counts.set(id, counts.get(id)! + 1);
+  }
+  return Object.fromEntries(
+    [...counts].map(([id, count]) => [id, groupSizeFromCount(count)]),
+  );
+}
+
 async function fetchGroupMembers(
   groupId: number,
   expandPhoto: boolean,
@@ -703,6 +761,8 @@ function coarsenGeoloc(geoloc: GroupType['_geoloc']): GroupType['_geoloc'] {
  */
 export async function fetchGroupDetailFromRock(
   groupGuid: string,
+  /** `groupSize`: also read the member range (Groups Finder 2.0 only). */
+  options: { groupSize?: boolean } = {},
 ): Promise<GroupDetailFromRock | null> {
   const trimmed = groupGuid.trim();
   if (!trimmed || !isRockGroupGuid(trimmed)) return null;
@@ -733,10 +793,20 @@ export async function fetchGroupDetailFromRock(
   if (isPublic && !isApprovedForPublicDetail(row.attributeValues)) return null;
 
   const locationGuid = readAttr(row.attributeValues, ['GroupMeetingLocation']);
-  const [schedule, location, leaders] = await Promise.all([
+  const groupId = row.id;
+  const [schedule, location, leaders, groupSize] = await Promise.all([
     fetchSchedule(row.scheduleId),
     fetchMeetingLocation(locationGuid),
-    row.id != null ? fetchLeaders(row.id) : Promise.resolve([]),
+    groupId != null ? fetchLeaders(groupId) : Promise.resolve([]),
+    // A failed read hides the range rather than fail the page.
+    options.groupSize && groupId != null
+      ? fetchGroupSizes([groupId])
+          .then((sizes) => sizes[groupId] ?? null)
+          .catch(() => {
+            console.error('[group-detail] Group size read failed', groupId);
+            return null;
+          })
+      : null,
   ]);
   const { meetingFrequency, meetingTime, nextMeetingDate } =
     parseSchedule(schedule);
@@ -751,5 +821,6 @@ export async function fetchGroupDetailFromRock(
     }),
     isPublic,
     nextMeetingDate,
+    groupSize,
   };
 }
