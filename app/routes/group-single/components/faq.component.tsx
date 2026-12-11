@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import Icon from '~/primitives/icon';
 
-const faqData = [
+export const faqData = [
   {
     question: 'What Are Small Groups?',
     answer:

@@ -15,7 +15,7 @@ import Icon from '~/primitives/icon';
 import type { GroupType } from '~/routes/group-finder/types';
 import { GroupHitV2 } from '~/routes/group-finder/v2/components/group-hit-v2.component';
 
-import { GroupFAQ } from '../components/faq.component';
+import { GroupFAQV2 } from './components/group-faq-v2.component';
 import { GroupInterestSent } from './components/group-interest-sent.component';
 import { GroupInterestSheet } from './components/group-interest-sheet.component';
 import { useGroupSearchBackUrl } from '../group-single-back-url';
@@ -678,8 +678,11 @@ export function GroupSingleV2Content({
               </ul>
             </div>
 
-            {/* FAQ: the shared list, as today */}
-            <GroupFAQ />
+            {/* FAQ: the shared questions, in the new style */}
+            <div className='flex flex-col gap-5'>
+              <h2 className={SECTION_HEADING}>Questions</h2>
+              <GroupFAQV2 />
+            </div>
           </div>
 
           {/* Desktop sticky summary card */}
