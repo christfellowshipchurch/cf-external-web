@@ -22,6 +22,7 @@ import {
   type InterestField,
   type InterestValues,
 } from '../interest-form';
+import { formatCampusLabel } from '../group-detail-v2';
 
 const INK = 'text-[#0b2e44]';
 const MUTED = 'text-[#5e6670]';
@@ -156,7 +157,9 @@ function InterestForm({
     ...new Set(
       [campus, ...(campusesFetcher.data?.campuses ?? []).map((c) => c.name)]
         .filter(Boolean)
-        .sort(),
+        .sort((a, b) =>
+          formatCampusLabel(a).localeCompare(formatCampusLabel(b)),
+        ),
     ),
   ];
   const errorCount = Object.keys(errors).length;
@@ -336,7 +339,7 @@ function InterestForm({
             <option value=''>Choose a campus</option>
             {campusNames.map((name) => (
               <option key={name} value={name}>
-                {name}
+                {formatCampusLabel(name)}
               </option>
             ))}
           </select>
@@ -351,7 +354,8 @@ function InterestForm({
                 color='currentColor'
                 className='mt-0.5 shrink-0'
               />
-              This group is part of our {campus} campus. You can still join it.
+              This group is part of {formatCampusLabel(campus)}. You can still
+              join it.
             </p>
           ) : null}
         </Field>
