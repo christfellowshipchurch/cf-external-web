@@ -8,7 +8,6 @@ import {
 import { createPortal } from 'react-dom';
 import { Link, useSearchParams } from 'react-router';
 
-import { useCopyPagePath } from '~/hooks/use-copy-page-path';
 import { useStickyTopBelowNavbarOffsetPx } from '~/hooks/use-sticky-top-below-navbar';
 import type { icons } from '~/lib/icons';
 import { cn, withRockGetImageSizing } from '~/lib/utils';
@@ -23,7 +22,7 @@ import {
   groupSizeRangeLabel,
 } from '~/routes/group-finder/v2/group-size';
 
-import { GroupFAQ } from '../components/faq.component';
+import { GroupFAQV2 } from './components/group-faq-v2.component';
 import { GroupInterestSent } from './components/group-interest-sent.component';
 import { GroupInterestSheet } from './components/group-interest-sheet.component';
 import { useGroupSearchBackUrl } from '../group-single-back-url';
@@ -48,6 +47,7 @@ import {
   type GlanceTile,
   type GroupAreaMap,
 } from './group-detail-v2';
+import { useShareGroup } from './use-share-group';
 
 /**
  * Every icon on this page comes from the site's set (`~/lib/icons`) as the
@@ -78,7 +78,7 @@ const FIRST_TIME: { icon: IconName; title: string; body: string }[] = [
     body: 'Casual clothes, no prep needed. Just bring yourself.',
   },
   {
-    icon: 'user',
+    icon: 'seat',
     title: 'We’ll save you a seat',
     body: 'Quick introductions, then we dive in. Nobody puts you on the spot.',
   },
@@ -316,7 +316,7 @@ export function GroupSingleV2Content({
 }) {
   const backUrl = useGroupSearchBackUrl();
   const [searchParams] = useSearchParams();
-  const { copyPath, copied } = useCopyPagePath();
+  const { share, copied } = useShareGroup(hit.title);
   const stickyTopPx = useStickyTopBelowNavbarOffsetPx();
 
   const groupId = String(hit.groupId ?? hit.objectID);
@@ -362,9 +362,9 @@ export function GroupSingleV2Content({
 
   const shareButton = (floating: boolean) => (
     <PillButton
-      icon='shareAlt'
+      icon='shareArrow'
       label={copied ? 'Link copied' : 'Share'}
-      onClick={() => void copyPath()}
+      onClick={() => void share()}
       floating={floating}
     />
   );
@@ -380,7 +380,7 @@ export function GroupSingleV2Content({
         schedule={schedule.replace(/^(\w+day)s\b/, '$1')}
         backUrl={backUrl}
         shareLabel={copied ? 'Link copied' : 'Share this group'}
-        onShare={() => void copyPath()}
+        onShare={() => void share()}
         onBack={() => setSentGroupId(null)}
       />
     );
@@ -463,7 +463,7 @@ export function GroupSingleV2Content({
                 ) : null}
                 {campusLabel ? (
                   <span className='flex items-center gap-2 rounded-full border-[1.5px] border-[#005f80] py-2 pl-3 pr-4 font-bold text-[#005f80]'>
-                    <Icon name='group' size={20} color='currentColor' />
+                    <Icon name='usersSolid' size={20} color='currentColor' />
                     {campusLabel}
                   </span>
                 ) : null}
@@ -575,7 +575,11 @@ export function GroupSingleV2Content({
                   {campusLabel ? (
                     <div className='flex flex-col gap-3.5 bg-[#0b3a52] p-6 text-white xl:rounded-[24px] xl:p-8'>
                       <span className='hidden size-16 items-center justify-center rounded-full bg-[#1d5a78] text-ocean xl:flex'>
-                        <Icon name='group' size={34} color='currentColor' />
+                        <Icon
+                          name='usersSolid'
+                          size={34}
+                          color='currentColor'
+                        />
                       </span>
                       <p className={cn(EYEBROW, 'text-[#8fd8f2]')}>
                         Who you’ll belong to
@@ -708,8 +712,11 @@ export function GroupSingleV2Content({
               </ul>
             </div>
 
-            {/* FAQ: the shared list, as today */}
-            <GroupFAQ />
+            {/* FAQ: the shared questions, in the new style */}
+            <div className='flex flex-col gap-5'>
+              <h2 className={SECTION_HEADING}>Questions</h2>
+              <GroupFAQV2 />
+            </div>
           </div>
 
           {/* Desktop sticky summary card */}
@@ -771,7 +778,7 @@ export function GroupSingleV2Content({
                     : null,
                 campusLabel
                   ? {
-                      icon: 'group' as IconName,
+                      icon: 'usersSolid' as IconName,
                       title: campusLabel,
                       body: 'The church community this group belongs to',
                     }
