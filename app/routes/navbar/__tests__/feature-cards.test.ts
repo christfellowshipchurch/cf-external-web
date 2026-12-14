@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 vi.mock('~/lib/.server/rock-content-items', () => ({
   fetchContentItems: vi.fn(),
@@ -59,6 +59,10 @@ beforeEach(() => {
   vi.clearAllMocks();
 });
 
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
 describe('navbar feature cards', () => {
   it('asks Rock only for approved content whose scheduled window is currently open', async () => {
     mockRockResponses({ episodes: [] });
@@ -103,5 +107,29 @@ describe('navbar feature cards', () => {
         url: '/podcasts/the-show/monday-episode',
       },
     });
+  });
+
+  it('shows the volunteer card under Get Involved, linking to the public Rock host', async () => {
+    mockRockResponses({ episodes: [] });
+
+    const { ministries } = await loader();
+
+    expect(ministries.featureCards).toHaveLength(1);
+    const [card] = ministries.featureCards;
+    expect(card.title).toBe('Volunteer This Christmas');
+    const ctaUrl = new URL(card.callToAction.url);
+    expect(ctaUrl.hostname).toBe('rock.christfellowship.church');
+    expect(ctaUrl.pathname).toBe('/page/6159');
+  });
+
+  it('still shows the Get Involved card when the Rock feature-card fetches fail', async () => {
+    mockFetchContentItems.mockRejectedValue(new Error('Rock unavailable'));
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    const { ministries, watchReadListen } = await loader();
+
+    expect(watchReadListen.featureCards).toEqual([]);
+    expect(ministries.featureCards).toHaveLength(1);
+    expect(ministries.featureCards[0].title).toBe('Volunteer This Christmas');
   });
 });

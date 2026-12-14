@@ -1,9 +1,11 @@
 import type { ActionFunctionArgs, LoaderFunctionArgs } from 'react-router';
-import { describe, expect, it, vi, beforeEach } from 'vitest';
+import { afterEach, describe, expect, it, vi, beforeEach } from 'vitest';
 import { buildCacheKey } from '~/lib/.server/cache-utils';
+import { fetchContentItems } from '~/lib/.server/rock-content-items';
 import { fetchGroups } from '~/lib/.server/rock-people-groups';
 import { buildV2Search } from '~/lib/.server/rock-v2-search';
 import { missionGroupRequest } from '~/routes/volunteer/outreach-opportunity/outreach-mission-rock.server';
+import { missionTripsRequest } from '~/routes/volunteer/mission-trips.server';
 import { action, loader } from '../api.admin.cache';
 
 const mocks = vi.hoisted(() => ({
@@ -443,6 +445,109 @@ describe('admin cache invalidation (POST target=volunteer-opportunity)', () => {
     const response = await action(
       volunteerArgs(`?target=volunteer-opportunity&groupGuid=${GUID}`),
     );
+
+    expect(readStatus(response)).toBe(500);
+    expect(readData(response)).toEqual({
+      success: false,
+      error: 'internal_error',
+    });
+  });
+});
+
+describe('admin cache invalidation (POST target=mission-trips)', () => {
+  const tripsArgs = (secret = 'test-secret') =>
+    createArgs(secret, { search: '?target=mission-trips' });
+
+  beforeEach(() => {
+    vi.stubEnv('CACHE_INVALIDATION_SECRET', 'test-secret');
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+  });
+
+  /** Caches the trips list the way the volunteer page does, at `now`. */
+  const cacheTripsListAt = async (now: string) => {
+    vi.stubEnv('ROCK_API', 'https://rock.example.com/api/');
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({ count: 0, items: [] }),
+      }),
+    );
+    const cached: string[] = [];
+    mocks.redis = {
+      get: vi.fn(async () => null),
+      set: vi.fn(async (key: string) => cached.push(key)),
+    };
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(now));
+    await fetchContentItems({ ...missionTripsRequest(), ttl: 60 });
+    return cached;
+  };
+
+  // A new trip isn't in the cached list, so no item-id clear can reach it.
+  it('deletes the trips list the volunteer page cached, even from an earlier "now"', async () => {
+    const [tripsKey] = await cacheTripsListAt('2026-12-11T15:00:00Z');
+    expect(tripsKey).toMatch(/^rock:v2\/models\/contentchannelitems\//);
+
+    vi.setSystemTime(new Date('2026-12-11T15:42:17Z'));
+    const store = new Set([tripsKey]);
+    const del = vi.fn(async (...keys: string[]) =>
+      keys.reduce((n, k) => n + (store.delete(k) ? 1 : 0), 0),
+    );
+    mocks.redis = { pipeline: vi.fn(), del };
+
+    const response = await action(tripsArgs());
+
+    expect(store.size).toBe(0);
+    expect(readData(response)).toEqual({
+      success: true,
+      target: 'mission-trips',
+      deletedKeys: 1,
+    });
+  });
+
+  it('reports zero when nothing is cached', async () => {
+    mocks.redis = { pipeline: vi.fn(), del: vi.fn(async () => 0) };
+
+    const response = await action(tripsArgs());
+
+    expect(readData(response)).toEqual({
+      success: true,
+      target: 'mission-trips',
+      deletedKeys: 0,
+    });
+  });
+
+  it('rejects a wrong secret without touching Redis', async () => {
+    const del = vi.fn();
+    mocks.redis = { pipeline: vi.fn(), del };
+
+    const response = await action(tripsArgs('wrong'));
+
+    expect(readStatus(response)).toBe(401);
+    expect(del).not.toHaveBeenCalled();
+  });
+
+  it('returns 503 when Redis is unavailable', async () => {
+    mocks.redis = null;
+
+    const response = await action(tripsArgs());
+
+    expect(readStatus(response)).toBe(503);
+  });
+
+  it('returns 500 when the delete fails', async () => {
+    mocks.redis = {
+      pipeline: vi.fn(),
+      del: vi.fn().mockRejectedValue(new Error('down')),
+    };
+
+    const response = await action(tripsArgs());
 
     expect(readStatus(response)).toBe(500);
     expect(readData(response)).toEqual({

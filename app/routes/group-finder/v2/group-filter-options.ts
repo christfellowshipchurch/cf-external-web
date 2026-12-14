@@ -1,4 +1,5 @@
 import type { GroupFinderUrlState } from '../group-finder-url-state';
+import { formatCampusLabel } from './components/group-hit-v2.component';
 import { isNoLimitRadius, getGroupFinderRadius } from './hard-search-params';
 
 /** One button in the filter panel: an Algolia facet value and what it reads as. */
@@ -138,9 +139,10 @@ export function getAppliedFilterChips(
   const campus = refinements.campusName?.[0];
   if (campus) {
     const { campusName: _drop, ...rest } = refinements;
+    const label = formatCampusLabel(campus, { short: true });
     chips.push({
       key: 'campus',
-      label: urlState.campusOnly ? `Only ${campus}` : campus,
+      label: urlState.campusOnly ? `Only ${label}` : label,
       remove: { refinementList: rest, campusOnly: undefined },
     });
   }

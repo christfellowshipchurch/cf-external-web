@@ -29,7 +29,10 @@ const mockUpdateRockPersonCampusForSignup = vi.mocked(
   updateRockPersonCampusForSignup,
 );
 
-const createRequest = (campus = 'campus-guid-1') => {
+const createRequest = (
+  campus = 'campus-guid-1',
+  extra: Record<string, string> = {},
+) => {
   const formData = new FormData();
   formData.set('firstName', 'Jane');
   formData.set('lastName', 'Doe');
@@ -37,6 +40,7 @@ const createRequest = (campus = 'campus-guid-1') => {
   formData.set('email', 'jane@example.com');
   formData.set('groupId', 'group-1');
   if (campus) formData.set('campus', campus);
+  for (const [key, value] of Object.entries(extra)) formData.set(key, value);
 
   return new Request('http://localhost/group-finder', {
     method: 'POST',
@@ -78,18 +82,73 @@ describe('group finder action', () => {
       'campus-guid-1',
     );
     expect(mockResolveGroupClassSignupTarget).toHaveBeenCalledWith('group-1');
+    // The current form sends no contact choice or note, so neither reaches Rock.
     expect(mockLaunchGroupSignupWorkflow).toHaveBeenCalledWith(
       'group-1',
       'person-1',
+      { contactPreference: undefined, interestNote: undefined },
     );
     expect(mockLaunchClassSignupWorkflow).not.toHaveBeenCalled();
   });
 
-  it('keeps class signups on workflow 654', async () => {
+  it.each(['Text', 'Email'])(
+    'passes the %s choice and the trimmed note to the group workflow',
+    async (contactPreference) => {
+      const response = (await action({
+        request: createRequest('campus-guid-1', {
+          contactPreference,
+          interestNote: '  Is childcare available?  ',
+        }),
+      } as ActionFunctionArgs)) as Response;
+
+      expect(response.status).toBe(200);
+      expect(mockLaunchGroupSignupWorkflow).toHaveBeenCalledWith(
+        'group-1',
+        'person-1',
+        { contactPreference, interestNote: 'Is childcare available?' },
+      );
+    },
+  );
+
+  it.each(['', '   '])(
+    'leaves out a blank note (%j) so Rock never stores one',
+    async (interestNote) => {
+      await action({
+        request: createRequest('campus-guid-1', {
+          contactPreference: 'Text',
+          interestNote,
+        }),
+      } as ActionFunctionArgs);
+
+      expect(mockLaunchGroupSignupWorkflow).toHaveBeenCalledWith(
+        'group-1',
+        'person-1',
+        { contactPreference: 'Text', interestNote: undefined },
+      );
+    },
+  );
+
+  it.each([
+    ['an unknown contact choice', { contactPreference: 'Call' }],
+    ['a note over 500 characters', { interestNote: 'a'.repeat(501) }],
+  ])('rejects %s before touching Rock', async (_, extra) => {
+    const response = (await action({
+      request: createRequest('campus-guid-1', extra),
+    } as ActionFunctionArgs)) as Response;
+
+    expect(response.status).toBe(400);
+    expect(mockFindOrCreateRockPersonForSignup).not.toHaveBeenCalled();
+    expect(mockLaunchGroupSignupWorkflow).not.toHaveBeenCalled();
+  });
+
+  it('keeps class signups on workflow 654, without the contact choice', async () => {
     mockResolveGroupClassSignupTarget.mockResolvedValue('class');
 
     const response = (await action({
-      request: createRequest(),
+      request: createRequest('campus-guid-1', {
+        contactPreference: 'Email',
+        interestNote: 'Hi',
+      }),
     } as ActionFunctionArgs)) as Response;
 
     expect(response.status).toBe(200);

@@ -81,7 +81,7 @@ const otherWaysToGiveData: {
   {
     title: 'Other Online Options',
     description:
-      'Online gifts given through Cash App or Venmo cannot be designated to a specific fund or campus.',
+      'Online gifts given through PayPal or Venmo cannot be designated to a specific fund or campus and will not be on your End-of-Year Giving Statement. If you need this for tax purposes, we recommend continuing to give through Pushpay.',
     ctas: [
       {
         icon: 'paypal',

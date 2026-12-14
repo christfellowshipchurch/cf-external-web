@@ -85,7 +85,7 @@ const ReminderForm: React.FC<ReminderProps> = ({
   return (
     <>
       <h2 className='mb-6 text-3xl text-navy font-bold'>
-        {isEspanol ? 'Visítanos' : 'Set a Reminder!'}
+        {isEspanol ? 'Visítanos' : 'Plan a Visit!'}
       </h2>
       <Form.Root
         onSubmit={handleSubmit}

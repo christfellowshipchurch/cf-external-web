@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { createRoutesStub, Link, useParams } from 'react-router';
 
@@ -200,15 +200,19 @@ describe('GroupSingleV2Content', () => {
     await user.type(screen.getByLabelText('Email'), '.com');
 
     // People can choose their own campus; a different one gets a heads-up.
+    // Options read "… Campus" but send Rock the bare name.
     expect(screen.getByLabelText('Campus')).toHaveValue('Port St. Lucie');
+    expect(
+      screen.getByRole('option', { name: 'Port St. Lucie Campus' }),
+    ).toBeInTheDocument();
     expect(screen.queryByText(/This group is part of/)).not.toBeInTheDocument();
     await user.selectOptions(
       screen.getByLabelText('Campus'),
-      await screen.findByRole('option', { name: 'Stuart' }),
+      await screen.findByRole('option', { name: 'Stuart Campus' }),
     );
     expect(
       screen.getByText(
-        'This group is part of our Port St. Lucie campus. You can still join it.',
+        'This group is part of Port St. Lucie Campus. You can still join it.',
       ),
     ).toBeInTheDocument();
     expect(screen.queryByText(/before sending/)).not.toBeInTheDocument();
@@ -229,8 +233,16 @@ describe('GroupSingleV2Content', () => {
         campus: 'Stuart',
         formStartedAt: '123',
         website: '',
+        // Text is the default, and a blank note is left out (CFDP-4630).
+        contactPreference: 'Text',
       }),
     ]);
+    expect(posted[0]).not.toHaveProperty('interestNote');
+    expect(
+      screen.getByText(
+        'Nina & Jo will text you at (561) 555-0142, usually within a few days. We’ve emailed you a confirmation.',
+      ),
+    ).toBeInTheDocument();
     expect(
       screen.getByText('Show up Tuesday at 6 PM. We’ll save you a seat.'),
     ).toBeInTheDocument();
@@ -239,6 +251,58 @@ describe('GroupSingleV2Content', () => {
         screen.queryByRole('button', { name: 'I’m interested' }),
       ).not.toBeInTheDocument(),
     );
+  });
+
+  it('sends the Email choice and the note, and says leaders will email (CFDP-4630)', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+    const posted: Record<string, unknown>[] = [];
+    const Stub = createRoutesStub([
+      campusesRoute,
+      {
+        path: '/group-finder/:path',
+        Component: () => (
+          <GroupSingleV2Content
+            hit={createGroup()}
+            nextMeetingDate={null}
+            formStartedAt={123}
+          />
+        ),
+        action: async ({ request }) => {
+          posted.push(Object.fromEntries(await request.formData()));
+          return { success: true };
+        },
+      },
+    ]);
+    render(<Stub initialEntries={['/group-finder/GUID-1']} />);
+
+    await user.click(
+      screen.getAllByRole('button', { name: 'I’m interested' })[0],
+    );
+    await user.type(screen.getByLabelText('First name'), 'Jordan');
+    await user.type(screen.getByLabelText('Last name'), 'Lee');
+    await user.type(screen.getByLabelText('Phone'), '5615550142');
+    await user.type(screen.getByLabelText('Email'), 'jordan@email.com');
+    expect(screen.getByRole('radio', { name: 'Text me' })).toBeChecked();
+    await user.click(screen.getByRole('radio', { name: 'Email me' }));
+    await user.type(
+      screen.getByLabelText(/Anything you’d like them to know\?/),
+      '  Is childcare available?  ',
+    );
+    await user.click(screen.getByRole('button', { name: 'Send to Nina & Jo' }));
+
+    await screen.findByRole('heading', { name: 'You’re all set!' });
+    expect(posted).toEqual([
+      expect.objectContaining({
+        contactPreference: 'Email',
+        interestNote: 'Is childcare available?',
+      }),
+    ]);
+    expect(
+      screen.getByText(
+        'Nina & Jo will email you at jordan@email.com, usually within a few days. We’ve emailed you a confirmation.',
+      ),
+    ).toBeInTheDocument();
   });
 
   it('shows the sent page only for the group that was sent', async () => {
@@ -290,6 +354,164 @@ describe('GroupSingleV2Content', () => {
     expect(
       screen.queryByRole('heading', { name: 'You’re all set!' }),
     ).not.toBeInTheDocument();
+  });
+
+  describe('share (CFDP-4606)', () => {
+    const matchMedia = window.matchMedia;
+    afterEach(() => {
+      window.matchMedia = matchMedia;
+      Reflect.deleteProperty(navigator, 'share');
+    });
+    // Arrived from a search, so the URL carries the sharer's filters.
+    const route = '/group-finder/GUID-1?from=lat%3D26.8234%26lng%3D-80.1387';
+    const bareUrl = `${window.location.origin}/group-finder/GUID-1`;
+
+    it('copies the bare detail link on desktop, even where navigator.share exists', async () => {
+      const user = userEvent.setup();
+      const nativeShare = vi.fn();
+      Object.defineProperty(navigator, 'share', {
+        value: nativeShare,
+        configurable: true,
+      });
+      renderWithRouter(
+        <GroupSingleV2Content
+          hit={createGroup()}
+          nextMeetingDate={null}
+          formStartedAt={0}
+        />,
+        { route },
+      );
+
+      await user.click(screen.getAllByRole('button', { name: 'Share' })[0]);
+
+      expect(nativeShare).not.toHaveBeenCalled();
+      expect(await navigator.clipboard.readText()).toBe(bareUrl);
+      expect(screen.getByRole('status')).toHaveTextContent('Link copied');
+    });
+
+    it('opens the native share sheet with the bare detail link on a phone', async () => {
+      const user = userEvent.setup();
+      const nativeShare = vi.fn().mockResolvedValue(undefined);
+      Object.defineProperty(navigator, 'share', {
+        value: nativeShare,
+        configurable: true,
+      });
+      window.matchMedia = vi.fn((query: string) => ({
+        matches: query === '(pointer: coarse)',
+      })) as unknown as typeof window.matchMedia;
+      renderWithRouter(
+        <GroupSingleV2Content
+          hit={createGroup()}
+          nextMeetingDate={null}
+          formStartedAt={0}
+        />,
+        { route },
+      );
+
+      await user.click(screen.getAllByRole('button', { name: 'Share' })[0]);
+
+      expect(nativeShare).toHaveBeenCalledWith({
+        title: 'Nina & Jo’s Book Club',
+        url: bareUrl,
+      });
+      expect(await navigator.clipboard.readText()).toBe('');
+      expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    });
+
+    it('does nothing more when the person closes the share sheet', async () => {
+      const user = userEvent.setup();
+      Object.defineProperty(navigator, 'share', {
+        value: vi
+          .fn()
+          .mockRejectedValue(new window.DOMException('', 'AbortError')),
+        configurable: true,
+      });
+      window.matchMedia = vi.fn(() => ({
+        matches: true,
+      })) as unknown as typeof window.matchMedia;
+      renderWithRouter(
+        <GroupSingleV2Content
+          hit={createGroup()}
+          nextMeetingDate={null}
+          formStartedAt={0}
+        />,
+        { route },
+      );
+
+      await user.click(screen.getAllByRole('button', { name: 'Share' })[0]);
+
+      expect(await navigator.clipboard.readText()).toBe('');
+      expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    });
+  });
+
+  it('says "Campus" on every campus label, including a church meeting place (CFDP-4608)', () => {
+    renderWithRouter(
+      <GroupSingleV2Content
+        hit={createGroup({
+          campusName: 'Christ Fellowship Español Palm Beach Gardens',
+          meetingLocationType: 'Church',
+          meetingLocation: '',
+        })}
+        nextMeetingDate={null}
+        formStartedAt={0}
+      />,
+    );
+
+    expect(
+      screen.getAllByText('Christ Fellowship Español Palm Beach Gardens Campus')
+        .length,
+    ).toBeGreaterThanOrEqual(2);
+    expect(
+      screen.getAllByText(
+        'At Christ Fellowship Español Palm Beach Gardens Campus',
+      ).length,
+    ).toBeGreaterThan(0);
+  });
+
+  describe('member range (CFDP-4608)', () => {
+    const renderSized = (groupSize: '8-12' | 'new' | null) =>
+      renderWithRouter(
+        <GroupSingleV2Content
+          hit={createGroup()}
+          nextMeetingDate='2026-12-08'
+          groupSize={groupSize}
+          formStartedAt={0}
+        />,
+      );
+
+    it('shows the range in the quick facts and the sticky bar', async () => {
+      renderSized('8-12');
+
+      expect(screen.getAllByText('8–12 members')).toHaveLength(1);
+      expect(
+        await screen.findByText('8–12 members · Stuart'),
+      ).toBeInTheDocument();
+      expect(screen.queryByText(/New group|one of the first/)).toBeNull();
+    });
+
+    it('shows a new group the badge and callout instead of a range', async () => {
+      renderSized('new');
+
+      expect(
+        screen.getByText('New group · just getting started'),
+      ).toBeInTheDocument();
+      expect(screen.getByText('You’d be one of the first')).toBeInTheDocument();
+      expect(
+        screen.getByText(
+          'Next meeting Tuesday, Dec 8. Get in at the start, when everyone’s new.',
+        ),
+      ).toBeInTheDocument();
+      expect(await screen.findByText('New group · Stuart')).toBeInTheDocument();
+      expect(screen.queryByText(/members/)).toBeNull();
+    });
+
+    it('hides the range when there is none (the read failed)', async () => {
+      renderSized(null);
+
+      expect(await screen.findByText('Stuart')).toBeInTheDocument();
+      expect(screen.queryByText(/members|New group/)).toBeNull();
+    });
   });
 
   describe('area map (CFDP-4624)', () => {

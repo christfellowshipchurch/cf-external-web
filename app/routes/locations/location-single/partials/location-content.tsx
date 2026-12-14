@@ -150,7 +150,7 @@ export function LocationSingle({ location }: { location: LocationViewModel }) {
   const heading2 = isSpanish ? 'lugar para ti' : 'welcome here';
   const ctas = [
     {
-      title: isSpanish ? 'Visítanos' : 'Set a Reminder',
+      title: isSpanish ? 'Visítanos' : 'Plan a Visit',
       href: '#',
       isSetAReminder: true,
     },
@@ -258,7 +258,7 @@ const OnlineCampus = ({ location }: { location: LocationViewModel }) => {
         titleAs='div'
         customTitle="<span style='font-weight: 800;'><span style='color: #0092BC;'>You're</span> <br/>welcome here</span>"
         ctas={[
-          { title: 'Set a Reminder', href: '#', isSetAReminder: true },
+          { title: 'Plan a Visit', href: '#', isSetAReminder: true },
           {
             title: 'Watch Live',
             href: 'https://www.youtube.com/user/christfellowship',
