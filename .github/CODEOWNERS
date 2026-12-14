@@ -45,7 +45,6 @@
 
 # Hosting, build and env config
 /vercel.json @christfellowshipchurch/code-owners
-/netlify.toml @christfellowshipchurch/code-owners
 /react-router.config.ts @christfellowshipchurch/code-owners
 /vite.config.ts @christfellowshipchurch/code-owners
 /pnpm-workspace.yaml @christfellowshipchurch/code-owners

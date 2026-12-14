@@ -40,8 +40,7 @@ export const getRockApiBaseUrl = (): string => {
       'ROCK_API is not set, so no Rock request can be built. .env and ' +
         '.env.local are gitignored, so `git worktree add` creates a tree with ' +
         'no env files at all and says nothing about it — copy them from your ' +
-        'main checkout and start the app with `netlify dev`, which is what ' +
-        'loads them.',
+        'main checkout and start the app with `pnpm dev`, which loads them.',
     );
   }
 

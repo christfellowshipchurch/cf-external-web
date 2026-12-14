@@ -22,8 +22,7 @@ Flag a change that:
 - Fetches or frames another site's pages without an allow-list of scheme and host.
 - Exposes an admin or webhook endpoint without checking its shared secret.
 - Logs names, email addresses, phone numbers, passwords, cookies or query filter strings. Log ids and timings instead.
-- Removes or loosens security headers (they live in `netlify.toml` only).
-- Adds a redirect to only one of the two hosting configs (`vercel.json` and `netlify.toml`).
+- Removes or loosens security headers.
 - Adds a dependency that is unmaintained, unpinned in the lockfile, or much broader than the problem it solves.
 
 ### Severity

@@ -580,7 +580,7 @@ Still to do in Rock, after this ships:
 - remove Execute Write on the v2 **Workflows** controller (step 5: only
   **Workflows Actions** is needed);
 - remove `API_ALIAS_PERSON_ID` and `ROCK_V2_ENABLED` from the hosting
-  environments (Vercel, Netlify) if set.
+  environment (Vercel) if set.
 
 ## Still to confirm
 
