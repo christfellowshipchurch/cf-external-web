@@ -118,7 +118,7 @@ export const MinistryServiceTimes = ({
     <MobileScrollLock active={isExpanded}>
       <div
         className={cn(
-          'bottom-0 bg-transparent',
+          'bottom-[var(--cookie-banner-height,0px)] bg-transparent transition-[bottom] duration-300 ease-in-out motion-reduce:transition-none',
           isExpanded
             ? 'fixed inset-x-0 z-50 md:sticky md:inset-x-auto md:z-10'
             : 'sticky z-10',
@@ -207,7 +207,7 @@ export const MinistryServiceTimes = ({
                 'animate-in fade-in flex flex-col gap-5 duration-300',
                 'bg-[#f7f9fc]',
                 'px-5 pt-4 pb-6 md:px-5 md:pt-6 md:pb-8',
-                'max-md:max-h-[min(75dvh,calc(100dvh-11rem))] max-md:overflow-y-auto max-md:overscroll-contain',
+                'max-md:max-h-[min(calc(75dvh-var(--cookie-banner-height,0px)),calc(100dvh-11rem-var(--cookie-banner-height,0px)))] max-md:overflow-y-auto max-md:overscroll-contain',
               )}
             >
               <div className='mx-auto flex w-full flex-col items-stretch gap-3 md:max-w-[298px] md:flex-row md:items-center md:justify-center md:gap-4'>

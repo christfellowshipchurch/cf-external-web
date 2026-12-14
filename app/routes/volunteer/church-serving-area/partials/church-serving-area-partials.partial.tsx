@@ -57,7 +57,7 @@ export function ChurchContinueBar({
   onContinue: () => void;
 }) {
   return (
-    <div className='sticky bottom-0 z-30 w-full shrink-0 bg-white pb-[max(0px,env(safe-area-inset-bottom,0px))]'>
+    <div className='sticky bottom-[var(--cookie-banner-height,0px)] z-30 w-full transition-[bottom] duration-300 ease-in-out motion-reduce:transition-none shrink-0 bg-white pb-[max(0px,env(safe-area-inset-bottom,0px))]'>
       {/* Mobile */}
       <div
         className={cn(
