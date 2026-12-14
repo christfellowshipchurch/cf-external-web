@@ -233,8 +233,16 @@ describe('GroupSingleV2Content', () => {
         campus: 'Stuart',
         formStartedAt: '123',
         website: '',
+        // Text is the default, and a blank note is left out (CFDP-4630).
+        contactPreference: 'Text',
       }),
     ]);
+    expect(posted[0]).not.toHaveProperty('interestNote');
+    expect(
+      screen.getByText(
+        'Nina & Jo will text you at (561) 555-0142, usually within a few days. We’ve emailed you a confirmation.',
+      ),
+    ).toBeInTheDocument();
     expect(
       screen.getByText('Show up Tuesday at 6 PM. We’ll save you a seat.'),
     ).toBeInTheDocument();
@@ -243,6 +251,58 @@ describe('GroupSingleV2Content', () => {
         screen.queryByRole('button', { name: 'I’m interested' }),
       ).not.toBeInTheDocument(),
     );
+  });
+
+  it('sends the Email choice and the note, and says leaders will email (CFDP-4630)', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+    const posted: Record<string, unknown>[] = [];
+    const Stub = createRoutesStub([
+      campusesRoute,
+      {
+        path: '/group-finder/:path',
+        Component: () => (
+          <GroupSingleV2Content
+            hit={createGroup()}
+            nextMeetingDate={null}
+            formStartedAt={123}
+          />
+        ),
+        action: async ({ request }) => {
+          posted.push(Object.fromEntries(await request.formData()));
+          return { success: true };
+        },
+      },
+    ]);
+    render(<Stub initialEntries={['/group-finder/GUID-1']} />);
+
+    await user.click(
+      screen.getAllByRole('button', { name: 'I’m interested' })[0],
+    );
+    await user.type(screen.getByLabelText('First name'), 'Jordan');
+    await user.type(screen.getByLabelText('Last name'), 'Lee');
+    await user.type(screen.getByLabelText('Phone'), '5615550142');
+    await user.type(screen.getByLabelText('Email'), 'jordan@email.com');
+    expect(screen.getByRole('radio', { name: 'Text me' })).toBeChecked();
+    await user.click(screen.getByRole('radio', { name: 'Email me' }));
+    await user.type(
+      screen.getByLabelText(/Anything you’d like them to know\?/),
+      '  Is childcare available?  ',
+    );
+    await user.click(screen.getByRole('button', { name: 'Send to Nina & Jo' }));
+
+    await screen.findByRole('heading', { name: 'You’re all set!' });
+    expect(posted).toEqual([
+      expect.objectContaining({
+        contactPreference: 'Email',
+        interestNote: 'Is childcare available?',
+      }),
+    ]);
+    expect(
+      screen.getByText(
+        'Nina & Jo will email you at jordan@email.com, usually within a few days. We’ve emailed you a confirmation.',
+      ),
+    ).toBeInTheDocument();
   });
 
   it('shows the sent page only for the group that was sent', async () => {

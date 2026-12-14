@@ -300,9 +300,19 @@ export const launchClassSignupWorkflow = async (
   });
 };
 
+/**
+ * Optional values from the Groups Finder 2.0 form (CFDP-4630). Workflow 1941
+ * copies them onto the pending member for the leaders' email.
+ */
+export interface GroupSignupContact {
+  contactPreference?: 'Text' | 'Email';
+  interestNote?: string;
+}
+
 export const launchGroupSignupWorkflow = async (
   groupId: string,
   personId: string,
+  { contactPreference, interestNote }: GroupSignupContact = {},
 ): Promise<void> => {
   const existingMembership = await fetchGroupMembers({
     endpoint: 'GroupMembers',
@@ -346,7 +356,13 @@ export const launchGroupSignupWorkflow = async (
   await launchRockWorkflow({
     workflowTypeId,
     workflowName: 'Website Adult Group Signup',
-    body: { GroupId: groupId, PersonId: personId },
+    // Left out when blank, so Rock never stores "" or "undefined".
+    body: {
+      GroupId: groupId,
+      PersonId: personId,
+      ...(contactPreference ? { ContactPreference: contactPreference } : {}),
+      ...(interestNote ? { InterestNote: interestNote } : {}),
+    },
   });
 };
 

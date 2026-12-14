@@ -1,4 +1,5 @@
 import { buildV2CacheKey, searchPath } from '~/lib/.server/fetch-rock-v2';
+import { CONTENT_ITEMS_V2 } from '~/lib/.server/rock-content-items';
 import { GROUPS_V2 } from '~/lib/.server/rock-people-groups';
 import {
   MATRIX_ITEMS_V2_MODEL,
@@ -17,6 +18,7 @@ import {
   GUID_RE,
   missionGroupRequest,
 } from '~/routes/volunteer/outreach-opportunity/outreach-mission-rock.server';
+import { missionTripsRequest } from '~/routes/volunteer/mission-trips.server';
 
 const MAX_RETURNED_CACHE_KEYS = 100;
 
@@ -52,6 +54,11 @@ function isAuthorized(request: Request): boolean {
  *   Deletes only the cached Rock `Groups` response behind one volunteer
  *   opportunity page (e.g. after a `WhatToKnow` edit); the next page view
  *   repopulates it from Rock. Responds `{ success, target, groupGuid, deletedKeys }`.
+ *
+ * POST /api/admin/cache?target=mission-trips
+ *   Deletes the volunteer page's cached mission trips list. Clearing by item id
+ *   can't reach it for a trip that isn't in the cached list yet (a new trip) or
+ *   when the cached list is empty. Responds `{ success, target, deletedKeys }`.
  */
 export const action: ActionFunction = async ({ request }) => {
   if (request.method !== 'POST') {
@@ -99,6 +106,28 @@ export const action: ActionFunction = async ({ request }) => {
         }
         const deletedKeys = await redis.del(...keys);
         return data({ success: true, target, groupGuid, deletedKeys });
+      } catch {
+        return data(
+          { success: false, error: 'internal_error' },
+          { status: 500 },
+        );
+      }
+    }
+    if (target === 'mission-trips') {
+      if (!redis) {
+        return data(
+          { success: false, error: 'cache_unavailable' },
+          { status: 503 },
+        );
+      }
+      try {
+        // The key ignores the date filter's "now", so this matches the
+        // loader's key whenever it was written.
+        const key = buildV2CacheKey(
+          buildV2Search(missionTripsRequest(), CONTENT_ITEMS_V2),
+        );
+        const deletedKeys = await redis.del(key);
+        return data({ success: true, target, deletedKeys });
       } catch {
         return data(
           { success: false, error: 'internal_error' },
