@@ -3,7 +3,9 @@ import { type GroupHighlight, type GroupType } from '../types';
 /**
  * Highlighted attributes Groups Finder 2.0 asks Algolia for. Algolia
  * highlights these whether or not they are searchable, so the match note
- * reads the highlights, never the query text.
+ * reads the highlights, never the query text. The typo correction line
+ * (`group-search-correction.ts`) reads them too, so the rest of the
+ * searchable attributes are here as well.
  */
 export const GROUP_SEARCH_HIGHLIGHT_ATTRIBUTES = [
   'leaders.firstName',
@@ -11,6 +13,10 @@ export const GROUP_SEARCH_HIGHLIGHT_ATTRIBUTES = [
   'topics',
   'peopleWhoAre',
   'groupFor',
+  'title',
+  'summary',
+  'campusName',
+  'meetingLocation',
 ];
 
 /** Why a card matched the search (Spec 6), when it says more than the card shows. */
