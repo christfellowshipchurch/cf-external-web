@@ -103,7 +103,11 @@ export interface GroupType {
   minMaxAge: string;
   _geoloc: { lat: number | ''; lng: number | '' } | null;
   /** Present when getRankingInfo is true and aroundLatLng is set; distance in meters from search point. */
-  _rankingInfo?: { geoDistance?: number };
+  _rankingInfo?: {
+    geoDistance?: number;
+    /** Typos Algolia allowed to match this group; 0 when it matched as typed. */
+    nbTypos?: number;
+  };
   /** Groups Finder 2.0: highlights for `GROUP_SEARCH_HIGHLIGHT_ATTRIBUTES`, which set the card's match note. */
   _highlightResult?: {
     leaders?: Array<{

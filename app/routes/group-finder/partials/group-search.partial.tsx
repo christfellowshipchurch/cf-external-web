@@ -86,6 +86,8 @@ import {
 } from '../v2/group-filter-options';
 import type { StartingPoint } from '../v2/place-search';
 import { GROUP_SEARCH_HIGHLIGHT_ATTRIBUTES } from '../v2/group-search-match';
+import { getGroupSearchCorrection } from '../v2/group-search-correction';
+import { GroupSearchCorrection } from '../v2/components/group-search-correction.component';
 
 /**
  * Group finder data flow (SSR-friendly):
@@ -368,6 +370,15 @@ export const GroupSearch = () => {
   const [filtersOpen, setFiltersOpen] = useState(false);
   // Groups Finder 2.0 search screen (CFDP-4600).
   const [searchOpen, setSearchOpen] = useState(false);
+  // "Search instead for …" (CFDP-4627): this query runs with typo tolerance
+  // off until the visitor searches for something else.
+  const [exactQuery, setExactQuery] = useState<string | null>(null);
+  // Back to that query later is a new search, so typos are corrected again.
+  useEffect(() => {
+    setExactQuery((current) => (current === urlState.query ? current : null));
+  }, [urlState.query]);
+  const searchExactly =
+    groupFinderV2 && !!urlState.query && exactQuery === urlState.query;
   const appliedFilterChips = getAppliedFilterChips({
     ...urlState,
     age: ageInput.trim().length >= 2 ? ageInput : undefined,
@@ -560,6 +571,7 @@ export const GroupSearch = () => {
                 attributesToHighlight={
                   groupFinderV2 ? GROUP_SEARCH_HIGHLIGHT_ATTRIBUTES : undefined
                 }
+                exactMatchOnly={searchExactly}
               />
               {GROUP_FINDER_FACET_ATTRIBUTES.map((attribute) => (
                 <GroupFinderRefinementCollector
@@ -654,6 +666,7 @@ export const GroupSearch = () => {
                   showGroupsLaunchNotify={showGroupsLaunchNotify}
                   query={urlState.query}
                   onOpenFilters={() => setFiltersOpen(true)}
+                  onSearchExactly={setExactQuery}
                 />
               ) : (
                 <GroupFinderInstantSearchResults
@@ -736,6 +749,7 @@ function GroupFinderInstantSearchResultsV2({
   showGroupsLaunchNotify,
   query,
   onOpenFilters,
+  onSearchExactly,
 }: {
   fromGroupFinderUrl: string;
   isGeoSearch: boolean;
@@ -744,12 +758,17 @@ function GroupFinderInstantSearchResultsV2({
   query?: string;
   /** "Adjust filters" opens the filter panel. */
   onOpenFilters: () => void;
+  /** "Search instead for …" reruns this query with typo tolerance off. */
+  onSearchExactly: (query: string) => void;
 }) {
   const { items, isLastPage, showMore } = useInfiniteHits<GroupType>();
   const { nbHits } = useStats();
   const { status, indexUiState, results } = useInstantSearch();
   const isSearching = status === 'loading' || status === 'stalled';
   const softFilterResult = results as SoftFilterResultFields | undefined;
+  // Read from the results, not the URL, so the line matches the cards shown.
+  const resultsQuery = results?.query ?? '';
+  const correctedQuery = getGroupSearchCorrection(resultsQuery, items);
   // Set by "Show more groups" and cleared when that search settles, so a
   // new search or filter change still dims the grid as before.
   const [loadingMore, setLoadingMore] = useState(false);
@@ -779,12 +798,21 @@ function GroupFinderInstantSearchResultsV2({
           : 0
       }
       header={
-        <GroupFinderResultsHeader
-          hitCount={nbHits}
-          showGroupsLaunchNotify={showGroupsLaunchNotify}
-          matchSummary={getGroupMatchSummary(nbHits, softFilterResult ?? {})}
-          groupFinderV2
-        />
+        <>
+          {correctedQuery && (
+            <GroupSearchCorrection
+              correctedQuery={correctedQuery}
+              query={resultsQuery.trim()}
+              onSearchInstead={() => onSearchExactly(resultsQuery)}
+            />
+          )}
+          <GroupFinderResultsHeader
+            hitCount={nbHits}
+            showGroupsLaunchNotify={showGroupsLaunchNotify}
+            matchSummary={getGroupMatchSummary(nbHits, softFilterResult ?? {})}
+            groupFinderV2
+          />
+        </>
       }
       showHeader={nbHits > 0 || showGroupsLaunchNotify}
       showGroupsLaunchNotify={showGroupsLaunchNotify}
@@ -1081,6 +1109,7 @@ export const ResponsiveConfigure = ({
   query,
   hardParams,
   attributesToHighlight,
+  exactMatchOnly = false,
 }: {
   ageInput?: string;
   coordinates: {
@@ -1098,6 +1127,8 @@ export const ResponsiveConfigure = ({
   };
   /** Groups Finder 2.0: highlights for the card match note. */
   attributesToHighlight?: string[];
+  /** Groups Finder 2.0 "Search instead for …": typo tolerance off. */
+  exactMatchOnly?: boolean;
 }) => {
   const { isSmall, isMedium, isLarge, isXLarge } = useResponsive();
 
@@ -1140,6 +1171,7 @@ export const ResponsiveConfigure = ({
       aroundLatLngViaIP={false}
       getRankingInfo={true}
       {...(attributesToHighlight && { attributesToHighlight })}
+      {...(exactMatchOnly && { typoTolerance: false })}
     />
   );
 };
