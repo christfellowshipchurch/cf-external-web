@@ -15,9 +15,12 @@ import { HoneypotFields } from '~/primitives/inputs/honeypot-fields';
 import type { GroupFinderNotifyLoaderData } from '~/routes/group-finder-notify/loader';
 
 import {
+  CONTACT_PREFERENCES,
   INTEREST_FIELDS,
+  INTEREST_NOTE_MAX_LENGTH,
   validateInterestField,
   validateInterestForm,
+  type ContactPreference,
   type InterestErrors,
   type InterestField,
   type InterestValues,
@@ -28,7 +31,11 @@ const INK = 'text-[#0b2e44]';
 const MUTED = 'text-[#5e6670]';
 const ERROR = 'text-[#c42127]';
 
-export type InterestSent = { email: string };
+export type InterestSent = {
+  email: string;
+  phoneNumber: string;
+  contactPreference: ContactPreference;
+};
 
 type SendResult = { success?: boolean; error?: string };
 
@@ -48,8 +55,8 @@ type InterestSheetProps = {
 /**
  * The "I'm interested" sheet (mobile) and modal (tablet and up), CFDP-4604.
  * Posts to the detail page action, which checks the honeypot and then runs the
- * same Rock signup as the current form. The text-or-email choice and the note
- * in the Figma are CFDP-4630.
+ * same Rock signup as the current form, plus the text-or-email choice and
+ * the optional note (CFDP-4630) for the leaders' pending-member email.
  */
 export function GroupInterestSheet({
   groupId,
@@ -146,6 +153,10 @@ function InterestForm({
     email: '',
     campus,
   });
+  const [contactPreference, setContactPreference] =
+    useState<ContactPreference>('Text');
+  const [note, setNote] = useState('');
+  const sentRef = useRef<InterestSent | null>(null);
   const [errors, setErrors] = useState<InterestErrors>({});
   // Validate on Send, then live as each field changes.
   const [triedToSend, setTriedToSend] = useState(false);
@@ -174,7 +185,7 @@ function InterestForm({
     if (fetcher.state !== 'idle' || !fetcher.data) return;
     if (fetcher.data.success) {
       pushFormEvent('form_complete', 'group_signup', 'Group/Class Signup');
-      onSent({ email: values.email.trim() });
+      if (sentRef.current) onSent(sentRef.current);
     } else {
       setSendError(
         'We couldn’t send that just now. Please try again in a moment.',
@@ -211,11 +222,20 @@ function InterestForm({
       return;
     }
 
-    // Same fields as the current form, plus the honeypot.
+    // The current form's fields, the honeypot, the contact choice and the note.
     const formData = new FormData(event.currentTarget);
     for (const field of INTEREST_FIELDS) {
       formData.set(field, values[field].trim());
     }
+    // A blank note is left out, so Rock never stores an empty one.
+    if (note.trim()) formData.set('interestNote', note.trim());
+    else formData.delete('interestNote');
+    // What was sent, so changing the form mid-send can't change the sent page.
+    sentRef.current = {
+      email: values.email.trim(),
+      phoneNumber: values.phoneNumber.trim(),
+      contactPreference,
+    };
     fetcher.submit(formData, { method: 'post', action: location.pathname });
   };
 
@@ -325,6 +345,39 @@ function InterestForm({
             className={inputClass(!!errors.email, true)}
           />
         </Field>
+        <fieldset className='flex flex-col gap-2'>
+          <legend className='mb-2 font-bold'>How should they reach you?</legend>
+          <div className='grid grid-cols-2 gap-1 rounded-2xl bg-[#f3f6f9] p-1'>
+            {CONTACT_PREFERENCES.map((option) => (
+              <label key={option} className='relative'>
+                <input
+                  type='radio'
+                  name='contactPreference'
+                  value={option}
+                  checked={contactPreference === option}
+                  onChange={() => setContactPreference(option)}
+                  className='peer sr-only'
+                />
+                <span
+                  className={cn(
+                    'flex h-12 cursor-pointer items-center justify-center gap-2 rounded-xl font-semibold transition-colors',
+                    'peer-focus-visible:ring-2 peer-focus-visible:ring-[#0092bc]',
+                    contactPreference === option
+                      ? 'bg-white font-bold shadow-[0_1px_4px_rgba(11,46,68,0.12)]'
+                      : 'text-[#7a8791] hover:text-[#0b2e44]',
+                  )}
+                >
+                  <Icon
+                    name={option === 'Text' ? 'mobileAlt' : 'envelope'}
+                    size={18}
+                    color='currentColor'
+                  />
+                  {option === 'Text' ? 'Text me' : 'Email me'}
+                </span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
         <Field
           label='Campus'
           field='campus'
@@ -359,6 +412,25 @@ function InterestForm({
             </p>
           ) : null}
         </Field>
+
+        <div className='flex flex-col gap-2'>
+          <label htmlFor='interest-note' className='font-bold'>
+            Anything you’d like them to know?{' '}
+            <span className={cn('text-sm font-normal', MUTED)}>Optional</span>
+          </label>
+          <textarea
+            id='interest-note'
+            name='interestNote'
+            rows={3}
+            maxLength={INTEREST_NOTE_MAX_LENGTH}
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+            className={cn(
+              inputClass(false),
+              'h-auto min-h-[88px] resize-y py-3 leading-[1.4]',
+            )}
+          />
+        </div>
 
         <p className={cn('flex items-center gap-2 text-[13px]', MUTED)}>
           <Icon name='lockAlt' size={16} color='currentColor' />
