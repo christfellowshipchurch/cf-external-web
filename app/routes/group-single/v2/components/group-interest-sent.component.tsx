@@ -4,9 +4,8 @@ import { Link } from 'react-router';
 import { HelpMeFindAGroupModal } from '~/components/modals';
 import type { icons } from '~/lib/icons';
 import { cn } from '~/lib/utils';
+import { formatPhoneNumber } from '~/lib/contact-fields';
 import Icon from '~/primitives/icon';
-
-import { formatPhoneNumber } from '../interest-form';
 import type { InterestSent } from './group-interest-sheet.component';
 
 const INK = 'text-[#0b2e44]';
