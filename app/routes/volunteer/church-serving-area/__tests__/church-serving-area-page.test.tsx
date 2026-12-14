@@ -124,4 +124,16 @@ describe('ChurchServingAreaPage', () => {
     expect(mockNavigate).toHaveBeenCalledWith('/cf-worship-team');
     expect(mockWindowOpen).not.toHaveBeenCalled();
   });
+
+  it('keeps the Continue bar above the cookie banner', () => {
+    renderPage();
+
+    const bar = screen
+      .getAllByRole('button', { name: 'Continue' })[0]
+      .closest('.sticky');
+
+    expect(bar?.className).toContain(
+      'bottom-[var(--cookie-banner-height,0px)]',
+    );
+  });
 });
