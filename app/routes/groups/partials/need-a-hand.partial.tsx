@@ -1,9 +1,9 @@
 import { SectionTitle } from '~/components';
-import {
-  GroupFinderNotifyModal,
-  HelpMeFindAGroupModal,
-} from '~/components/modals';
+import { Link } from 'react-router';
+
+import { GroupFinderNotifyModal } from '~/components/modals';
 import Icon from '~/primitives/icon';
+import { talkToTeamHref } from '~/routes/groups_.talk-to-our-team/talk-to-team-form';
 
 const teamPhotos = [
   '/assets/images/groups/team-1.webp',
@@ -12,7 +12,7 @@ const teamPhotos = [
 ];
 
 /** Faces of the groups team; decorative, since the label beside them names the team. */
-function TeamAvatars() {
+export function TeamAvatars() {
   return (
     <div className='flex -space-x-3'>
       {teamPhotos.map((src) => (
@@ -66,15 +66,13 @@ export function NeedAHand({ showRemindMe }: { showRemindMe: boolean }) {
               you’re free. A real person will reach out and help you find a fit.
             </p>
           </div>
-          <HelpMeFindAGroupModal>
-            <button
-              type='button'
-              className='inline-flex h-12 w-full shrink-0 items-center justify-center gap-2 rounded-lg bg-ocean px-7 text-base font-bold text-white transition-colors hover:bg-navy md:h-14 md:w-fit'
-            >
-              Talk to our team
-              <Icon name='arrowRight' size={18} color='white' />
-            </button>
-          </HelpMeFindAGroupModal>
+          <Link
+            to={talkToTeamHref()}
+            className='inline-flex h-12 w-full shrink-0 items-center justify-center gap-2 rounded-lg bg-ocean px-7 text-base font-bold text-white transition-colors hover:bg-navy md:h-14 md:w-fit'
+          >
+            Talk to our team
+            <Icon name='arrowRight' size={18} color='white' />
+          </Link>
         </div>
 
         {showRemindMe && (

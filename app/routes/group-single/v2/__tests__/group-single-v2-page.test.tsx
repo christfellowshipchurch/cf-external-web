@@ -246,6 +246,11 @@ describe('GroupSingleV2Content', () => {
       name: 'You’re all set!',
     });
     expect(sentHeading).toHaveFocus();
+    // "Haven't heard back?" opens Talk to our team (CFDP-4633).
+    expect(screen.getByRole('link', { name: 'Contact' })).toHaveAttribute(
+      'href',
+      '/groups/talk-to-our-team',
+    );
     expect(posted).toEqual([
       expect.objectContaining({
         groupId: '1',

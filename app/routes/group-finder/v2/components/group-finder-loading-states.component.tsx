@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import { useInstantSearch } from 'react-instantsearch';
+import { Link, useLocation } from 'react-router';
 
-import { HelpMeFindAGroupModal } from '~/components/modals';
 import { cn } from '~/lib/utils';
 import Icon from '~/primitives/icon';
+import { talkToTeamHref } from '~/routes/groups_.talk-to-our-team/talk-to-team-form';
 
 export type GroupFinderResultsView = 'error' | 'empty' | 'skeleton' | 'results';
 
@@ -147,6 +148,7 @@ export function GroupFinderResultsCountSkeleton() {
  * above it stays as it was, so Try again reruns the same search.
  */
 export function GroupFinderLoadError({ onRetry }: { onRetry: () => void }) {
+  const { pathname, search } = useLocation();
   return (
     <div
       role='alert'
@@ -169,14 +171,12 @@ export function GroupFinderLoadError({ onRetry }: { onRetry: () => void }) {
         <Icon name='refresh' size={20} color='white' />
         Try again
       </button>
-      <HelpMeFindAGroupModal>
-        <button
-          type='button'
-          className='mt-2 text-[15px] font-bold leading-[1.3] text-ocean hover:underline'
-        >
-          Or talk to our groups team
-        </button>
-      </HelpMeFindAGroupModal>
+      <Link
+        to={talkToTeamHref(pathname + search)}
+        className='mt-2 text-[15px] font-bold leading-[1.3] text-ocean hover:underline'
+      >
+        Or talk to our groups team
+      </Link>
     </div>
   );
 }
