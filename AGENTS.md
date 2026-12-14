@@ -82,7 +82,7 @@ It deploys to Vercel. `react-router.config.ts` adds the Vercel preset when `VERC
 - No login: the site has no user accounts or sessions. An old login was removed rather than migrated (CFDP-4542), so every Rock call runs as the `ROCK_TOKEN` service account.
 - Errors: `AuthenticationError` and `RockAPIError` live in `error-types.ts`.
 - Rock CMS HTML is sanitised with `sanitizeCmsHtml` (`app/lib/sanitize.ts`, DOMPurify) before render. `pnpm-workspace.yaml` pins `jsdom` to 26.1.0 because newer jsdom crashes on Vercel.
-- `/rock-proxy` serves allow-listed Rock pages (`validate-rock-url.ts`: HTTPS, `rock.christfellowship.church` only) inside an iframe.
+- `/rock-page` embeds allow-listed Rock pages directly in an iframe (`validate-rock-url.ts`: HTTPS, `rock.christfellowship.church` only). There is no server-side Rock proxy: it served any Rock URL as HTML on our origin, so it was removed.
 - Algolia index names come from `getAlgoliaIndexes` (`app/lib/algolia-indexes.ts`): `{env}_webv3_{name}`, env from `ALGOLIA_INDEX_ENV`. `ALGOLIA_APP_ID` and `ALGOLIA_SEARCH_API_KEY` are the only env values meant for the browser.
 - Tests: Vitest with jsdom for everything (`vitest.setup.ts`), next to the code or in `__tests__/`. Render router components with `renderWithRouter` from `app/test-utils/render.tsx`.
 
@@ -114,6 +114,6 @@ Flag:
 
 - `fetch-rock-data.ts`, `fetch-rock-v2.ts`, `cache-utils.ts`, `redis-config.ts`, `app/routes/api.admin.cache.tsx`
 - `rock-workflow.ts`, `rock-signup.ts`, `rock-person.ts` and every route `action.ts` that writes to Rock or launches a workflow
-- `app/routes/rock-proxy/`, `validate-rock-url.ts`, `app/lib/sanitize.ts`
+- `validate-rock-url.ts`, `app/lib/sanitize.ts`
 - `algolia-indexes.ts`, `algolia-indexes.server.ts`
 - `vercel.json`, `react-router.config.ts`, `vite.config.ts`, `pnpm-workspace.yaml`

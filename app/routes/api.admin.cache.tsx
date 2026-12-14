@@ -1,3 +1,4 @@
+import { timingSafeEqual } from 'node:crypto';
 import { buildV2CacheKey, searchPath } from '~/lib/.server/fetch-rock-v2';
 import { CONTENT_ITEMS_V2 } from '~/lib/.server/rock-content-items';
 import { GROUPS_V2 } from '~/lib/.server/rock-people-groups';
@@ -25,7 +26,11 @@ const MAX_RETURNED_CACHE_KEYS = 100;
 function isAuthorized(request: Request): boolean {
   const secret = process.env.CACHE_INVALIDATION_SECRET;
   const provided = request.headers.get('x-cache-secret');
-  return Boolean(secret && provided && provided === secret);
+  if (!secret || !provided) return false;
+  // Constant-time compare so response timing doesn't leak the secret.
+  const a = Buffer.from(provided);
+  const b = Buffer.from(secret);
+  return a.length === b.length && timingSafeEqual(a, b);
 }
 
 /**

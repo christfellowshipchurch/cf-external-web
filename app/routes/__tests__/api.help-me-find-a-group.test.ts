@@ -224,6 +224,6 @@ describe('help me find a group action', () => {
     const { status, data: body } = await parseActionResult(result);
 
     expect(status).toBe(400);
-    expect(body.error).toBe('Rock v2 failed');
+    expect(body.error).toBe('Something went wrong. Please try again.');
   });
 });

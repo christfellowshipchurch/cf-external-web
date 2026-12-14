@@ -169,6 +169,8 @@ describe('group finder notify action', () => {
     } as ActionFunctionArgs)) as Response;
 
     expect(response.status).toBe(400);
-    expect(await response.json()).toEqual({ error: 'Rock v2 failed' });
+    expect(await response.json()).toEqual({
+      error: 'Something went wrong. Please try again.',
+    });
   });
 });

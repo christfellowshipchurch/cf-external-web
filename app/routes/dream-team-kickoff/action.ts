@@ -1,6 +1,7 @@
 import { data, type ActionFunction } from 'react-router';
 import { launchRockWorkflow } from '~/lib/.server/rock-workflow';
 import type { DreamTeamKickoffFormType } from './types';
+import { FORM_ERROR_MESSAGE, logFormError } from '~/lib/.server/form-error';
 
 export const action: ActionFunction = async ({ request }) => {
   try {
@@ -38,9 +39,7 @@ export const action: ActionFunction = async ({ request }) => {
       },
     });
   } catch (error) {
-    if (error instanceof Error) {
-      return data({ error: error.message }, { status: 400 });
-    }
-    return data({ error: 'Network error please try again' }, { status: 400 });
+    logFormError('dream-team-kickoff', error);
+    return data({ error: FORM_ERROR_MESSAGE }, { status: 400 });
   }
 };

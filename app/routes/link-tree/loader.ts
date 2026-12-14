@@ -66,19 +66,14 @@ export const loader = async ({
   try {
     rockLinkTreePage = await fetchLinkTreePage(pathname);
   } catch (error) {
-    throw new Response(
-      JSON.stringify({
-        error:
-          error instanceof Error
-            ? error.message
-            : 'An unknown error occurred while fetching the link tree page.',
-      }),
-      {
-        status: 404,
-        statusText: 'Not Found',
-        headers: { 'Content-Type': 'application/json' },
-      },
-    );
+    console.error('[link-tree] fetch failed', {
+      name: error instanceof Error ? error.name : typeof error,
+    });
+    throw new Response(JSON.stringify({ error: 'Link tree page not found.' }), {
+      status: 404,
+      statusText: 'Not Found',
+      headers: { 'Content-Type': 'application/json' },
+    });
   }
 
   if (!rockLinkTreePage) {

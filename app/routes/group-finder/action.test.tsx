@@ -169,7 +169,9 @@ describe('group finder action', () => {
     } as ActionFunctionArgs)) as Response;
 
     expect(response.status).toBe(400);
-    expect(await response.json()).toEqual({ error: 'Invalid signup group' });
+    expect(await response.json()).toEqual({
+      error: 'Something went wrong. Please try again.',
+    });
     expect(mockFindOrCreateRockPersonForSignup).not.toHaveBeenCalled();
     expect(mockUpdateRockPersonCampusForSignup).not.toHaveBeenCalled();
     expect(mockLaunchGroupSignupWorkflow).not.toHaveBeenCalled();
@@ -187,7 +189,7 @@ describe('group finder action', () => {
 
     expect(response.status).toBe(400);
     expect(await response.json()).toEqual({
-      error: 'Campus not found in Rock',
+      error: 'Something went wrong. Please try again.',
     });
     expect(mockLaunchGroupSignupWorkflow).not.toHaveBeenCalled();
     expect(mockLaunchClassSignupWorkflow).not.toHaveBeenCalled();

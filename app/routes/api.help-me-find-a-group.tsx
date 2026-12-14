@@ -7,6 +7,7 @@ import type {
 import { fetchCampuses, type CampusOption } from '~/lib/.server/rock-campuses';
 import { fetchDefinedValues } from '~/lib/.server/rock-defined-values';
 import { launchRockWorkflow } from '~/lib/.server/rock-workflow';
+import { FORM_ERROR_MESSAGE, logFormError } from '~/lib/.server/form-error';
 
 // People Group Type (CFDP-4062). Feeds the "Group Preference" attribute on
 // workflow 419, submitted under the `Hub` key (the workflow attribute key is
@@ -103,9 +104,7 @@ export const action: ActionFunction = async ({ request }) => {
       },
     });
   } catch (error) {
-    if (error instanceof Error) {
-      return data({ error: error.message }, { status: 400 });
-    }
-    return data({ error: 'Network error please try again' }, { status: 400 });
+    logFormError('api.help-me-find-a-group', error);
+    return data({ error: FORM_ERROR_MESSAGE }, { status: 400 });
   }
 };

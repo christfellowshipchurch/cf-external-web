@@ -6,6 +6,7 @@ import {
   findOrCreateRockPersonForSignup,
 } from '~/lib/.server/rock-signup';
 import { fetchCampuses } from '~/lib/.server/rock-campuses';
+import { FORM_ERROR_MESSAGE, logFormError } from '~/lib/.server/form-error';
 
 const GROUP_ROLE_ID = 359;
 const ACTIVE_GROUP_MEMBER_STATUS = 1;
@@ -106,13 +107,7 @@ export const action: ActionFunction = async ({ request }) => {
 
     return Response.json({ success: true });
   } catch (error) {
-    if (error instanceof Error) {
-      return Response.json({ error: error.message }, { status: 400 });
-    }
-
-    return Response.json(
-      { error: 'Network error please try again' },
-      { status: 400 },
-    );
+    logFormError('group-finder-notify', error);
+    return Response.json({ error: FORM_ERROR_MESSAGE }, { status: 400 });
   }
 };

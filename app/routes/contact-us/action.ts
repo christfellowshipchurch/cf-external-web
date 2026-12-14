@@ -2,6 +2,7 @@ import { ActionFunction, data } from 'react-router';
 import { ContactFormType } from './types';
 import { launchRockWorkflow } from '~/lib/.server/rock-workflow';
 import { getBotBlockReason, logBlockedSubmission } from '~/lib/bot-protection';
+import { FORM_ERROR_MESSAGE, logFormError } from '~/lib/.server/form-error';
 
 const successResponse = () =>
   new Response(JSON.stringify({ success: true }), {
@@ -43,9 +44,7 @@ export const action: ActionFunction = async ({ request }) => {
 
     return successResponse();
   } catch (error) {
-    if (error instanceof Error) {
-      return data({ error: error.message }, { status: 400 });
-    }
-    return data({ error: 'Network error please try again' }, { status: 400 });
+    logFormError('contact-us', error);
+    return data({ error: FORM_ERROR_MESSAGE }, { status: 400 });
   }
 };

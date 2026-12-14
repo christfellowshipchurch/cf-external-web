@@ -5,10 +5,6 @@ export type Series = {
   value: string;
   description: string;
   attributeValues: {
-    callToActions: {
-      title: string;
-      url: string;
-    }[];
     coverImage: string;
   };
   guid: string;
