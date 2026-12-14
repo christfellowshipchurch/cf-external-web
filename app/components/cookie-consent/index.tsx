@@ -5,11 +5,11 @@ import { Button } from '~/primitives/button/button.primitive';
 
 /**
  * The banner's height while it shows, set on `<html>` so fixed bottom bars
- * (the group detail interest bar) can sit above it instead of under it.
+ * (sticky calls to action) can sit above it instead of under it.
  */
 const HEIGHT_VAR = '--cookie-banner-height';
 
-/** Matches `duration-300` on the banner and the group detail interest bar. */
+/** Matches `duration-300` on the banner and the bars that rest on it. */
 const SLIDE_MS = 300;
 
 interface CookieConsentProps {

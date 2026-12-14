@@ -160,14 +160,14 @@ export function MobileBottomBar({
   const bar = (
     <div
       className={cn(
-        'w-full fixed inset-x-0 bottom-0 z-30 flex items-stretch gap-3 border-t border-neutral-lighter bg-white p-4 shadow-[0_-4px_24px_rgba(0,0,0,0.06)]',
+        'w-full fixed inset-x-0 bottom-[var(--cookie-banner-height,0px)] z-30 flex transition-[bottom] duration-300 ease-in-out motion-reduce:transition-none items-stretch gap-3 border-t border-neutral-lighter bg-white p-4 shadow-[0_-4px_24px_rgba(0,0,0,0.06)]',
         'md:hidden',
         'pb-[max(1rem,env(safe-area-inset-bottom,0px))]',
       )}
     >
       {copied ? (
         <p
-          className='pointer-events-none fixed bottom-24 left-1/2 z-40 -translate-x-1/2 rounded-full bg-text-primary px-4 py-2 text-sm font-semibold text-white shadow-md'
+          className='pointer-events-none fixed bottom-[calc(6rem+var(--cookie-banner-height,0px))] left-1/2 z-40 -translate-x-1/2 rounded-full bg-text-primary px-4 py-2 text-sm font-semibold text-white shadow-md'
           role='status'
           aria-live='polite'
         >
