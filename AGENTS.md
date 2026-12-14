@@ -47,7 +47,7 @@ pnpm is the package manager (`pnpm-lock.yaml`) on Node 22 (`.nvmrc`). Don't use 
 
 ```bash
 pnpm install
-netlify dev       # runs `pnpm dev` with .env loaded
+pnpm dev          # react-router dev; vite.config.ts loads .env and .env.local into process.env
 pnpm typecheck    # react-router typegen && tsc; run after adding or moving routes
 pnpm lint
 pnpm format       # Prettier, writes files
@@ -61,13 +61,13 @@ pnpm parity       # old site's URLs vs the new site's, as a redirect map CSV
 
 This repo's checks: `pnpm check` (install, lint, typecheck, Prettier check), then `pnpm test`.
 
-There is no `.env.example`. `.env` and `.env.local` are gitignored, so a new git worktree has none: copy them from your main checkout. Nothing in the app loads them into `process.env`, which is why `getRockApiBaseUrl` tells you to start with `netlify dev`. Point `ROCK_API` at a non-production Rock.
+There is no `.env.example`. `.env` and `.env.local` are gitignored, so a new git worktree has none: copy them from your main checkout. Only `pnpm dev` loads them into `process.env` (see `vite.config.ts`); `pnpm start` does not. Point `ROCK_API` at a non-production Rock.
 
 ## What this is
 
 Christ Fellowship's public website: articles, messages, events, locations, group and class finders, volunteer and ministry pages, and the forms that send people into Rock (connect card, prayer request, sign-ups). React Router v8 in framework mode with SSR and flat file routes (`app/routes.ts` is `flatRoutes()`), Tailwind v4, Redis, Rock REST v1, Algolia for search and finders, Wistia for video. Sister app to my-church-platform.
 
-It deploys to both Vercel and Netlify from the same build. `react-router.config.ts` adds the Vercel preset when `VERCEL` is set; `vite.config.ts` adds the Netlify plugin when `NETLIFY` is set. Design notes are in `docs/architecture/`.
+It deploys to Vercel. `react-router.config.ts` adds the Vercel preset when `VERCEL` is set. Design notes are in `docs/architecture/`.
 
 ## Architecture
 
@@ -95,7 +95,6 @@ It deploys to both Vercel and Netlify from the same build. `react-router.config.
 - Write a numeric content channel or campus id inline. Add it to `rock-config.ts`.
 - Define new error classes outside `error-types.ts`; duplicates break `instanceof`.
 - Send a form value to Rock unchecked. A missing field becomes the string `"undefined"` in the record.
-- Add a redirect to only one host. Redirects live in both `vercel.json` and `netlify.toml` (they have already drifted). Security headers are only in `netlify.toml`.
 - Use `console.log`. Lint warns on it (only `warn` and `error` are allowed).
 
 ## Review guidelines
@@ -117,4 +116,4 @@ Flag:
 - `rock-workflow.ts`, `rock-signup.ts`, `rock-person.ts` and every route `action.ts` that writes to Rock or launches a workflow
 - `app/routes/rock-proxy/`, `validate-rock-url.ts`, `app/lib/sanitize.ts`
 - `algolia-indexes.ts`, `algolia-indexes.server.ts`
-- `vercel.json`, `netlify.toml`, `react-router.config.ts`, `vite.config.ts`, `pnpm-workspace.yaml`
+- `vercel.json`, `react-router.config.ts`, `vite.config.ts`, `pnpm-workspace.yaml`
