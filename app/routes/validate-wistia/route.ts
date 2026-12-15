@@ -5,7 +5,8 @@ export async function loader({ request }: LoaderFunctionArgs) {
   const url = new URL(request.url);
   const videoId = url.searchParams.get('videoId');
 
-  if (!videoId) {
+  // Wistia ids are short; anything longer is not worth a server fetch.
+  if (!videoId || videoId.length > 32) {
     return Response.json({ isValid: false }, { status: 400 });
   }
 

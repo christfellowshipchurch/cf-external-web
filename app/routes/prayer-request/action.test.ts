@@ -80,7 +80,7 @@ describe('prayer request action', () => {
     } as ActionFunctionArgs);
 
     expect(response).toMatchObject({
-      data: { error: 'Rock v2 failed' },
+      data: { error: 'Something went wrong. Please try again.' },
       init: { status: 400 },
     });
   });

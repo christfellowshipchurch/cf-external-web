@@ -145,7 +145,7 @@ describe('baptism sign up action', () => {
     } as ActionFunctionArgs);
 
     expect(result).toMatchObject({
-      data: { error: 'Rock did not return a valid graduation year' },
+      data: { error: 'Something went wrong. Please try again.' },
       init: { status: 400 },
     });
     expect(postRockData).toHaveBeenCalledTimes(1);
@@ -269,7 +269,9 @@ describe('baptism sign up action', () => {
     };
 
     expect(response.init.status).toBe(400);
-    expect(response.data).toEqual({ error: 'Rock Locations API unavailable' });
+    expect(response.data).toEqual({
+      error: 'Something went wrong. Please try again.',
+    });
     expect(launchRockWorkflow).not.toHaveBeenCalled();
   });
 

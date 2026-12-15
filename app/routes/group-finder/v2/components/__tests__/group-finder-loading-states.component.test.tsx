@@ -5,6 +5,7 @@ import {
   renderHook,
   screen,
 } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
@@ -14,12 +15,6 @@ import {
   getGroupFinderResultsView,
   useLoadTimedOut,
 } from '../group-finder-loading-states.component';
-
-vi.mock('~/components/modals', () => ({
-  HelpMeFindAGroupModal: ({ children }: { children: React.ReactNode }) => (
-    <div data-testid='help-me-find-a-group-modal'>{children}</div>
-  ),
-}));
 
 describe('getGroupFinderResultsView', () => {
   const idle = {
@@ -146,7 +141,9 @@ describe('GroupHitSkeleton', () => {
 
 describe('GroupFinderLoadError', () => {
   it('tells the user the filters are kept', () => {
-    render(<GroupFinderLoadError onRetry={vi.fn()} />);
+    render(<GroupFinderLoadError onRetry={vi.fn()} />, {
+      wrapper: MemoryRouter,
+    });
 
     expect(
       screen.getByRole('heading', { name: 'We couldn’t load groups' }),
@@ -156,20 +153,27 @@ describe('GroupFinderLoadError', () => {
 
   it('calls onRetry from Try again', () => {
     const onRetry = vi.fn();
-    render(<GroupFinderLoadError onRetry={onRetry} />);
+    render(<GroupFinderLoadError onRetry={onRetry} />, {
+      wrapper: MemoryRouter,
+    });
 
     fireEvent.click(screen.getByRole('button', { name: /try again/i }));
 
     expect(onRetry).toHaveBeenCalledTimes(1);
   });
 
-  it('opens the Help Me Find a Group form from the groups team link', () => {
-    render(<GroupFinderLoadError onRetry={vi.fn()} />);
+  it('links the groups team to Talk to our team with this search (CFDP-4633)', () => {
+    render(
+      <MemoryRouter initialEntries={['/group-finder?q=hiking']}>
+        <GroupFinderLoadError onRetry={vi.fn()} />
+      </MemoryRouter>,
+    );
 
     expect(
-      screen
-        .getByRole('button', { name: 'Or talk to our groups team' })
-        .closest('[data-testid="help-me-find-a-group-modal"]'),
-    ).not.toBeNull();
+      screen.getByRole('link', { name: 'Or talk to our groups team' }),
+    ).toHaveAttribute(
+      'href',
+      '/groups/talk-to-our-team?from=%2Fgroup-finder%3Fq%3Dhiking',
+    );
   });
 });

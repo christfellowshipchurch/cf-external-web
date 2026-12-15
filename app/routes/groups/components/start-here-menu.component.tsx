@@ -1,28 +1,26 @@
 import { useEffect, useId, useRef, useState, type ComponentProps } from 'react';
 
-import {
-  GroupFinderNotifyModal,
-  HelpMeFindAGroupModal,
-} from '~/components/modals';
+import { Link } from 'react-router';
+
+import { GroupFinderNotifyModal } from '~/components/modals';
 import { cn } from '~/lib/utils';
 import Icon from '~/primitives/icon';
+import { talkToTeamHref } from '~/routes/groups_.talk-to-our-team/talk-to-team-form';
 
-function MenuOption({
+const MENU_OPTION_CLASS =
+  'group flex w-full items-center gap-4 rounded-xl p-3 text-left transition-colors hover:bg-[#e6f4fa] focus-visible:bg-[#e6f4fa] focus-visible:outline-none';
+
+function MenuOptionContent({
   icon,
   title,
   description,
-  ...props
-}: ComponentProps<'button'> & {
+}: {
   icon: ComponentProps<typeof Icon>['name'];
   title: string;
   description: string;
 }) {
   return (
-    <button
-      type='button'
-      className='group flex w-full items-center gap-4 rounded-xl p-3 text-left transition-colors hover:bg-[#e6f4fa] focus-visible:bg-[#e6f4fa] focus-visible:outline-none'
-      {...props}
-    >
+    <>
       <span className='flex size-10 shrink-0 items-center justify-center rounded-[10px] bg-[#e6f4fa] text-ocean transition-colors group-hover:bg-ocean group-hover:text-white group-focus-visible:bg-ocean group-focus-visible:text-white'>
         <Icon name={icon} size={20} color='currentColor' />
       </span>
@@ -35,16 +33,30 @@ function MenuOption({
         </span>
       </span>
       <Icon name='chevronRight' size={20} color='#444' />
+    </>
+  );
+}
+
+/** A menu option that opens a form's dialog (it is the dialog trigger). */
+function MenuOption({
+  icon,
+  title,
+  description,
+  ...props
+}: ComponentProps<'button'> & ComponentProps<typeof MenuOptionContent>) {
+  return (
+    <button type='button' className={MENU_OPTION_CLASS} {...props}>
+      <MenuOptionContent icon={icon} title={title} description={description} />
     </button>
   );
 }
 
 /**
- * "Not sure where to start?" dropdown in the hero. Each option opens one of
- * the current forms. The group guide option is left out until the AI guide
+ * "Not sure where to start?" dropdown in the hero. Talk to our team links to
+ * its page (CFDP-4633); Remind me opens the current form. The group guide option is left out until the AI guide
  * ships (Tier 4).
  *
- * Each option is its form's dialog trigger, so the menu stays open while a
+ * The Remind me option is its form's dialog trigger, so the menu stays open while a
  * form is open: Radix returns focus to the trigger on close, and a hidden one
  * can't take it. For the same reason the menu hides with `hidden` instead of
  * unmounting, which would also close the dialog.
@@ -114,13 +126,13 @@ export function StartHereMenu({
         hidden={!open}
         className='absolute left-1/2 top-full z-20 mt-2 w-[min(340px,calc(100vw-32px))] -translate-x-1/2 rounded-2xl border border-[#e3e8ee] bg-white p-2 shadow-[0_12px_32px_rgba(0,51,77,0.14)] md:left-0 md:w-[410px] md:translate-x-0'
       >
-        <HelpMeFindAGroupModal>
-          <MenuOption
+        <Link to={talkToTeamHref()} className={MENU_OPTION_CLASS}>
+          <MenuOptionContent
             icon='user'
             title='Talk to our team'
             description='A real person will help you find a fit.'
           />
-        </HelpMeFindAGroupModal>
+        </Link>
         {showRemindMe && (
           <GroupFinderNotifyModal>
             <MenuOption

@@ -2,7 +2,7 @@
 export const ROCK_PARENT_RESIZE_QUERY_PARAM = 'ParentResize';
 
 /**
- * Rock iframe auto-height for direct embeds (rock-page uses useAdvancedProxy=false).
+ * Rock iframe auto-height for direct embeds.
  *
  * ## Where to add it in Rock
  *

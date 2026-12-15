@@ -17,7 +17,7 @@ import {
   buildPodcastRoutingIndex,
 } from '../podcasts/podcast-routing.server';
 import { getPodcastCollectionHref } from '../podcasts/utils/podcast-links';
-import type { SeriesResource, SeriesEvent } from './types';
+import type { Series, SeriesResource, SeriesEvent } from './types';
 
 const getStringValue = (
   val: string | number | boolean | undefined | null,
@@ -254,15 +254,20 @@ export async function loader({ params }: LoaderFunctionArgs) {
     });
   }
 
-  // Modify the series.attributeValues.coverImage to be a full url -> using createImageUrlFromGuid
-  const coverImageRaw = series.attributeValues.coverImage;
+  const coverImageRaw = series.attributeValues?.coverImage;
   const coverImageGuid =
     typeof coverImageRaw === 'object' &&
     coverImageRaw !== null &&
     'value' in coverImageRaw
       ? String((coverImageRaw as { value: string }).value)
       : String(coverImageRaw ?? '');
-  series.attributeValues.coverImage = createImageUrlFromGuid(coverImageGuid);
+  // A GUID path can match any Defined Value, so only the fields the page uses go to the client.
+  const seriesData: Series = {
+    guid: series.guid,
+    value: series.value ?? '',
+    description: series.description ?? '',
+    attributeValues: { coverImage: createImageUrlFromGuid(coverImageGuid) },
+  };
 
   const seriesMessageData = await getSeriesMessages(series.guid);
 
@@ -275,7 +280,7 @@ export async function loader({ params }: LoaderFunctionArgs) {
   const events = await getSeriesEvents(series.guid);
 
   return {
-    series: series,
+    series: seriesData,
     messages,
     resources,
     events,

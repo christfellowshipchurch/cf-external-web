@@ -4,10 +4,10 @@ import { fetchVolunteerMissionDetailFromRock } from './outreach-mission-rock.ser
 import type { VolunteerMissionDetail } from './types';
 import { getServerAlgoliaIndexes } from '~/lib/.server/algolia-indexes.server';
 import type { AlgoliaIndexMap } from '~/lib/algolia-indexes';
+import { ROCK_PUBLIC_SITE_ORIGIN } from '~/lib/rock-config';
 
 /** Static PDF — Community Serving liability waiver. */
-const COMMUNITY_SERVING_WAIVER_PDF_URL =
-  'https://rock.gocf.org/Content/Missions/cfliabilitywaivermissions.pdf';
+const COMMUNITY_SERVING_WAIVER_PDF_URL = `${ROCK_PUBLIC_SITE_ORIGIN}/Content/Missions/cfliabilitywaivermissions.pdf`;
 
 export type LoaderReturnType = {
   /** Rock GUID from the URL (uppercase) — canonical for links and meta. */
