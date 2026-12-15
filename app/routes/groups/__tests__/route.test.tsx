@@ -16,10 +16,6 @@ vi.mock('../meta', () => ({ meta: vi.fn() }));
 // through fetchers, are stubbed.
 vi.mock('~/lib/gtm', () => ({ pushFormEvent: vi.fn() }));
 vi.mock(
-  '~/components/modals/help-me-find-a-group/help-me-find-a-group-flow.component',
-  () => ({ default: () => <p>talk to our team form</p> }),
-);
-vi.mock(
   '~/components/modals/group-finder-notify/group-finder-notify-flow.component',
   () => ({ default: () => <p>remind me form</p> }),
 );
@@ -39,7 +35,7 @@ describe('About groups page', () => {
     vi.clearAllMocks();
   });
 
-  it('opens each form from the hero menu and hands focus back on close', async () => {
+  it('offers both options from the hero menu and hands focus back on close', async () => {
     loaderData.showGroupsLaunchNotify = true;
     const user = userEvent.setup();
     renderPage();
@@ -55,13 +51,17 @@ describe('About groups page', () => {
     await user.click(toggle);
     expect(menu).toBeVisible();
     expect(
-      within(menu)
-        .getAllByRole('button')
-        .map((option) => option.textContent),
+      [...menu.querySelectorAll('a, button')].map(
+        (option) => option.textContent,
+      ),
     ).toEqual([
       'Talk to our teamA real person will help you find a fit.',
       'Remind me when groups openSpring groups open in January.',
     ]);
+    // Talk to our team is its own page now (CFDP-4633).
+    expect(
+      within(menu).getByRole('link', { name: /Talk to our team/ }),
+    ).toHaveAttribute('href', '/groups/talk-to-our-team');
     expect(screen.queryByText(/group guide/i)).not.toBeInTheDocument();
 
     const remindMe = within(menu).getByRole('button', { name: /Remind me/ });
@@ -91,9 +91,12 @@ describe('About groups page', () => {
     expect(
       screen.queryByText('Spring groups open in January'),
     ).not.toBeInTheDocument();
-    expect(
-      screen.getAllByRole('button', { name: /Talk to our team/ }).length,
-    ).toBeGreaterThan(0);
+    for (const link of screen.getAllByRole('link', {
+      name: /Talk to our team/,
+      hidden: true,
+    })) {
+      expect(link).toHaveAttribute('href', '/groups/talk-to-our-team');
+    }
   });
 
   it('links to the finders and the register page', () => {

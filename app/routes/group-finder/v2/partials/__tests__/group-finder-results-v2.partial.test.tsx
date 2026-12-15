@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import type { ComponentProps } from 'react';
+import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { GroupType } from '../../../types';
@@ -26,11 +27,6 @@ vi.mock(
     useGroupFinderLoadState: () => loadState,
   }),
 );
-vi.mock('~/components/modals', () => ({
-  HelpMeFindAGroupModal: ({ children }: { children: React.ReactNode }) => (
-    <>{children}</>
-  ),
-}));
 
 const hit = { objectID: 'g1' } as GroupType;
 
@@ -51,6 +47,7 @@ function renderResults(
       pagination={null}
       {...props}
     />,
+    { wrapper: MemoryRouter },
   );
 }
 

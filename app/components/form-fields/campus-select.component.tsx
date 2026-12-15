@@ -1,0 +1,80 @@
+import { useEffect, type SelectHTMLAttributes } from 'react';
+import { useFetcher } from 'react-router';
+
+import { cn } from '~/lib/utils';
+import type { GroupFinderNotifyLoaderData } from '~/routes/group-finder-notify/loader';
+import { formatCampusLabel } from '~/routes/group-finder/v2/components/group-hit-v2.component';
+
+import { formInputClass } from './form-field.component';
+
+type CampusSelectProps = Omit<
+  SelectHTMLAttributes<HTMLSelectElement>,
+  'children' | 'value'
+> & {
+  value: string;
+  /**
+   * What an option submits. I'm interested sends the campus name (Rock looks
+   * it up by name); the Help Me Find a Group and Remind me actions take its Guid.
+   */
+  valueKey: 'name' | 'guid';
+  /** An option that stays in the list before it loads and after another pick, like a group's own campus. */
+  presetOption?: { value: string; name: string };
+  invalid?: boolean;
+  placeholder?: string;
+};
+
+/**
+ * The active campuses as a select, labelled the Groups Finder 2.0 way
+ * ("Stuart Campus") and sorted by that label. Loads the list once when it
+ * mounts. `presetOption` stays an option whether or not the list has it.
+ * Use it inside `FormField` with `icon`.
+ */
+export function CampusSelect({
+  value,
+  valueKey,
+  presetOption,
+  invalid = false,
+  placeholder = 'Choose a campus',
+  className,
+  ...selectProps
+}: CampusSelectProps) {
+  const campusesFetcher = useFetcher<GroupFinderNotifyLoaderData>();
+
+  useEffect(() => {
+    campusesFetcher.load('/group-finder-notify');
+    // Load the campus list once.
+  }, []);
+
+  const byValue = new Map<string, string>();
+  for (const option of [
+    ...(presetOption ? [presetOption] : []),
+    ...(campusesFetcher.data?.campuses ?? []).map((campus) => ({
+      value: campus[valueKey],
+      name: campus.name,
+    })),
+  ]) {
+    if (option.value && !byValue.has(option.value)) {
+      byValue.set(option.value, option.name);
+    }
+  }
+  const options = [...byValue]
+    .map(([optionValue, name]) => ({ value: optionValue, name }))
+    .sort((a, b) =>
+      formatCampusLabel(a.name).localeCompare(formatCampusLabel(b.name)),
+    );
+
+  return (
+    <select
+      {...selectProps}
+      value={value}
+      className={cn(formInputClass(invalid, true), className)}
+    >
+      <option value=''>{placeholder}</option>
+      {options.map((option) => (
+        <option key={option.value} value={option.value}>
+          {formatCampusLabel(option.name)}
+        </option>
+      ))}
+    </select>
+  );
+}
