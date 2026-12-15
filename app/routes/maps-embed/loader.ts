@@ -1,14 +1,18 @@
 import { LoaderFunction } from 'react-router';
 
+const MAX_ADDRESS_LENGTH = 200;
+
 export const loader: LoaderFunction = async ({ request }) => {
   const url = new URL(request.url);
-  const address = url.searchParams.get('address');
+  const address = url.searchParams.get('address')?.trim();
 
-  if (!address) {
+  if (!address || address.length > MAX_ADDRESS_LENGTH) {
     throw new Response('address parameter required', { status: 400 });
   }
 
-  const apiKey = process.env.GOOGLE_MAPS_API_KEY;
+  // The key ends up in the browser's address bar, so it must be the
+  // referrer-restricted browser key, never the server GOOGLE_MAPS_API_KEY.
+  const apiKey = process.env.GOOGLE_MAPS_BROWSER_API_KEY?.trim();
   if (!apiKey) {
     throw new Response('Maps not configured', { status: 503 });
   }

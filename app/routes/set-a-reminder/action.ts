@@ -2,6 +2,7 @@ import { ActionFunction, data } from 'react-router';
 import { SetAReminderType } from './types';
 import { launchRockWorkflow } from '~/lib/.server/rock-workflow';
 import { fetchCampuses } from '~/lib/.server/rock-campuses';
+import { FORM_ERROR_MESSAGE, logFormError } from '~/lib/.server/form-error';
 
 export const action: ActionFunction = async ({ request }) => {
   try {
@@ -37,9 +38,7 @@ export const action: ActionFunction = async ({ request }) => {
 
     return { success: true };
   } catch (error) {
-    if (error instanceof Error) {
-      return data({ error: error.message }, { status: 400 });
-    }
-    return data({ error: 'Network error please try again' }, { status: 400 });
+    logFormError('set-a-reminder', error);
+    return data({ error: FORM_ERROR_MESSAGE }, { status: 400 });
   }
 };

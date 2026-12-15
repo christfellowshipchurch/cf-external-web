@@ -35,7 +35,6 @@ export default function RockPage() {
         </nav>
       )}
       <RockProxyEmbed
-        useAdvancedProxy={false}
         url={url}
         autoHeight
         height={1200}

@@ -145,7 +145,7 @@ describe('connect-card action', () => {
     } as Parameters<typeof action>[0]);
 
     expect(response).toMatchObject({
-      data: { error: 'Rock v2 failed' },
+      data: { error: 'Something went wrong. Please try again.' },
       init: { status: 400 },
     });
   });

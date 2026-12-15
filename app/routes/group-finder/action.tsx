@@ -10,6 +10,7 @@ import {
   INTEREST_NOTE_MAX_LENGTH,
   isContactPreference,
 } from '~/routes/group-single/v2/interest-form';
+import { FORM_ERROR_MESSAGE, logFormError } from '~/lib/.server/form-error';
 
 export const action = async ({ request }: ActionFunctionArgs) => {
   try {
@@ -72,14 +73,7 @@ export const action = async ({ request }: ActionFunctionArgs) => {
 
     return Response.json({ success: true });
   } catch (error) {
-    return Response.json(
-      {
-        error:
-          error instanceof Error
-            ? error.message
-            : 'Network error please try again',
-      },
-      { status: 400 },
-    );
+    logFormError('group-finder', error);
+    return Response.json({ error: FORM_ERROR_MESSAGE }, { status: 400 });
   }
 };

@@ -2,6 +2,7 @@ import type { ActionFunctionArgs } from 'react-router';
 
 import { launchCommunityServingSignupWorkflow } from '~/lib/.server/rock-signup';
 import { RockCampuses } from '~/lib/rock-config';
+import { FORM_ERROR_MESSAGE, logFormError } from '~/lib/.server/form-error';
 
 const ROCK_GUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -94,14 +95,7 @@ export const action = async ({ request, params }: ActionFunctionArgs) => {
 
     return Response.json({ success: true });
   } catch (error) {
-    return Response.json(
-      {
-        error:
-          error instanceof Error
-            ? error.message
-            : 'Something went wrong. Please try again.',
-      },
-      { status: 400 },
-    );
+    logFormError('outreach-opportunity', error);
+    return Response.json({ error: FORM_ERROR_MESSAGE }, { status: 400 });
   }
 };

@@ -5,7 +5,7 @@ import {
 } from '../.server/validate-rock-url';
 
 function requestWithTargetUrl(targetUrl?: string): Request {
-  const url = new URL('http://localhost/rock-proxy');
+  const url = new URL('http://localhost/rock-page');
   if (targetUrl !== undefined) {
     url.searchParams.set('url', targetUrl);
   }
