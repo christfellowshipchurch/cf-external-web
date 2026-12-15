@@ -31,61 +31,43 @@ describe('group-single metadata', () => {
   });
 
   describe('share image', () => {
-    const COVER =
-      'http://cloudfront.christfellowship.church/GetImage.ashx?guid=c0e0776b-f85a-489b-a676-c7304525b87b';
+    const SHARE =
+      'https://www.christfellowship.church/api/group-share-image/3C69D26A-B472-4BDC-B7EE-400001AE2C97';
 
-    function imagesFor(groupFinderV2: boolean, coverUri: string) {
+    function tagsFor(shareImage: string | null) {
       const tags = metaFor({
-        group: {
-          title: 'Advent Study',
-          summary: 'An Advent study.',
-          coverImage: { sources: [{ uri: coverUri }] },
-        },
+        group: { title: 'Advent Study', summary: 'An Advent study.' },
         isPublic: true,
-        groupFinderV2,
+        shareImage,
       } as LoaderReturnType);
-      const content = (key: string) =>
+      const find = (key: string) =>
         tags?.find(
           (entry) =>
             ('property' in entry && entry.property === key) ||
             ('name' in entry && entry.name === key),
-        );
+        ) as { content: string } | undefined;
       return {
-        og: (content('og:image') as { content: string }).content,
-        twitter: (content('twitter:image') as { content: string }).content,
-        width: content('og:image:width'),
+        og: find('og:image')?.content,
+        twitter: find('twitter:image')?.content,
+        width: find('og:image:width')?.content,
+        height: find('og:image:height')?.content,
       };
     }
 
-    it("uses the group's cover photo cropped to 1200×630 over https", () => {
-      const { og, twitter, width } = imagesFor(true, COVER);
-      const url = new URL(og);
-
-      expect(url.origin).toBe('https://cloudfront.christfellowship.church');
-      expect(url.searchParams.get('guid')).toBe(
-        'c0e0776b-f85a-489b-a676-c7304525b87b',
-      );
-      expect(url.searchParams.get('width')).toBe('1200');
-      expect(url.searchParams.get('height')).toBe('630');
-      expect(url.searchParams.get('mode')).toBe('crop');
-      expect(url.searchParams.get('scale')).toBe('both');
-      expect(url.searchParams.get('format')).toBe('jpg');
-      expect(twitter).toBe(og);
-      expect(width).toMatchObject({ content: '1200' });
+    it("uses the group's generated card at 1200×630", () => {
+      expect(tagsFor(SHARE)).toEqual({
+        og: SHARE,
+        twitter: SHARE,
+        width: '1200',
+        height: '630',
+      });
     });
 
-    it('falls back to the site default when the group has no photo', () => {
-      const { og, twitter, width } = imagesFor(true, '');
+    it('keeps the site default without a card (flag off)', () => {
+      const { og, twitter, width } = tagsFor(null);
 
       expect(og).toMatch(/\/assets\/images\/metadata_image\.jpg$/);
       expect(twitter).toBe(og);
-      expect(width).toBeUndefined();
-    });
-
-    it('keeps the site default with GROUP_FINDER_V2 off', () => {
-      const { og, width } = imagesFor(false, COVER);
-
-      expect(og).toMatch(/\/assets\/images\/metadata_image\.jpg$/);
       expect(width).toBeUndefined();
     });
   });
