@@ -139,6 +139,7 @@ build/
 # Misc
 .DS_Store
 .vercel
+.netlify
 .env*.local
 .claude/launch.json
 .codex/
