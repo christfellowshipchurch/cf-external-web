@@ -91,6 +91,11 @@ describe('GroupSingleV2Content', () => {
         'Meets at a home. Nina & Jo share the address once you connect.',
       ),
     ).toBeInTheDocument();
+    expect(screen.getByText('Part of the community at')).toBeInTheDocument();
+    expect(
+      screen.getByText('Where this group worships and serves together'),
+    ).toBeInTheDocument();
+    expect(screen.queryByText('Meets by video call')).not.toBeInTheDocument();
   });
 
   it('shows the online variant with no area or distance', () => {
@@ -104,11 +109,36 @@ describe('GroupSingleV2Content', () => {
     );
 
     expect(screen.getByText('Meets by video call')).toBeInTheDocument();
+    expect(
+      screen.getByText('Join from anywhere. Camera on or off, your call.'),
+    ).toBeInTheDocument();
+    expect(screen.getByText('No drive needed')).toBeInTheDocument();
+    expect(
+      screen.getByText('Our online church community, for people anywhere'),
+    ).toBeInTheDocument();
+    expect(screen.queryByText('Where you’ll meet')).not.toBeInTheDocument();
     expect(screen.queryByText(/Near Stuart/)).not.toBeInTheDocument();
     expect(screen.queryByText(/mi away/)).not.toBeInTheDocument();
     expect(
       screen.getByText('Nina & Jo share the video link once you connect.'),
     ).toBeInTheDocument();
+  });
+
+  it('describes a physical campus even when its group meets online', () => {
+    renderWithRouter(
+      <GroupSingleV2Content
+        hit={createGroup({ meetingType: 'Online', campusName: 'Jupiter' })}
+        nextMeetingDate={null}
+        formStartedAt={0}
+      />,
+    );
+
+    expect(
+      screen.getByText('Where this group worships and serves together'),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText('Our online church community, for people anywhere'),
+    ).not.toBeInTheDocument();
   });
 
   it('hides sections whose optional fields are empty', () => {

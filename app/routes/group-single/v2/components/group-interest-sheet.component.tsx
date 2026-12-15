@@ -12,6 +12,7 @@ import { cn } from '~/lib/utils';
 import Icon from '~/primitives/icon';
 import {
   CampusSelect,
+  ContactPreferenceTabs,
   FORM_ERROR as ERROR,
   FORM_INK as INK,
   FORM_MUTED as MUTED,
@@ -23,7 +24,6 @@ import {
 import { HoneypotFields } from '~/primitives/inputs/honeypot-fields';
 
 import {
-  CONTACT_PREFERENCES,
   INTEREST_FIELDS,
   INTEREST_NOTE_MAX_LENGTH,
   validateInterestField,
@@ -327,39 +327,11 @@ function InterestForm({
             className={formInputClass(!!errors.email, true)}
           />
         </FormField>
-        <fieldset className='flex flex-col gap-2'>
-          <legend className='mb-2 font-bold'>How should they reach you?</legend>
-          <div className='grid grid-cols-2 gap-1 rounded-2xl bg-[#f3f6f9] p-1'>
-            {CONTACT_PREFERENCES.map((option) => (
-              <label key={option} className='relative'>
-                <input
-                  type='radio'
-                  name='contactPreference'
-                  value={option}
-                  checked={contactPreference === option}
-                  onChange={() => setContactPreference(option)}
-                  className='peer sr-only'
-                />
-                <span
-                  className={cn(
-                    'flex h-12 cursor-pointer items-center justify-center gap-2 rounded-xl font-semibold transition-colors',
-                    'peer-focus-visible:ring-2 peer-focus-visible:ring-[#0092bc]',
-                    contactPreference === option
-                      ? 'bg-white font-bold shadow-[0_1px_4px_rgba(11,46,68,0.12)]'
-                      : 'text-[#7a8791] hover:text-[#0b2e44]',
-                  )}
-                >
-                  <Icon
-                    name={option === 'Text' ? 'mobileAlt' : 'envelope'}
-                    size={18}
-                    color='currentColor'
-                  />
-                  {option === 'Text' ? 'Text me' : 'Email me'}
-                </span>
-              </label>
-            ))}
-          </div>
-        </fieldset>
+        <ContactPreferenceTabs
+          legend='How should they reach you?'
+          value={contactPreference}
+          onChange={setContactPreference}
+        />
         <FormField
           label='Campus'
           id='interest-campus'

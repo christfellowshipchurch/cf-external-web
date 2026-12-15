@@ -8,17 +8,17 @@ const loaderData = vi.hoisted(() => ({ showGroupsLaunchNotify: false }));
 vi.mock('react-router', async () => {
   const actual =
     await vi.importActual<typeof import('react-router')>('react-router');
-  return { ...actual, useLoaderData: () => loaderData };
+  return {
+    ...actual,
+    useLoaderData: () => loaderData,
+    // The Remind me sheet and its campus list load through fetchers.
+    useFetcher: () => ({ state: 'idle', load: vi.fn(), submit: vi.fn() }),
+  };
 });
 vi.mock('../loader', () => ({ loader: vi.fn() }));
 vi.mock('../meta', () => ({ meta: vi.fn() }));
-// Real modals and dialogs; only the forms inside them, which load data
-// through fetchers, are stubbed.
+// The real Remind me sheet; its fetchers are stubbed above.
 vi.mock('~/lib/gtm', () => ({ pushFormEvent: vi.fn() }));
-vi.mock(
-  '~/components/modals/group-finder-notify/group-finder-notify-flow.component',
-  () => ({ default: () => <p>remind me form</p> }),
-);
 
 import AboutGroupsRoute from '../route';
 
@@ -67,7 +67,9 @@ describe('About groups page', () => {
     const remindMe = within(menu).getByRole('button', { name: /Remind me/ });
     await user.click(remindMe);
     expect(
-      within(screen.getByRole('dialog')).getByText('remind me form'),
+      within(screen.getByRole('dialog')).getByRole('heading', {
+        name: 'Get a heads-up',
+      }),
     ).toBeInTheDocument();
     expect(menu).toBeVisible();
 

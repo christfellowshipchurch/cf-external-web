@@ -136,3 +136,29 @@ describe('updatePerson phone number', () => {
     expect(createPhoneNumberInRock).not.toHaveBeenCalled();
   });
 });
+
+// Remind me (CFDP-4645) sends one contact; the missing one is never read or written.
+describe('updatePerson with one contact', () => {
+  it('with only a phone, leaves the email alone and adds the phone', async () => {
+    vi.mocked(fetchPhoneNumbers).mockResolvedValue([]);
+
+    await updatePerson('42', { phoneNumber: fields.phoneNumber });
+
+    expect(fetchPeople).not.toHaveBeenCalled();
+    expect(sendRockV2).not.toHaveBeenCalled();
+    expect(createPhoneNumberInRock).toHaveBeenCalledOnce();
+  });
+
+  it('with only an email, never looks up or adds a phone', async () => {
+    vi.mocked(fetchPeople).mockResolvedValue({ guid: PERSON_GUID });
+    vi.mocked(sendRockV2).mockResolvedValue(null);
+
+    await updatePerson('42', { email: fields.email });
+
+    expect(sendRockV2).toHaveBeenCalledWith('PATCH', `people/${PERSON_GUID}`, {
+      Email: fields.email,
+    });
+    expect(fetchPhoneNumbers).not.toHaveBeenCalled();
+    expect(createPhoneNumberInRock).not.toHaveBeenCalled();
+  });
+});
