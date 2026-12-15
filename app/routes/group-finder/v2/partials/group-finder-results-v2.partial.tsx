@@ -5,6 +5,7 @@ import { GROUP_FINDER_LOADER_HITS_PER_PAGE } from '../../components/build-group-
 import type { LoaderReturnType } from '../../loader';
 import type { GroupType } from '../../types';
 import type { GroupCardTagFilters } from '../group-card-tags';
+import { useGroupFinderCopy } from '../group-finder-copy';
 import {
   GroupFinderHelpStrip,
   GroupFinderNoResults,
@@ -73,6 +74,7 @@ export function GroupFinderResultsV2({
    */
   loadingMoreCount?: number;
 }) {
+  const copy = useGroupFinderCopy();
   const { isStalled, hasLoadError, retry } = useGroupFinderLoadState();
   const view = getGroupFinderResultsView({
     hasLoadError,
@@ -102,7 +104,7 @@ export function GroupFinderResultsV2({
                     id='group-search-closest-match'
                     className='mb-3 text-xs font-bold uppercase tracking-[0.08em] text-text-secondary'
                   >
-                    Closest match
+                    {copy.results.closestMatch}
                   </h2>
                   <div className={RESULTS_GRID_CLASS}>
                     {searchClosestMatchHits.slice(0, 1).map((hit) => (
@@ -126,7 +128,7 @@ export function GroupFinderResultsV2({
           ) : view === 'skeleton' ? (
             <div
               role='status'
-              aria-label='Loading groups'
+              aria-label={copy.results.loading}
               className={RESULTS_GRID_CLASS}
             >
               {Array.from(
@@ -167,7 +169,7 @@ export function GroupFinderResultsV2({
               {loadingMoreCount > 0 && (
                 <div
                   role='status'
-                  aria-label='Loading more groups'
+                  aria-label={copy.results.loadingMore}
                   className={cn(RESULTS_GRID_CLASS, 'mt-8')}
                 >
                   {Array.from({ length: loadingMoreCount }, (_, i) => (
@@ -195,14 +197,15 @@ function GroupFinderClosestMatchNote({
 }: {
   onAdjustFilters: () => void;
 }) {
+  const copy = useGroupFinderCopy();
   return (
     <div className='mb-6 flex flex-col gap-3 rounded-2xl bg-[#e6f4fa] p-5 md:flex-row md:items-center md:justify-between md:gap-6'>
       <div className='flex flex-col gap-1'>
         <h2 className='text-xl font-extrabold leading-[1.2] text-[#0b2e44]'>
-          Closest match
+          {copy.results.closestMatch}
         </h2>
         <p className='text-base leading-[1.45] text-[#5e6670]'>
-          No group has everything you picked yet. These are the closest ones.
+          {copy.results.closestMatchBody}
         </p>
       </div>
       <button
@@ -210,7 +213,7 @@ function GroupFinderClosestMatchNote({
         onClick={onAdjustFilters}
         className='h-12 shrink-0 self-start rounded-[10px] border-[1.5px] border-ocean bg-white px-6 text-base font-bold leading-[1.3] text-ocean transition-colors hover:bg-white/70 md:self-auto'
       >
-        Adjust filters
+        {copy.results.adjustFilters}
       </button>
     </div>
   );

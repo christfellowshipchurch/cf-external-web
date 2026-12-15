@@ -1,4 +1,5 @@
 import { type GroupType, splitGroupTopics } from '../types';
+import { GROUP_FINDER_COPY, type GroupFinderCopy } from './group-finder-copy';
 
 /** Filters whose values show up as tags on a group card. */
 export const GROUP_CARD_TAG_ATTRIBUTES = [
@@ -24,9 +25,6 @@ export const PRACTICE_TAGS: ReadonlySet<string> = new Set([
   'Friendship',
 ]);
 
-/** The `language` facet stores Spanish; the card reads Español, like the filter. */
-const LANGUAGE_LABELS: Record<string, string> = { Spanish: 'Español' };
-
 const MAX_CARD_TAGS = 3;
 
 export type GroupCardTagState = 'match' | 'missing' | 'plain';
@@ -37,11 +35,13 @@ export type GroupCardTag = { label: string; state: GroupCardTagState };
  * Card tags for the filters picked: matches, then missing, then plain. Shows
  * up to three, or every match when more than three match. Which picked tags
  * can show as missing (✕) follows Rule 7 in the Groups Finder rules (Figma
- * 4141-2).
+ * 4141-2). The Spanish finder leads a Spanish group's tags with "En español"
+ * (Figma 3672-7088) and labels every tag in Spanish.
  */
 export function getGroupCardTags(
   hit: Pick<GroupType, 'groupFor' | 'peopleWhoAre' | 'topics' | 'language'>,
   selectedFilters: GroupCardTagFilters = {},
+  copy: GroupFinderCopy = GROUP_FINDER_COPY.en,
 ): GroupCardTag[] {
   const trimmed = (values: string[] = []) =>
     values.map((value) => value.trim()).filter(Boolean);
@@ -59,13 +59,18 @@ export function getGroupCardTags(
   const showGroupFor = groupFor && (!isAnyone || picked.groupFor.length > 0);
   const lifeStages = splitGroupTopics(hit.peopleWhoAre);
   const language = hit.language?.trim();
+  // Language shows only when filtered: nearly every group is English. In
+  // Spanish, a Spanish group always says so, first.
+  // It leads the card whatever else matches, so it is added after the slice.
+  const leadSpanish = copy.lang === 'es' && language === 'Spanish';
   const groupTags = [
     ...new Set([
       ...(showGroupFor ? [groupFor] : []),
       ...lifeStages,
       ...splitGroupTopics(hit.topics),
-      // Language shows only when filtered: nearly every group is English.
-      ...(language && picked.language.includes(language) ? [language] : []),
+      ...(language && !leadSpanish && picked.language.includes(language)
+        ? [language]
+        : []),
     ]),
   ];
   const groupTagSet = new Set(groupTags);
@@ -86,12 +91,19 @@ export function getGroupCardTags(
   const plain = groupTags.filter((tag) => !selected.has(tag));
 
   const tag = (label: string, state: GroupCardTagState) => ({
-    label: LANGUAGE_LABELS[label] ?? label,
+    label: copy.tagLabel(label),
     state,
   });
-  return [
+  const tags = [
     ...matches.map((label) => tag(label, 'match')),
     ...[...new Set(missing)].map((label) => tag(label, 'missing')),
     ...plain.map((label) => tag(label, 'plain')),
-  ].slice(0, Math.max(MAX_CARD_TAGS, matches.length));
+  ];
+  if (!leadSpanish) {
+    return tags.slice(0, Math.max(MAX_CARD_TAGS, matches.length));
+  }
+  return [
+    tag(language, picked.language.includes(language) ? 'match' : 'plain'),
+    ...tags.slice(0, Math.max(MAX_CARD_TAGS - 1, matches.length)),
+  ];
 }

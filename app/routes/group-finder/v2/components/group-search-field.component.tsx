@@ -2,6 +2,7 @@ import { useRef } from 'react';
 
 import { cn } from '~/lib/utils';
 import { Icon } from '~/primitives/icon/icon';
+import { useGroupFinderCopy } from '../group-finder-copy';
 
 /**
  * Groups Finder 2.0 search field: looks like a search box and opens the
@@ -24,6 +25,7 @@ export function GroupSearchField({
    */
   variant?: 'bar' | 'hero' | 'row';
 }) {
+  const copy = useGroupFinderCopy();
   const current = query?.trim();
   const openButtonRef = useRef<HTMLButtonElement>(null);
   const isHero = variant !== 'bar';
@@ -42,7 +44,9 @@ export function GroupSearchField({
         type='button'
         onClick={onOpen}
         aria-haspopup='dialog'
-        aria-label={current ? `Search groups: ${current}` : 'Search groups'}
+        aria-label={
+          current ? copy.searchField.current(current) : copy.header.searchGroups
+        }
         className='flex h-full min-w-0 flex-1 items-center gap-2.5 text-left focus:outline-none'
       >
         <Icon
@@ -58,8 +62,8 @@ export function GroupSearchField({
         >
           {current ||
             (isHero
-              ? 'Search groups, leaders, or topics'
-              : 'Search groups or leaders')}
+              ? copy.searchField.placeholderHero
+              : copy.searchField.placeholder)}
         </span>
       </button>
       {current && onClear && (
@@ -70,7 +74,7 @@ export function GroupSearchField({
             // The ✕ unmounts once the search is cleared; keep focus in the field.
             openButtonRef.current?.focus();
           }}
-          aria-label='Clear search'
+          aria-label={copy.searchField.clear}
           className='flex size-8 shrink-0 items-center justify-center text-text-secondary'
         >
           <Icon name='x' size={18} color='currentColor' />

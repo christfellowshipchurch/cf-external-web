@@ -23,6 +23,8 @@ export const GROUP_FINDER_PARAMS = {
   RADIUS: 'radius',
   ONLINE_ONLY: 'onlineOnly',
   CAMPUS_ONLY: 'campusOnly',
+  /** Groups Finder 2.0 language (`es`); `language` is the language filter. */
+  LANG: 'lang',
 } as const;
 
 /** Longest starting-point label kept from the URL; it is display text only. */
@@ -42,6 +44,8 @@ export type GroupFinderUrlState = AlgoliaUrlStateBase & {
   onlineOnly?: boolean;
   /** Groups Finder 2.0: only groups from the picked campus. */
   campusOnly?: boolean;
+  /** Groups Finder 2.0 in Spanish (CFDP-4638); English when unset. */
+  lang?: 'es';
 };
 
 /** Distance stops in miles. The last one means no limit ("50+ mi"). */
@@ -106,6 +110,7 @@ const {
       if (params.get(GROUP_FINDER_PARAMS.CAMPUS_ONLY) === '1') {
         state.campusOnly = true;
       }
+      if (params.get(GROUP_FINDER_PARAMS.LANG) === 'es') state.lang = 'es';
 
       return state;
     },
@@ -144,6 +149,7 @@ const {
       if (state.campusOnly && state.refinementList?.campusName?.length) {
         params.set(GROUP_FINDER_PARAMS.CAMPUS_ONLY, '1');
       }
+      if (state.lang === 'es') params.set(GROUP_FINDER_PARAMS.LANG, 'es');
     },
   },
 });
