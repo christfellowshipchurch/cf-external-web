@@ -265,7 +265,10 @@ export async function loader({ params }: LoaderFunctionArgs) {
   const seriesData: Series = {
     guid: series.guid,
     value: series.value ?? '',
-    description: series.description ?? '',
+    descriptionHtml: getAttrValue(
+      series.attributeValues ?? {},
+      'richTextDescription',
+    ),
     attributeValues: { coverImage: createImageUrlFromGuid(coverImageGuid) },
   };
 
