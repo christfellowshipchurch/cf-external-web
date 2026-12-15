@@ -22,7 +22,7 @@ const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
  * Group), as Leo set it up for CFDP-4633:
  * - `LaunchSource: 'app'` skips 419's prompt and redirect steps.
  * - FirstName and LastName find or create the person.
- * - Campus (a Guid) picks the group they join and the leaders who get the email.
+ * - Campus (a Guid) picks the group they join.
  * - EmailAddress or PhoneNumber, whichever they gave, plus Comments and
  *   SearchContext. Type and Hub stay out, and so does any blank value.
  */
