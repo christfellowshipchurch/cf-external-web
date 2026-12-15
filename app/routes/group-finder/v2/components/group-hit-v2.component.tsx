@@ -138,12 +138,17 @@ const TAG_STATE_LABELS: Record<GroupCardTagState, string> = {
  * `short`, for pills and the campus list, uses shorter names that fit on one
  * line: "CFE Royal Palm", "CFE Palm Beach Gardens" and "CF Online".
  */
+/** "Online" or the index's "Online (CF Everywhere)". */
+export function isOnlineCampus(campusName: string | null | undefined): boolean {
+  return /^online\b/i.test(campusName?.trim() ?? '');
+}
+
 export function formatCampusLabel(
   campusName: string,
   { short = false }: { short?: boolean } = {},
 ): string {
   const name = campusName?.trim() ?? '';
-  if (/^online\b/i.test(name)) {
+  if (isOnlineCampus(name)) {
     return short ? 'CF Online' : 'Christ Fellowship Online';
   }
   if (short && name.includes('Español')) {

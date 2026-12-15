@@ -1,6 +1,7 @@
 import { RockCampuses } from '~/lib/rock-config';
 import {
   formatCampusLabel,
+  isOnlineCampus,
   formatDistanceMiles,
   formatGroupCardSchedule,
 } from '~/routes/group-finder/v2/components/group-hit-v2.component';
@@ -10,7 +11,12 @@ import {
   splitGroupTopics,
 } from '~/routes/group-finder/types';
 
-export { formatCampusLabel, formatDistanceMiles, formatGroupCardSchedule };
+export {
+  formatCampusLabel,
+  formatDistanceMiles,
+  formatGroupCardSchedule,
+  isOnlineCampus,
+};
 
 /** Area map image size in CSS pixels (Google serves it at 2x). */
 export const AREA_MAP_WIDTH = 640;
