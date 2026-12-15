@@ -2,6 +2,7 @@ import { useEffect, type SelectHTMLAttributes } from 'react';
 import { useFetcher } from 'react-router';
 
 import { cn } from '~/lib/utils';
+import Icon from '~/primitives/icon';
 import type { GroupFinderNotifyLoaderData } from '~/routes/group-finder-notify/loader';
 import { formatCampusLabel } from '~/routes/group-finder/v2/components/group-hit-v2.component';
 
@@ -63,18 +64,33 @@ export function CampusSelect({
       formatCampusLabel(a.name).localeCompare(formatCampusLabel(b.name)),
     );
 
+  // The browser's own arrow hugs the edge, so draw the Figma chevron, inset
+  // like the field's left icon. Both sit in FormField's positioned box; a
+  // wrapper here would paint the select over the left icon.
   return (
-    <select
-      {...selectProps}
-      value={value}
-      className={cn(formInputClass(invalid, true), className)}
-    >
-      <option value=''>{placeholder}</option>
-      {options.map((option) => (
-        <option key={option.value} value={option.value}>
-          {formatCampusLabel(option.name)}
-        </option>
-      ))}
-    </select>
+    <>
+      <select
+        {...selectProps}
+        value={value}
+        className={cn(
+          formInputClass(invalid, true),
+          'cursor-pointer appearance-none pr-12',
+          className,
+        )}
+      >
+        <option value=''>{placeholder}</option>
+        {options.map((option) => (
+          <option key={option.value} value={option.value}>
+            {formatCampusLabel(option.name)}
+          </option>
+        ))}
+      </select>
+      <Icon
+        name='chevronDown'
+        size={20}
+        color='currentColor'
+        className='pointer-events-none absolute right-4 top-1/2 -translate-y-1/2'
+      />
+    </>
   );
 }

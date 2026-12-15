@@ -50,7 +50,10 @@ import {
   fetchUserLogin,
   createUserProfile,
 } from '../rock-person';
-import { createPhoneNumberInRock } from '../rock-phone-numbers';
+import {
+  createPhoneNumberInRock,
+  parsePhoneNumberUtil,
+} from '../rock-phone-numbers';
 
 const mockFetchPeople = vi.mocked(fetchPeople);
 const mockFetchPhoneNumbers = vi.mocked(fetchPhoneNumbers);
@@ -254,6 +257,99 @@ describe('findOrCreateRockPersonForSignup', () => {
       });
     },
   );
+
+  // Remind me (CFDP-4645) sends one contact; the other is never looked up or written.
+  it('with only a phone, matches by phone and creates no email', async () => {
+    mockCreatePhoneNumberInRock.mockResolvedValueOnce(true);
+    mockFetchUserLogin.mockResolvedValue(null);
+    mockFetchPhoneNumbers.mockResolvedValueOnce([]);
+    mockCreateUserProfile.mockResolvedValue({ id: 9 });
+
+    const result = await findOrCreateRockPersonForSignup({
+      firstName: 'Jane',
+      lastName: 'Doe',
+      phoneNumber: '5551234567',
+    });
+
+    expect(result).toBe('9');
+    expect(mockFetchUserLogin).toHaveBeenCalledOnce();
+    expect(mockFetchUserLogin).toHaveBeenCalledWith('5551234567');
+    // No People-by-email query, which would send Email eq 'undefined'.
+    expect(mockFetchPeople).not.toHaveBeenCalled();
+    expect(mockCreateUserProfile).toHaveBeenCalledWith({
+      FirstName: 'Jane',
+      LastName: 'Doe',
+    });
+    expect(mockCreatePhoneNumberInRock).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    ['fails a phone-only person', undefined, true],
+    [
+      'still succeeds when the person also gave an email',
+      'jane@example.com',
+      false,
+    ],
+  ])(
+    'when the new person’s phone is not saved, %s',
+    async (_, email, rejects) => {
+      mockFetchUserLogin.mockResolvedValue(null);
+      mockFetchPeople.mockResolvedValue([]);
+      mockFetchPhoneNumbers.mockResolvedValueOnce([]);
+      mockCreateUserProfile.mockResolvedValue({ id: 9 });
+      mockCreatePhoneNumberInRock.mockResolvedValueOnce(false);
+
+      const result = findOrCreateRockPersonForSignup({
+        firstName: 'Jane',
+        lastName: 'Doe',
+        phoneNumber: '5551234567',
+        ...(email ? { email } : {}),
+      });
+
+      if (rejects) await expect(result).rejects.toThrow();
+      else await expect(result).resolves.toBe('9');
+    },
+  );
+
+  it('refuses a phone-only person whose number does not parse, before calling Rock', async () => {
+    vi.mocked(parsePhoneNumberUtil).mockReturnValueOnce({
+      valid: false,
+      significantNumber: '',
+      countryCode: undefined,
+      e164: '',
+    });
+
+    await expect(
+      findOrCreateRockPersonForSignup({
+        firstName: 'Jane',
+        lastName: 'Doe',
+        phoneNumber: '0000000000',
+      }),
+    ).rejects.toThrow();
+    expect(mockFetchUserLogin).not.toHaveBeenCalled();
+    expect(mockCreateUserProfile).not.toHaveBeenCalled();
+  });
+
+  it('with only an email, skips the phone steps and creates no phone', async () => {
+    mockFetchUserLogin.mockResolvedValue(null);
+    mockFetchPeople.mockResolvedValueOnce([{ id: 77 }]);
+
+    const result = await findOrCreateRockPersonForSignup({
+      firstName: 'Jane',
+      lastName: 'Doe',
+      email: 'jane@example.com',
+    });
+
+    expect(result).toBe('77');
+    expect(mockFetchUserLogin).toHaveBeenCalledOnce();
+    expect(mockFetchUserLogin).toHaveBeenCalledWith('jane@example.com');
+    expect(mockFetchPhoneNumbers).not.toHaveBeenCalled();
+    expect(mockUpdatePerson).toHaveBeenCalledWith('77', {
+      email: 'jane@example.com',
+      phoneNumber: undefined,
+    });
+    expect(mockCreatePhoneNumberInRock).not.toHaveBeenCalled();
+  });
 });
 
 describe('resolveGroupClassSignupTarget', () => {

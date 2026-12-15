@@ -19,6 +19,7 @@ import {
 
 import { FinderResultsStats } from '~/components/finders/finder-results-stats.component';
 import { FinderStickyBar } from '~/components/finders/finder-sticky-bar.component';
+import { GroupRemindMeSheet } from '~/components/group-remind-me/group-remind-me-sheet.component';
 import { GroupFinderNotifyModal } from '~/components/modals';
 import { useResponsive } from '~/hooks/use-responsive';
 import { cn } from '~/lib/utils';
@@ -1017,7 +1018,10 @@ function GroupFinderResultsHeader({
         {showGroupsLaunchNotify && (
           <div className='flex items-center gap-6 text-base text-text-primary'>
             <p>More groups available at our next launch.</p>
-            <GroupFinderNotifyTrigger variant='desktop' />
+            <GroupFinderNotifyTrigger
+              variant='desktop'
+              groupFinderV2={groupFinderV2}
+            />
           </div>
         )}
       </div>
@@ -1028,7 +1032,10 @@ function GroupFinderResultsHeader({
               {matchCountCopy ?? `${formattedHitCount} Results`} - More
               available at our next groups launch.
             </p>
-            <GroupFinderNotifyTrigger variant='mobile' />
+            <GroupFinderNotifyTrigger
+              variant='mobile'
+              groupFinderV2={groupFinderV2}
+            />
           </>
         ) : (
           <p className='text-sm leading-5 text-text-primary'>
@@ -1042,33 +1049,39 @@ function GroupFinderResultsHeader({
 
 function GroupFinderNotifyTrigger({
   variant,
+  groupFinderV2,
 }: {
   variant: 'desktop' | 'mobile';
+  /** 2.0 opens the Remind me sheet (CFDP-4645); the current page keeps Notify Me. */
+  groupFinderV2: boolean;
 }) {
+  const Wrapper = groupFinderV2 ? GroupRemindMeSheet : GroupFinderNotifyModal;
+  const label = groupFinderV2 ? 'Remind me' : 'Get Notified';
+
   if (variant === 'mobile') {
     return (
-      <GroupFinderNotifyModal>
+      <Wrapper>
         <button
           type='button'
           className='inline-flex items-center gap-2 text-sm leading-none text-ocean'
         >
           <Icon name='bell' size={18} color='currentColor' />
-          <span>Get Notified</span>
+          <span>{label}</span>
         </button>
-      </GroupFinderNotifyModal>
+      </Wrapper>
     );
   }
 
   return (
-    <GroupFinderNotifyModal>
+    <Wrapper>
       <button
         type='button'
         className='inline-flex min-h-10 items-center gap-2 rounded-[8px] bg-[#DAEAF1] px-4 text-base font-semibold text-ocean transition-colors hover:bg-[#CDE7F1]'
       >
         <Icon name='bell' size={18} color='currentColor' />
-        <span>Get Notified</span>
+        <span>{label}</span>
       </button>
-    </GroupFinderNotifyModal>
+    </Wrapper>
   );
 }
 

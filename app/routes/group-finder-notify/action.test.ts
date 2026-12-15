@@ -148,7 +148,7 @@ describe('group finder notify action', () => {
       endpoint: 'GroupMembers',
       queryParams: {
         $filter: 'GroupId eq 1098441 and PersonId eq 123',
-        $select: 'Id',
+        $select: 'Id,Guid',
       },
       ttl: 0,
     });
