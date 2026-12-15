@@ -2,6 +2,7 @@ import { useLoaderData } from 'react-router';
 import type { LoaderReturnType } from './types';
 import { SeriesResourceCarousel } from './partials/series-carousel.partial';
 import { Button } from '~/primitives/button/button.primitive';
+import HTMLRenderer from '~/primitives/html-renderer';
 
 export function SeriesResourcesPage() {
   const { series, messages, resources, events } =
@@ -21,7 +22,10 @@ export function SeriesResourcesPage() {
             <h1 className='text-2xl lg:text-[52px] font-extrabold leading-none'>
               {series.value}
             </h1>
-            <p className='lg:max-w-[720px] lg:text-lg'>{series.description}</p>
+            <HTMLRenderer
+              html={series.descriptionHtml}
+              className='lg:max-w-[720px] lg:text-lg [&_p+p]:mt-4'
+            />
 
             {/* CTAs */}
             <div className='flex flex-col md:flex-row gap-4 w-full  md:w-auto'>
