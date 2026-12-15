@@ -1,8 +1,8 @@
+import { GroupRemindMeSheet } from '~/components/group-remind-me/group-remind-me-sheet.component';
 import { useEffect, useId, useRef, useState, type ComponentProps } from 'react';
 
 import { Link } from 'react-router';
 
-import { GroupFinderNotifyModal } from '~/components/modals';
 import { cn } from '~/lib/utils';
 import Icon from '~/primitives/icon';
 import { talkToTeamHref } from '~/routes/groups_.talk-to-our-team/talk-to-team-form';
@@ -134,13 +134,13 @@ export function StartHereMenu({
           />
         </Link>
         {showRemindMe && (
-          <GroupFinderNotifyModal>
+          <GroupRemindMeSheet>
             <MenuOption
               icon='bell'
               title='Remind me when groups open'
               description='Spring groups open in January.'
             />
-          </GroupFinderNotifyModal>
+          </GroupRemindMeSheet>
         )}
       </div>
     </div>

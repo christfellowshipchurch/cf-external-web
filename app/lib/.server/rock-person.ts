@@ -94,31 +94,36 @@ export const fetchUserLogin = async (
 
 export const updatePerson = async (
   id: string,
-  fields: { email: string; phoneNumber: string },
+  // Either may be missing (Remind me sends one contact); a missing one is skipped.
+  fields: { email?: string; phoneNumber?: string },
 ) => {
   // Update User email if user does not have one in Rock.
   // Collection form, not People/{id}: Rock ignores $select on by-id routes and
   // returns the whole entity. fetchRockData unwraps a single match to an object
   // and leaves a miss as an empty array, so handle both shapes.
-  const emailInRock = await fetchPeople({
-    endpoint: 'People',
-    queryParams: {
-      $filter: `Id eq ${id}`,
-      $select: 'Email,Guid',
-    },
-    ttl: TTL.NONE, // no cache
-  });
-  const personInRock = Array.isArray(emailInRock)
-    ? emailInRock[0]
-    : emailInRock;
+  if (fields.email) {
+    const emailInRock = await fetchPeople({
+      endpoint: 'People',
+      queryParams: {
+        $filter: `Id eq ${id}`,
+        $select: 'Email,Guid',
+      },
+      ttl: TTL.NONE, // no cache
+    });
+    const personInRock = Array.isArray(emailInRock)
+      ? emailInRock[0]
+      : emailInRock;
 
-  if (!personInRock?.email) {
-    await sendRockV2(
-      'PATCH',
-      `people/${requireV2Guid(personInRock?.guid, 'person')}`,
-      { Email: fields.email },
-    );
+    if (!personInRock?.email) {
+      await sendRockV2(
+        'PATCH',
+        `people/${requireV2Guid(personInRock?.guid, 'person')}`,
+        { Email: fields.email },
+      );
+    }
   }
+
+  if (!fields.phoneNumber) return;
 
   // Create Phone Number in Rock
   const { significantNumber, countryCode } = parsePhoneNumberUtil(

@@ -46,6 +46,7 @@ import {
   getGroupDetailTags,
   getGroupDistanceLabel,
   getGroupPrivacyNote,
+  isOnlineCampus,
   isOnlineGroup,
   type GlanceTile,
   type GroupAreaMap,
@@ -302,6 +303,47 @@ function LeaderFaces({ hit, size }: { hit: GroupType; size: 48 | 72 }) {
   );
 }
 
+/** Online groups' stand-in for the area map: video badge, then how to join. */
+function OnlineMeetingPanel({ privacyNote }: { privacyNote: string }) {
+  return (
+    <>
+      <div className='flex flex-col items-center gap-3 bg-[#e6f4fa] px-5 pt-7 pb-6 text-center xl:flex-1 xl:justify-center xl:py-10'>
+        <span className='flex size-[84px] items-center justify-center rounded-full bg-white text-[#0092bc] drop-shadow-[0_8px_10px_rgba(0,77,115,0.15)]'>
+          <Icon name='video' size={40} color='currentColor' />
+        </span>
+        <p className='text-xl xl:text-[26px] font-extrabold leading-[1.2]'>
+          Meets by video call
+        </p>
+        <p className={cn('text-sm xl:text-base leading-[1.45]', MUTED)}>
+          Join from anywhere. Camera on or off, your call.
+        </p>
+      </div>
+      <div className='flex flex-col gap-2 px-5 pt-1 pb-[18px] xl:px-7 xl:pt-5 xl:pb-7'>
+        <p className='flex items-center gap-2 font-bold leading-[1.4]'>
+          <Icon
+            name='globe'
+            size={18}
+            color='currentColor'
+            className='text-[#0092bc]'
+          />
+          No drive needed
+        </p>
+        <p
+          className={cn('flex items-start gap-2 text-sm leading-[1.4]', MUTED)}
+        >
+          <Icon
+            name='link'
+            size={16}
+            color='currentColor'
+            className='mt-0.5 shrink-0'
+          />
+          {privacyNote}
+        </p>
+      </div>
+    </>
+  );
+}
+
 export function GroupSingleV2Content({
   hit,
   nextMeetingDate,
@@ -329,6 +371,8 @@ export function GroupSingleV2Content({
   const leaderNames = formatLeaderNames(leaders);
   const campusLabel = formatCampusLabel(hit.campusName);
   const campusPath = getCampusPagePath(hit.campusName);
+  // Online groups can belong to a physical campus, so check the campus itself.
+  const onlineCampus = isOnlineCampus(hit.campusName);
   const area = getGroupAreaLabel(hit);
   const distance = getGroupDistanceLabel(hit, searchParams.get('from'));
   const schedule = formatGroupCardSchedule(hit.meetingDay, hit.meetingTime);
@@ -531,77 +575,97 @@ export function GroupSingleV2Content({
                 </h2>
                 <div className='flex flex-col overflow-hidden rounded-[24px] border border-[#d9e2e8] shadow-[0_12px_32px_rgba(0,26,46,0.14)] xl:grid xl:grid-cols-[524fr_380fr] xl:gap-6 xl:overflow-visible xl:border-0 xl:shadow-none'>
                   <div className='flex flex-1 flex-col bg-white xl:overflow-hidden xl:rounded-[24px] xl:border xl:border-[#d9e2e8] xl:shadow-[0_12px_32px_rgba(0,26,46,0.14)]'>
-                    {areaMap && !online ? <AreaMap map={areaMap} /> : null}
-                    <div className='flex flex-col gap-3 p-6 xl:p-7'>
-                      <p
-                        className={cn(
-                          EYEBROW,
-                          'flex items-center gap-2 text-[#0092bc]',
-                        )}
-                      >
-                        <Icon
-                          name={online ? 'video' : 'mapFilled'}
-                          size={18}
-                          color='currentColor'
-                        />
-                        {online ? 'How you’ll meet' : 'Where you’ll meet'}
-                      </p>
-                      <p className='text-[26px] font-extrabold leading-[1.2]'>
-                        {online
-                          ? 'Meets by video call'
-                          : (area ?? 'Location shared after you connect')}
-                      </p>
-                      {online ? (
-                        <p className='flex items-center gap-2 text-[17px] font-bold'>
-                          <Icon name='globe' size={20} color='currentColor' />
-                          Join from anywhere. No drive needed.
-                        </p>
-                      ) : distance ? (
-                        <p className='flex items-center gap-2 text-[17px] font-bold'>
-                          <Icon name='car' size={20} color='currentColor' />
-                          About {distance.replace(' away', '')} from you
-                        </p>
-                      ) : null}
-                      <p
-                        className={cn(
-                          'flex items-start gap-2 text-[15px] leading-[1.5]',
-                          MUTED,
-                        )}
-                      >
-                        <Icon
-                          name='lockAlt'
-                          size={18}
-                          color='currentColor'
-                          className='mt-0.5 shrink-0'
-                        />
-                        {privacyNote}
-                      </p>
-                    </div>
+                    {online ? (
+                      <OnlineMeetingPanel privacyNote={privacyNote} />
+                    ) : (
+                      <>
+                        {areaMap ? <AreaMap map={areaMap} /> : null}
+                        <div className='flex flex-col gap-3 p-6 xl:p-7'>
+                          <p
+                            className={cn(
+                              EYEBROW,
+                              'flex items-center gap-2 text-[#0092bc]',
+                            )}
+                          >
+                            <Icon
+                              name='mapFilled'
+                              size={18}
+                              color='currentColor'
+                            />
+                            Where you’ll meet
+                          </p>
+                          <p className='text-[26px] font-extrabold leading-[1.2]'>
+                            {area ?? 'Location shared after you connect'}
+                          </p>
+                          {distance ? (
+                            <p className='flex items-center gap-2 text-[17px] font-bold'>
+                              <Icon name='car' size={20} color='currentColor' />
+                              About {distance.replace(' away', '')} from you
+                            </p>
+                          ) : null}
+                          <p
+                            className={cn(
+                              'flex items-start gap-2 text-[15px] leading-[1.5]',
+                              MUTED,
+                            )}
+                          >
+                            <Icon
+                              name='lockAlt'
+                              size={18}
+                              color='currentColor'
+                              className='mt-0.5 shrink-0'
+                            />
+                            {privacyNote}
+                          </p>
+                        </div>
+                      </>
+                    )}
                   </div>
+                  {/* Campus band: icon beside the copy on mobile, a tall card on desktop */}
                   {campusLabel ? (
-                    <div className='flex flex-col gap-3.5 bg-[#0b3a52] p-6 text-white xl:rounded-[24px] xl:p-8'>
-                      <span className='hidden size-16 items-center justify-center rounded-full bg-[#1d5a78] text-ocean xl:flex'>
+                    <div className='flex items-center gap-3.5 bg-[#0b3a52] px-5 py-[18px] text-white xl:flex-col xl:items-start xl:rounded-[24px] xl:p-8'>
+                      <span className='flex size-11 shrink-0 items-center justify-center rounded-full bg-[#1d5a78] text-ocean xl:size-16'>
                         <Icon
                           name='usersSolid'
-                          size={34}
+                          size={24}
                           color='currentColor'
+                          className='xl:size-[34px]'
                         />
                       </span>
-                      <p className={cn(EYEBROW, 'text-[#8fd8f2]')}>
-                        Who you’ll belong to
-                      </p>
-                      <p className='text-2xl xl:text-[28px] font-extrabold leading-[1.18]'>
-                        {campusLabel}
-                      </p>
-                      <p className='leading-[1.55] text-[#cfe3ec]'>
-                        The church community this group is part of. It’s where
-                        you’ll worship and serve together
-                        {area && !online ? ', wherever the group meets.' : '.'}
-                      </p>
+                      <div className='flex min-w-0 flex-1 flex-col gap-0.5 xl:gap-3.5'>
+                        <p
+                          className={cn(
+                            EYEBROW,
+                            'text-[11px] text-[#9fc9dc] xl:text-xs xl:text-[#8fd8f2]',
+                          )}
+                        >
+                          <span className='xl:hidden'>
+                            Part of the community at
+                          </span>
+                          <span className='hidden xl:inline'>
+                            Who you’ll belong to
+                          </span>
+                        </p>
+                        <p className='text-lg xl:text-[28px] font-extrabold leading-[1.25] xl:leading-[1.18]'>
+                          {campusLabel}
+                        </p>
+                        <p className='text-[13px] leading-[1.35] text-[#cfe3ec] xl:hidden'>
+                          {onlineCampus
+                            ? 'Our online church community, for people anywhere'
+                            : 'Where this group worships and serves together'}
+                        </p>
+                        <p className='hidden leading-[1.55] text-[#cfe3ec] xl:block'>
+                          The church community this group is part of. It’s where
+                          you’ll worship and serve together
+                          {area && !online
+                            ? ', wherever the group meets.'
+                            : '.'}
+                        </p>
+                      </div>
                       {campusPath ? (
                         <Link
                           to={campusPath}
-                          className='mt-auto flex items-center gap-1.5 pt-2 font-bold hover:underline'
+                          className='mt-auto hidden items-center gap-1.5 pt-2 font-bold hover:underline xl:flex'
                         >
                           About this campus
                           <Icon
