@@ -29,6 +29,11 @@ function hashString(value: string): number {
   return (hash ^ (hash >>> 16)) >>> 0;
 }
 
+/** One group's theme from its id alone, for its share preview image. */
+export function groupThemeFor(id: string): GroupCardTheme {
+  return GROUP_CARD_THEMES[hashString(id) % GROUP_CARD_THEMES.length];
+}
+
 /**
  * Themes for a list of cards: each run of four gets all four themes in a
  * shuffled order. Seeded by the group ids (not Math.random) so server and
@@ -222,7 +227,7 @@ const WEEKDAYS = [
  * "7:00 PM" / "19:00" / "6:30pm EST" -> "7 PM" / "7 PM" / "6:30 PM".
  * Unparseable values are returned trimmed, as Rock stores free text here.
  */
-function formatCardTime(raw: string | null | undefined): string {
+export function formatCardTime(raw: string | null | undefined): string {
   const value = (raw ?? '').replace(/\bE[SD]?T\b/g, '').trim();
   const match = value.match(/^(\d{1,2})(?::(\d{2}))?\s*(am|pm)?$/i);
   if (!match) return value;

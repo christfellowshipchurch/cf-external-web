@@ -20,10 +20,21 @@ export const meta: MetaFunction<typeof loader> = ({
     summary.length > 157
       ? `${summary.substring(0, 157)}...`
       : summary || 'Join this group at Christ Fellowship Church';
-  return createMeta({
+  // Groups Finder 2.0 flag (GROUP_FINDER_V2): the generated share card.
+  const image = data.shareImage ?? undefined;
+  const tags = createMeta({
     title: groupName,
     description,
+    image,
     // Private groups are unlisted: loadable by shared GUID, not by search/crawlers.
     noIndex: data.isPublic === false,
   });
+  if (image) {
+    // Lets Facebook render the image on the first share, before it fetches it.
+    tags.push(
+      { property: 'og:image:width', content: '1200' },
+      { property: 'og:image:height', content: '630' },
+    );
+  }
+  return tags;
 };
