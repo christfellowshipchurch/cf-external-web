@@ -1,7 +1,7 @@
+import { GroupRemindMeSheet } from '~/components/group-remind-me/group-remind-me-sheet.component';
 import { SectionTitle } from '~/components';
 import { Link } from 'react-router';
 
-import { GroupFinderNotifyModal } from '~/components/modals';
 import Icon from '~/primitives/icon';
 import { talkToTeamHref } from '~/routes/groups_.talk-to-our-team/talk-to-team-form';
 
@@ -90,7 +90,7 @@ export function NeedAHand({ showRemindMe }: { showRemindMe: boolean }) {
                 </p>
               </div>
             </div>
-            <GroupFinderNotifyModal>
+            <GroupRemindMeSheet>
               <button
                 type='button'
                 className='inline-flex items-center gap-2 self-start px-0 text-base font-bold text-ocean hover:text-navy md:self-center md:px-2'
@@ -98,7 +98,7 @@ export function NeedAHand({ showRemindMe }: { showRemindMe: boolean }) {
                 Remind me
                 <Icon name='arrowRight' size={18} color='currentColor' />
               </button>
-            </GroupFinderNotifyModal>
+            </GroupRemindMeSheet>
           </div>
         )}
       </div>

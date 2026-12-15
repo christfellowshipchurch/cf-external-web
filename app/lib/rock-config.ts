@@ -29,6 +29,30 @@ export const ContentItemIds = {
   groupsLaunchNotify: 21402,
 };
 
+/**
+ * Each campus's "Semester Launch Interest" group (type 144), keyed by Rock
+ * campus id: the list Notify Me and Remind me add people to.
+ */
+export const LaunchReminderGroupIdsByCampusId: Record<number, number> = {
+  1: 1098659, // Vero Beach
+  2: 1098654, // Palm Beach Gardens
+  3: 1098657, // Royal Palm Beach
+  4: 1098649, // Downtown West Palm Beach
+  5: 1098658, // Stuart
+  6: 1098647, // Boynton Beach
+  7: 1098650, // Español Palm Beach Gardens
+  8: 1098651, // Español Royal Palm Beach
+  9: 1098648, // Online
+  10: 1098441, // Belle Glade
+  12: 1098653, // Okeechobee
+  13: 1098655, // Port St. Lucie
+  14: 1098652, // Jupiter
+  17: 1098646, // Boca Raton
+  19: 1331565, // Westlake
+  20: 1098656, // Riviera
+  21: 1331564, // Trinity
+};
+
 export const ContentChannelIds = {
   articles: 43,
   default: 85,

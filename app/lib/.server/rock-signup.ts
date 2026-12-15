@@ -16,11 +16,15 @@ import { fetchCampuses } from './rock-campuses';
 import { escapeOData } from './rock-utils';
 import { launchRockWorkflow } from './rock-workflow';
 
+/**
+ * Most forms send both contacts. Remind me (CFDP-4645) sends one: lookup steps
+ * for the missing contact are skipped and nothing is written for it.
+ */
 export interface SignupPersonInput {
   firstName: string;
   lastName: string;
-  email: string;
-  phoneNumber: string;
+  email?: string;
+  phoneNumber?: string;
 }
 
 export type GroupClassSignupTarget = 'group' | 'class';
@@ -87,56 +91,70 @@ export const findOrCreateRockPersonForSignup = async (
   input: SignupPersonInput,
 ): Promise<string> => {
   const { firstName, lastName, email, phoneNumber } = input;
-  const { significantNumber, countryCode } = parsePhoneNumberUtil(phoneNumber);
+  const { significantNumber, countryCode } = phoneNumber
+    ? parsePhoneNumberUtil(phoneNumber)
+    : { significantNumber: '', countryCode: undefined };
+  const contact = { email, phoneNumber };
+  // A number with 10 digits can still fail to parse (0000000000). With no
+  // email either, we'd create a person nobody can reach.
+  if (!email && !significantNumber) {
+    throw new Error('A usable email or phone number is required');
+  }
 
   // Step 1: Check by email login
-  const emailLogin = await fetchUserLogin(email);
+  const emailLogin = email ? await fetchUserLogin(email) : null;
   if (
     emailLogin &&
     (await personNameMatches(emailLogin.personId, firstName, lastName))
   ) {
-    await updatePerson(emailLogin.personId.toString(), { email, phoneNumber });
+    await updatePerson(emailLogin.personId.toString(), contact);
     return emailLogin.personId.toString();
   }
 
   // Step 2: Check by phone login
-  const phoneLogin = await fetchUserLogin(significantNumber);
+  const phoneLogin = significantNumber
+    ? await fetchUserLogin(significantNumber)
+    : null;
   if (
     phoneLogin &&
     (await personNameMatches(phoneLogin.personId, firstName, lastName))
   ) {
-    await updatePerson(phoneLogin.personId.toString(), { email, phoneNumber });
+    await updatePerson(phoneLogin.personId.toString(), contact);
     return phoneLogin.personId.toString();
   }
 
   // Step 3: Query People by first name, last name, and email
-  const peopleByEmail = await fetchPeople({
-    endpoint: 'People',
-    queryParams: {
-      $filter: `FirstName eq '${escapeOData(firstName)}' and LastName eq '${escapeOData(lastName)}' and Email eq '${escapeOData(email)}'`,
-      $select: 'Id',
-    },
-    ttl: TTL.NONE,
-  });
+  const peopleByEmail = email
+    ? await fetchPeople({
+        endpoint: 'People',
+        queryParams: {
+          $filter: `FirstName eq '${escapeOData(firstName)}' and LastName eq '${escapeOData(lastName)}' and Email eq '${escapeOData(email)}'`,
+          $select: 'Id',
+        },
+        ttl: TTL.NONE,
+      })
+    : null;
 
   const personByEmail = Array.isArray(peopleByEmail)
     ? peopleByEmail[0]
     : peopleByEmail;
 
   if (personByEmail?.id) {
-    await updatePerson(personByEmail.id.toString(), { email, phoneNumber });
+    await updatePerson(personByEmail.id.toString(), contact);
     return personByEmail.id.toString();
   }
 
   // Step 4: Query PhoneNumbers by significant number, then verify name match
-  const phoneEntries = await fetchPhoneNumbers({
-    endpoint: 'PhoneNumbers',
-    queryParams: {
-      $select: 'PersonId',
-      $filter: `Number eq '${escapeOData(significantNumber)}'`,
-    },
-    ttl: TTL.NONE,
-  });
+  const phoneEntries = significantNumber
+    ? await fetchPhoneNumbers({
+        endpoint: 'PhoneNumbers',
+        queryParams: {
+          $select: 'PersonId',
+          $filter: `Number eq '${escapeOData(significantNumber)}'`,
+        },
+        ttl: TTL.NONE,
+      })
+    : null;
 
   const phoneEntriesArr = Array.isArray(phoneEntries)
     ? phoneEntries
@@ -148,24 +166,29 @@ export const findOrCreateRockPersonForSignup = async (
     if (!entry.personId) continue;
 
     if (await personNameMatches(entry.personId, firstName, lastName)) {
-      await updatePerson(entry.personId.toString(), { email, phoneNumber });
+      await updatePerson(entry.personId.toString(), contact);
       return entry.personId.toString();
     }
   }
 
   // Step 5: No match found — create a new person directly
   const newPersonId = await createUserProfile({
-    email,
+    ...(email ? { email } : {}),
     FirstName: firstName,
     LastName: lastName,
   });
   const newPersonIdString = getCreatedPersonId(newPersonId);
-  if (countryCode) {
-    await createPhoneNumberInRock({
+  if (phoneNumber && countryCode) {
+    const phoneSaved = await createPhoneNumberInRock({
       personId: newPersonIdString,
       phoneNumber,
       countryCode,
     });
+    // With no email, the phone is the only way to reach them; don't report
+    // success for a person nobody can contact.
+    if (!phoneSaved && !email) {
+      throw new Error('Unable to save the phone number');
+    }
   }
   return newPersonIdString;
 };
@@ -220,6 +243,8 @@ interface NewGroupMember {
   personId: string | number;
   groupRoleId: number;
   groupMemberStatus: number;
+  /** Rock's CommunicationType (Email 1, SMS 2); left out when not given. */
+  communicationPreference?: number;
 }
 
 /** Adds a person to a group. Returns the new member's Id and Guid. */
@@ -228,6 +253,7 @@ export const addRockGroupMember = async ({
   personId,
   groupRoleId,
   groupMemberStatus,
+  communicationPreference,
 }: NewGroupMember): Promise<{ id: number | null; guid?: string }> => {
   // v2 requires the group's type.
   const group = await fetchGroups({
@@ -246,6 +272,9 @@ export const addRockGroupMember = async ({
     GroupMemberStatus: groupMemberStatus,
     IsArchived: false,
     IsSystem: false,
+    ...(communicationPreference
+      ? { CommunicationPreference: communicationPreference }
+      : {}),
   })) as { id?: number; guid?: string } | null;
   return { id: created?.id ?? null, guid: created?.guid };
 };
