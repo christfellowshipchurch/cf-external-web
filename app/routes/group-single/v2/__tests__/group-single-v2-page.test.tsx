@@ -143,6 +143,29 @@ describe('GroupSingleV2Content', () => {
     expect(screen.getByText('Kids')).toBeInTheDocument();
   });
 
+  it('keeps the group’s campus as a choice when Rock’s campus list lacks it', async () => {
+    const user = userEvent.setup();
+    renderWithRouter(
+      <GroupSingleV2Content
+        hit={createGroup({ campusName: 'Jupiter' })}
+        nextMeetingDate={null}
+        formStartedAt={123}
+      />,
+    );
+
+    await user.click(
+      screen.getAllByRole('button', { name: 'I’m interested' })[0],
+    );
+    await user.selectOptions(
+      screen.getByLabelText('Campus'),
+      await screen.findByRole('option', { name: 'Stuart Campus' }),
+    );
+
+    expect(
+      screen.getByRole('option', { name: 'Jupiter Campus' }),
+    ).toBeInTheDocument();
+  });
+
   it('checks the I’m interested form on Send, then live, and shows the sent page', async () => {
     const user = userEvent.setup();
     vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
@@ -223,6 +246,11 @@ describe('GroupSingleV2Content', () => {
       name: 'You’re all set!',
     });
     expect(sentHeading).toHaveFocus();
+    // "Haven't heard back?" opens Talk to our team (CFDP-4633).
+    expect(screen.getByRole('link', { name: 'Contact' })).toHaveAttribute(
+      'href',
+      '/groups/talk-to-our-team',
+    );
     expect(posted).toEqual([
       expect.objectContaining({
         groupId: '1',

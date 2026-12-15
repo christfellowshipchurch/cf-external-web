@@ -1,25 +1,26 @@
-import { HelpMeFindAGroupModal } from '~/components/modals';
+import { Link, useLocation } from 'react-router';
+
 import { cn } from '~/lib/utils';
 import Icon from '~/primitives/icon';
+import { talkToTeamHref } from '~/routes/groups_.talk-to-our-team/talk-to-team-form';
 
 const TALK_TO_TEAM_COPY =
   'Tell us what you’re hoping for. A real person will reach out and help.';
 
-/** Opens the Help Me Find a Group form, which stands in for the new team form until it ships. */
+/** Links to Talk to our team, passing this search so the form can include it. */
 function TalkToOurTeamButton({ className }: { className?: string }) {
+  const { pathname, search } = useLocation();
   return (
-    <HelpMeFindAGroupModal>
-      <button
-        type='button'
-        className={cn(
-          'inline-flex h-[52px] items-center justify-center gap-2 rounded-[10px] bg-ocean px-[26px] text-base font-bold leading-[1.3] text-white transition-colors hover:bg-navy',
-          className,
-        )}
-      >
-        Talk to our team
-        <Icon name='arrowRight' size={18} color='white' />
-      </button>
-    </HelpMeFindAGroupModal>
+    <Link
+      to={talkToTeamHref(pathname + search)}
+      className={cn(
+        'inline-flex h-[52px] items-center justify-center gap-2 rounded-[10px] bg-ocean px-[26px] text-base font-bold leading-[1.3] text-white transition-colors hover:bg-navy',
+        className,
+      )}
+    >
+      Talk to our team
+      <Icon name='arrowRight' size={18} color='white' />
+    </Link>
   );
 }
 
