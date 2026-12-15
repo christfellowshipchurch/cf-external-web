@@ -40,12 +40,17 @@ const getAttrValue = (
 
 const getSeries = async (seriesPath: string) => {
   const fetchSeries = isGuid(seriesPath)
-    ? await fetchDefinedValues({ guid: seriesPath, attributes: 'simple' })
+    ? await fetchDefinedValues({
+        guid: seriesPath,
+        fields: ['Guid', 'Value'],
+        attributes: 'simple',
+      })
     : await fetchDefinedValuesByAttribute({
         endpoint: 'DefinedValues/GetByAttributeValue',
         queryParams: {
           attributeKey: 'Url',
           value: seriesPath,
+          $select: 'Guid,Value',
           loadAttributes: 'simple',
         },
       });
