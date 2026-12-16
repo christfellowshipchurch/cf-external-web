@@ -17,6 +17,7 @@ import {
   type PlaceSuggestion,
   type StartingPoint,
 } from '../place-search';
+import { useGroupFinderCopy } from '../group-finder-copy';
 import { StartingPointMap } from './starting-point-map.component';
 
 const SUGGESTION_DEBOUNCE_MS = 250;
@@ -43,6 +44,8 @@ export function StartingPointPicker({
   radiusMiles: number | null;
   onConfirm: (point: StartingPoint) => void;
 }) {
+  const copy = useGroupFinderCopy();
+  const t = copy.picker;
   const [draft, setDraft] = useState<StartingPoint | null>(value);
   const [query, setQuery] = useState('');
   const [suggestions, setSuggestions] = useState<PlaceSuggestion[]>([]);
@@ -86,6 +89,7 @@ export function StartingPointPicker({
           apiKey,
           input,
           sessionTokenRef.current,
+          { zip: t.suggestionZip, city: t.suggestionCity },
         );
         if (!cancelled) setSuggestions(next);
       } catch (e) {
@@ -97,7 +101,7 @@ export function StartingPointPicker({
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [open, apiKey, query]);
+  }, [open, apiKey, query, t]);
 
   const choose = (point: StartingPoint) => {
     setDraft(point);
@@ -128,17 +132,10 @@ export function StartingPointPicker({
   const chooseSuggestion = (suggestion: PlaceSuggestion) => {
     // A session ends when a place is picked; the next search starts a new one.
     sessionTokenRef.current = undefined;
-    void run(
-      () => resolvePlaceSuggestion(suggestion),
-      'We couldn’t find that place. Try another city or ZIP code.',
-    );
+    void run(() => resolvePlaceSuggestion(suggestion), t.placeNotFound);
   };
 
-  const chooseZip = (zip: string) =>
-    run(
-      () => geocodeZip(zip),
-      'We couldn’t find that ZIP code. Check it and try again.',
-    );
+  const chooseZip = (zip: string) => run(() => geocodeZip(zip), t.zipNotFound);
 
   const useCurrentLocation = () => {
     setBusy(true);
@@ -149,12 +146,23 @@ export function StartingPointPicker({
         choose({
           lat: position.coords.latitude,
           lng: position.coords.longitude,
-          label: 'Your current location',
+          label: t.currentLocation,
         });
       },
       (geoError) => {
         setBusy(false);
-        setError(getGeolocationUserMessage(geoError));
+        const messages = t.geolocation;
+        setError(
+          messages
+            ? geoError.code === geoError.PERMISSION_DENIED
+              ? messages.denied
+              : geoError.code === geoError.POSITION_UNAVAILABLE
+                ? messages.unavailable
+                : geoError.code === geoError.TIMEOUT
+                  ? messages.timeout
+                  : messages.other
+            : getGeolocationUserMessage(geoError),
+        );
       },
     );
   };
@@ -163,8 +171,7 @@ export function StartingPointPicker({
     const input = query.trim();
     if (isZipCode(input)) void chooseZip(input);
     else if (suggestions[0]) chooseSuggestion(suggestions[0]);
-    else if (input)
-      setError('Pick a city from the list, or type a 5-digit ZIP code.');
+    else if (input) setError(t.pickFromList);
   };
 
   const confirm = () => {
@@ -197,14 +204,14 @@ export function StartingPointPicker({
           setMobileView('search');
         }}
         onFocus={() => setMobileView('search')}
-        placeholder='City or ZIP code'
-        aria-label='Search for a city or ZIP code'
+        placeholder={t.placeholder}
+        aria-label={t.searchLabel}
         className='min-w-0 flex-1 bg-transparent text-base text-text-primary outline-none placeholder:text-[#909090] [&::-webkit-search-cancel-button]:hidden'
       />
       {query ? (
         <button
           type='button'
-          aria-label='Clear search'
+          aria-label={copy.searchField.clear}
           className='shrink-0 text-text-secondary'
           onClick={() => setQuery('')}
         >
@@ -219,8 +226,8 @@ export function StartingPointPicker({
       <ul className='flex flex-col'>
         <PickerRow
           icon='currentLocation'
-          title='Use my current location'
-          subtitle='Uses your device’s location'
+          title={t.useCurrentLocation}
+          subtitle={t.usesDeviceLocation}
           accent
           disabled={busy}
           onClick={useCurrentLocation}
@@ -228,8 +235,8 @@ export function StartingPointPicker({
         {zipOption ? (
           <PickerRow
             icon='map'
-            title={`ZIP code ${zipOption}`}
-            subtitle='Search this ZIP code'
+            title={t.zipCode(zipOption)}
+            subtitle={t.searchZip}
             disabled={busy}
             onClick={() => void chooseZip(zipOption)}
           />
@@ -248,7 +255,7 @@ export function StartingPointPicker({
           <PickerRow
             icon='map'
             title={draft.label}
-            subtitle='Selected starting point'
+            subtitle={t.selected}
             selected
             onClick={() => setMobileView('map')}
           />
@@ -265,13 +272,11 @@ export function StartingPointPicker({
       ) : null}
       {busy ? (
         <p aria-live='polite' className='mt-3 text-sm text-text-secondary'>
-          Finding that place…
+          {t.finding}
         </p>
       ) : null}
       <p className='mt-4 text-xs text-text-secondary'>
-        {apiKey
-          ? 'Tip: you can also type a ZIP code.'
-          : 'Type a 5-digit ZIP code, or use your current location.'}
+        {apiKey ? t.tipZip : t.typeZip}
       </p>
     </div>
   );
@@ -281,14 +286,12 @@ export function StartingPointPicker({
       apiKey={apiKey}
       center={draft}
       radiusMiles={radiusMiles}
-      onDragEnd={(center) => setDraft({ ...center, label: 'Pin on the map' })}
+      onDragEnd={(center) => setDraft({ ...center, label: t.pinOnMap })}
     />
   );
 
   const radiusHint =
-    radiusMiles != null
-      ? `Drag the map to fine-tune. The shaded area is about ${radiusMiles} miles around you.`
-      : 'Drag the map to fine-tune your starting point.';
+    radiusMiles != null ? t.radiusHint(radiusMiles) : t.dragHint;
 
   const setButton = (
     <button
@@ -297,7 +300,7 @@ export function StartingPointPicker({
       onClick={confirm}
       className='min-h-12 w-full rounded-lg bg-ocean px-4 text-base font-semibold text-white transition-colors hover:bg-navy disabled:cursor-not-allowed disabled:opacity-50'
     >
-      Set starting point
+      {t.set}
     </button>
   );
 
@@ -332,11 +335,14 @@ export function StartingPointPicker({
             )}
           >
             <div className='flex items-center gap-3 md:justify-between'>
-              <Dialog.Close aria-label='Close' className='text-navy md:order-2'>
+              <Dialog.Close
+                aria-label={t.close}
+                className='text-navy md:order-2'
+              >
                 <Icon name='x' size={24} />
               </Dialog.Close>
               <Dialog.Title className='text-xl font-bold text-navy'>
-                Starting point
+                {t.title}
               </Dialog.Title>
             </div>
             {searchField}
@@ -355,7 +361,7 @@ export function StartingPointPicker({
             <div className='absolute inset-x-4 top-4 flex items-center gap-2 md:hidden'>
               <button
                 type='button'
-                aria-label='Back to search'
+                aria-label={t.backToSearch}
                 className='flex size-11 shrink-0 items-center justify-center rounded-full bg-white text-navy shadow-md'
                 onClick={() => setMobileView('search')}
               >
@@ -368,7 +374,7 @@ export function StartingPointPicker({
               >
                 <Icon name='search' size={18} className='shrink-0' />
                 <span className='truncate'>
-                  {draft?.label ?? 'City or ZIP code'}
+                  {draft?.label ?? t.placeholder}
                 </span>
               </button>
             </div>
@@ -379,15 +385,13 @@ export function StartingPointPicker({
               className='absolute bottom-[184px] right-4 flex items-center gap-1.5 rounded-full bg-white px-3 py-2 text-sm font-semibold text-ocean shadow-md disabled:opacity-50 md:bottom-4'
             >
               <Icon name='currentLocation' size={16} />
-              Use my location
+              {t.useMyLocation}
             </button>
             {/* Mobile bottom card: where the pin is, and confirm. */}
             <div className='absolute inset-x-0 bottom-0 flex flex-col gap-2 rounded-t-3xl bg-white p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-[0_-10px_36px_-12px_rgba(15,23,42,0.2)] md:hidden'>
               <p className='flex items-center gap-2 text-base font-bold text-navy'>
                 <Icon name='map' size={20} className='shrink-0' />
-                <span className='truncate'>
-                  {draft?.label ?? 'Pick a starting point'}
-                </span>
+                <span className='truncate'>{draft?.label ?? t.pick}</span>
               </p>
               <p className='text-sm text-text-secondary'>{radiusHint}</p>
               {error ? (

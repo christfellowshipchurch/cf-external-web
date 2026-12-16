@@ -4,6 +4,7 @@ import { FinderStickyBar } from '~/components/finders/finder-sticky-bar.componen
 import { cn } from '~/lib/utils';
 import { Icon } from '~/primitives/icon/icon';
 import type { AppliedFilterChip } from '../group-filter-options';
+import { useGroupFinderCopy } from '../group-finder-copy';
 import { GroupSearchField } from './group-search-field.component';
 
 /** How far the page scrolls before the bar slims down. */
@@ -36,6 +37,7 @@ export function GroupFinderFiltersBar({
   onClearAll: () => void;
   onOpenFilters: () => void;
 }) {
+  const copy = useGroupFinderCopy();
   const [slim, setSlim] = useState(false);
   const filterCount = chips.length;
   const expanded = filterCount > 0 && !slim;
@@ -92,7 +94,9 @@ export function GroupFinderFiltersBar({
               onClick={onOpenFilters}
               aria-haspopup='dialog'
               aria-label={
-                filterCount > 0 ? `Filters, ${filterCount} applied` : 'Filters'
+                filterCount > 0
+                  ? copy.header.filtersApplied(filterCount)
+                  : copy.header.filters
               }
               className={cn(
                 'flex min-w-0 shrink-0 items-center gap-2 rounded-xl px-4 text-navy transition-colors hover:bg-[#D3EAF3] md:flex-1',
@@ -102,10 +106,10 @@ export function GroupFinderFiltersBar({
               )}
             >
               <Icon name='slider' size={20} className='shrink-0' />
-              <span className='text-base font-bold'>Filters</span>
+              <span className='text-base font-bold'>{copy.header.filters}</span>
               {filterCount === 0 && !slim ? (
                 <span className='hidden truncate text-sm text-text-secondary lg:inline'>
-                  Day, place, people, interests
+                  {copy.filtersBar.hint}
                 </span>
               ) : null}
               {/* Collapsed, the count sits at the far right; expanded, next to the label. */}
@@ -119,7 +123,7 @@ export function GroupFinderFiltersBar({
                 onClick={onClearAll}
                 className='ml-auto hidden text-sm font-bold text-ocean md:block'
               >
-                Clear all
+                {copy.filtersBar.clearAll}
               </button>
             ) : null}
           </div>
@@ -130,7 +134,7 @@ export function GroupFinderFiltersBar({
                   <button
                     type='button'
                     onClick={() => onRemoveChip(chip)}
-                    aria-label={`Remove ${chip.label}`}
+                    aria-label={copy.filtersBar.remove(chip.label)}
                     className='inline-flex max-w-full items-center gap-1 rounded-full bg-white py-[5px] pl-[11px] pr-2 text-[13px] font-bold text-navy transition-colors hover:bg-white/70'
                   >
                     <span className='truncate'>{chip.label}</span>
