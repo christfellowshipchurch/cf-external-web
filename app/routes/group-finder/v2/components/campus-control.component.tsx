@@ -4,6 +4,7 @@ import { useRefinementList } from 'react-instantsearch';
 import { cn } from '~/lib/utils';
 import { Icon } from '~/primitives/icon/icon';
 
+import { useGroupFinderCopy } from '../group-finder-copy';
 import { formatCampusLabel } from './group-hit-v2.component';
 
 type LatLng = { lat: number; lng: number };
@@ -28,8 +29,8 @@ function campusListLabel(value: string) {
   });
 }
 
-function formatMiles(miles: number) {
-  return `${miles < 10 ? Math.round(miles * 10) / 10 : Math.round(miles)} mi away`;
+function roundMiles(miles: number) {
+  return miles < 10 ? Math.round(miles * 10) / 10 : Math.round(miles);
 }
 
 /**
@@ -51,6 +52,7 @@ export function GroupFinderCampusControl({
   /** Drops the campus and the switch in one URL write. */
   onClear: () => void;
 }) {
+  const copy = useGroupFinderCopy();
   const { items, refine } = useRefinementList({
     attribute: 'campusName',
     limit: 50,
@@ -116,12 +118,12 @@ export function GroupFinderCampusControl({
           className='flex w-full flex-col gap-1 px-4 pb-3 pt-3 text-left'
         >
           <span className='text-xs font-bold uppercase tracking-wider text-white/70'>
-            Your campus
+            {copy.campus.yourCampus}
           </span>
           <span className='flex w-full items-center gap-2'>
             <Icon name='church' size={20} className='shrink-0' />
             <span className='min-w-0 flex-1 truncate text-lg font-bold'>
-              {selected ? campusListLabel(selected) : 'Choose your campus'}
+              {selected ? campusListLabel(selected) : copy.campus.choose}
             </span>
             <Icon
               name={listOpen ? 'chevronUp' : 'chevronDown'}
@@ -132,7 +134,7 @@ export function GroupFinderCampusControl({
         </button>
         <div className='mx-4 flex items-center justify-between gap-3 border-t border-white/20 py-3'>
           <label htmlFor={switchId} className='text-sm'>
-            Only groups from this campus
+            {copy.campus.onlyThisCampus}
           </label>
           <button
             id={switchId}
@@ -155,9 +157,7 @@ export function GroupFinderCampusControl({
           </button>
         </div>
       </div>
-      <p className='text-xs text-text-secondary'>
-        A group&apos;s campus can differ from where it meets.
-      </p>
+      <p className='text-xs text-text-secondary'>{copy.campus.differs}</p>
 
       {listOpen ? (
         <div
@@ -174,8 +174,8 @@ export function GroupFinderCampusControl({
               type='search'
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder='Search campuses'
-              aria-label='Search campuses'
+              placeholder={copy.campus.search}
+              aria-label={copy.campus.search}
               className='min-w-0 flex-1 bg-transparent text-base text-text-primary outline-none placeholder:text-[#909090] md:text-sm'
             />
           </div>
@@ -183,9 +183,9 @@ export function GroupFinderCampusControl({
             {visible.map((campus) => {
               const isSelected = campus.value === selected;
               const detail = campus.isOnline
-                ? 'Meets by video · any location'
+                ? copy.campus.online
                 : campus.miles != null
-                  ? formatMiles(campus.miles)
+                  ? copy.card.milesAway(roundMiles(campus.miles))
                   : null;
               return (
                 <li
@@ -220,7 +220,7 @@ export function GroupFinderCampusControl({
                             isSelected && 'text-ocean',
                           )}
                         >
-                          {[isSelected && 'Your campus', detail]
+                          {[isSelected && copy.campus.yourCampus, detail]
                             .filter(Boolean)
                             .join(' · ')}
                         </span>
@@ -237,7 +237,7 @@ export function GroupFinderCampusControl({
             })}
             {visible.length === 0 ? (
               <li className='py-3 text-sm text-text-secondary'>
-                No campus matches “{search}”.
+                {copy.campus.noMatch(search)}
               </li>
             ) : null}
           </ul>
@@ -247,7 +247,7 @@ export function GroupFinderCampusControl({
               onClick={onClear}
               className='self-start text-sm font-semibold text-ocean'
             >
-              Clear campus
+              {copy.campus.clear}
             </button>
           ) : null}
         </div>

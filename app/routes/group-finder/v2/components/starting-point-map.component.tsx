@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 
 import { cn } from '~/lib/utils';
 import { Icon } from '~/primitives/icon/icon';
+import { useGroupFinderCopy } from '../group-finder-copy';
 import { DEFAULT_MAP_CENTER, loadGoogleMapsLibrary } from '../place-search';
 
 const METERS_PER_MILE = 1609.344;
@@ -30,6 +31,7 @@ export function StartingPointMap({
   onDragEnd: (center: LatLng) => void;
   className?: string;
 }) {
+  const copy = useGroupFinderCopy();
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<google.maps.Map | null>(null);
   const circleRef = useRef<google.maps.Circle | null>(null);
@@ -146,8 +148,8 @@ export function StartingPointMap({
       ) : (
         <div className='absolute inset-0 flex items-center justify-center p-6 text-center text-sm text-text-secondary'>
           {status === 'loading'
-            ? 'Loading map…'
-            : 'The map isn’t available right now. You can still search for a city or ZIP code.'}
+            ? copy.picker.mapLoading
+            : copy.picker.mapUnavailable}
         </div>
       )}
     </div>

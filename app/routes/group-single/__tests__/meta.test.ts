@@ -29,4 +29,46 @@ describe('group-single metadata', () => {
 
     expect(robots).toMatchObject({ content: 'index, follow' });
   });
+
+  describe('share image', () => {
+    const SHARE =
+      'https://www.christfellowship.church/api/group-share-image/3C69D26A-B472-4BDC-B7EE-400001AE2C97';
+
+    function tagsFor(shareImage: string | null) {
+      const tags = metaFor({
+        group: { title: 'Advent Study', summary: 'An Advent study.' },
+        isPublic: true,
+        shareImage,
+      } as LoaderReturnType);
+      const find = (key: string) =>
+        tags?.find(
+          (entry) =>
+            ('property' in entry && entry.property === key) ||
+            ('name' in entry && entry.name === key),
+        ) as { content: string } | undefined;
+      return {
+        og: find('og:image')?.content,
+        twitter: find('twitter:image')?.content,
+        width: find('og:image:width')?.content,
+        height: find('og:image:height')?.content,
+      };
+    }
+
+    it("uses the group's generated card at 1200×630", () => {
+      expect(tagsFor(SHARE)).toEqual({
+        og: SHARE,
+        twitter: SHARE,
+        width: '1200',
+        height: '630',
+      });
+    });
+
+    it('keeps the site default without a card (flag off)', () => {
+      const { og, twitter, width } = tagsFor(null);
+
+      expect(og).toMatch(/\/assets\/images\/metadata_image\.jpg$/);
+      expect(twitter).toBe(og);
+      expect(width).toBeUndefined();
+    });
+  });
 });

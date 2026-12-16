@@ -58,6 +58,9 @@ export default defineConfig(async ({ isSsrBuild, command, mode }) => {
         command === 'build' ? ['fs', 'path', 'url', 'react-router'] : undefined,
     },
     plugins,
+    // Lets the group share image import resvg's wasm with `?inline`, so it ships
+    // inside the server bundle instead of relying on Vercel's file tracing.
+    assetsInclude: ['**/*.wasm'],
     optimizeDeps: {
       exclude: ['ioredis'],
     },

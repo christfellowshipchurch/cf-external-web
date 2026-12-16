@@ -8,6 +8,7 @@ import {
   GROUP_FINDER_PARAMS,
   GROUP_FINDER_RADIUS_STOPS,
 } from '../../group-finder-url-state';
+import { useGroupFinderCopy } from '../group-finder-copy';
 import { isNoLimitRadius } from '../hard-search-params';
 import type { StartingPoint } from '../place-search';
 import { StartingPointPicker } from './starting-point-picker.component';
@@ -99,6 +100,8 @@ export function GroupFinderDistanceControl({
   onRadiusChange: (radius: number) => void;
   onOnlineOnlyChange: (onlineOnly: boolean) => void;
 }) {
+  const copy = useGroupFinderCopy();
+  const t = copy.distance;
   const [pickerOpen, setPickerOpen] = useState(false);
   const save = usePendingStartingPoint(startingPoint);
   const changeStartingPoint = (point: StartingPoint | null) => {
@@ -126,12 +129,12 @@ export function GroupFinderDistanceControl({
           radiusDisabled && 'opacity-50',
         )}
       >
-        <span>Groups within</span>
+        <span>{t.groupsWithin}</span>
         <span className='inline-flex items-center gap-1 rounded-md bg-[#E3F2F8] px-2 py-0.5 font-bold text-navy'>
           <Icon name='car' size={16} />
           {radiusLabel(radius)}
         </span>
-        <span>of</span>
+        <span>{t.of}</span>
         {shownPoint ? (
           <span className='inline-flex min-w-0 max-w-full items-center gap-1'>
             <button
@@ -146,7 +149,7 @@ export function GroupFinderDistanceControl({
             </button>
             <button
               type='button'
-              aria-label='Remove starting point'
+              aria-label={t.removeStartingPoint}
               disabled={radiusDisabled || save.saving}
               onClick={() => changeStartingPoint(null)}
               className='shrink-0 text-text-secondary disabled:cursor-not-allowed disabled:opacity-40'
@@ -163,18 +166,18 @@ export function GroupFinderDistanceControl({
             className='inline-flex items-center gap-1 rounded-md border-2 border-dashed border-ocean px-2 py-0.5 font-bold text-ocean disabled:cursor-not-allowed disabled:border-[#DEE0E3] disabled:text-text-secondary'
           >
             {mapIcon}
-            Add your location
+            {t.addLocation}
           </button>
         )}
       </div>
       {save.failed ? (
         <p role='alert' className='-mt-2 text-sm text-[#B42318]'>
-          We couldn’t update your starting point. Try again.
+          {t.saveFailed}
         </p>
       ) : null}
       {save.saving ? (
         <p role='status' className='sr-only'>
-          Saving your starting point
+          {t.saving}
         </p>
       ) : null}
 
@@ -191,7 +194,7 @@ export function GroupFinderDistanceControl({
           onValueChange={([index]) =>
             onRadiusChange(GROUP_FINDER_RADIUS_STOPS[index])
           }
-          aria-label='Distance'
+          aria-label={t.distance}
         >
           <RadixSlider.Track className='relative h-1 grow rounded-full bg-[#E5E7EB]'>
             <RadixSlider.Range className='absolute h-1 rounded-full bg-ocean' />
@@ -210,9 +213,7 @@ export function GroupFinderDistanceControl({
           ))}
         </div>
         {!shownPoint && !radiusDisabled ? (
-          <p className='text-xs text-text-secondary'>
-            Add your location to limit groups by distance.
-          </p>
+          <p className='text-xs text-text-secondary'>{t.addToLimit}</p>
         ) : null}
       </div>
 
@@ -228,7 +229,7 @@ export function GroupFinderDistanceControl({
         )}
       >
         <Icon name='globe' size={16} />
-        Online only
+        {copy.chips.onlineOnly}
       </button>
 
       <StartingPointPicker
