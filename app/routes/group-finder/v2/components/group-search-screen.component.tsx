@@ -2,6 +2,7 @@ import * as Dialog from '@radix-ui/react-dialog';
 import { useEffect, useState } from 'react';
 
 import { Icon } from '~/primitives/icon/icon';
+import { useGroupFinderCopy } from '../group-finder-copy';
 import {
   addRecentGroupSearch,
   readRecentGroupSearches,
@@ -37,6 +38,7 @@ export function GroupSearchScreen({
   query: string | undefined;
   onSearch: (query: string) => void;
 }) {
+  const copy = useGroupFinderCopy();
   const [draft, setDraft] = useState(query ?? '');
   const [recent, setRecent] = useState<string[]>([]);
 
@@ -62,7 +64,9 @@ export function GroupSearchScreen({
           aria-describedby={undefined}
           className='fixed inset-0 z-[501] flex flex-col overflow-y-auto bg-white px-4 py-4 md:inset-x-auto md:left-1/2 md:top-24 md:bottom-auto md:max-h-[calc(100svh-8rem)] md:w-[36rem] md:-translate-x-1/2 md:rounded-3xl md:p-6 md:shadow-xl'
         >
-          <Dialog.Title className='sr-only'>Search groups</Dialog.Title>
+          <Dialog.Title className='sr-only'>
+            {copy.header.searchGroups}
+          </Dialog.Title>
           <form
             role='search'
             onSubmit={(event) => {
@@ -83,13 +87,13 @@ export function GroupSearchScreen({
                 enterKeyHint='search'
                 value={draft}
                 onChange={(event) => setDraft(event.target.value)}
-                placeholder='Search groups or leaders'
-                aria-label='Search groups'
+                placeholder={copy.searchField.placeholder}
+                aria-label={copy.header.searchGroups}
                 className='min-w-0 flex-1 text-base text-text-primary placeholder:text-[#9AA3AB] focus:outline-none'
               />
             </div>
             <Dialog.Close className='shrink-0 text-base font-bold text-ocean'>
-              Cancel
+              {copy.searchScreen.cancel}
             </Dialog.Close>
           </form>
 
@@ -99,7 +103,7 @@ export function GroupSearchScreen({
                 id='group-search-recent'
                 className='text-xs font-bold uppercase tracking-[0.08em] text-text-secondary'
               >
-                Recent
+                {copy.searchScreen.recent}
               </h2>
               <ul className='mt-1'>
                 {recent.map((item) => (
@@ -121,7 +125,7 @@ export function GroupSearchScreen({
                     </button>
                     <button
                       type='button'
-                      aria-label={`Remove ${item} from recent searches`}
+                      aria-label={copy.searchScreen.removeRecent(item)}
                       onClick={() => setRecent(removeRecentGroupSearch(item))}
                       className='flex size-10 shrink-0 items-center justify-center text-text-secondary'
                     >
@@ -138,7 +142,7 @@ export function GroupSearchScreen({
               id='group-search-popular'
               className='text-xs font-bold uppercase tracking-[0.08em] text-text-secondary'
             >
-              Popular topics
+              {copy.searchScreen.popular}
             </h2>
             <ul className='mt-3 flex flex-wrap gap-2'>
               {POPULAR_GROUP_SEARCHES.map((topic) => (
@@ -149,7 +153,8 @@ export function GroupSearchScreen({
                     className='flex items-center gap-2 rounded-full border-[1.5px] border-[#D9E2E8] px-4 py-2.5 text-base font-semibold text-text-primary transition-colors hover:border-ocean'
                   >
                     <Icon name='searchAlt' size={14} color='currentColor' />
-                    {topic}
+                    {/* The index is English, so the search keeps the English topic. */}
+                    {copy.tagLabel(topic)}
                   </button>
                 </li>
               ))}
@@ -158,7 +163,7 @@ export function GroupSearchScreen({
 
           <p className='mt-6 flex items-center gap-3 rounded-2xl bg-[#E6F4FA] p-4 text-base leading-[1.4] text-text-primary'>
             <Icon name='searchAlt' size={18} className='shrink-0 text-ocean' />
-            Search by group name, leader, topic, or neighborhood.
+            {copy.searchScreen.hint}
           </p>
         </Dialog.Content>
       </Dialog.Portal>

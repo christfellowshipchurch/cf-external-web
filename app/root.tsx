@@ -5,6 +5,7 @@ import {
   Scripts,
   ScrollRestoration,
   data,
+  useLocation,
   useRouteLoaderData,
 } from 'react-router';
 import { type ReactNode } from 'react';
@@ -19,6 +20,7 @@ import { NavbarVisibilityProvider } from './providers/navbar-visibility-context'
 import { setupDevWebVitalsLogging } from '~/lib/dev-web-vitals';
 import { isPreviewMode } from '~/lib/.server/fetch-rock-data';
 import { NavigationHistoryTracker } from '~/lib/navigation-history';
+import type { LoaderReturnType as GroupFinderLoaderData } from './routes/group-finder/loader';
 
 export { ErrorBoundary } from './error';
 
@@ -42,9 +44,20 @@ export function Layout({ children }: { children: ReactNode }) {
   const loaderData = useRouteLoaderData<typeof loader>('root');
   const nonce = loaderData?.nonce;
   const algoliaAuditEnabled = loaderData?.algolia.auditEnabled === true;
+  // Groups Finder 2.0 in Spanish (CFDP-4638). The switch only changes the
+  // query string, which doesn't rerun the finder loader, so read the URL.
+  const { search } = useLocation();
+  const groupFinder = useRouteLoaderData<GroupFinderLoaderData>(
+    'routes/group-finder',
+  );
+  const lang =
+    groupFinder?.groupFinderV2 &&
+    new URLSearchParams(search).get('lang') === 'es'
+      ? 'es'
+      : 'en';
 
   return (
-    <html lang='en'>
+    <html lang={lang}>
       <head>
         {/* 1. CONSENT DEFAULT (Must be first) */}
         <script

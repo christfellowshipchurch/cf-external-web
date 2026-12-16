@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
 import { getGroupCardTags } from '../group-card-tags';
+import { GROUP_FINDER_COPY } from '../group-finder-copy';
+
+const es = GROUP_FINDER_COPY.es;
 
 const hit = (
   overrides: Partial<Parameters<typeof getGroupCardTags>[0]> = {},
@@ -195,5 +198,83 @@ describe('getGroupCardTags', () => {
     expect(
       getGroupCardTags(hit({ groupFor: 'Anyone' }), { groupFor: ['Anyone'] }),
     ).toEqual([{ label: 'Anyone', state: 'match' }]);
+  });
+
+  describe('in the Spanish finder', () => {
+    it('leads a Spanish group with “En español” and labels tags in Spanish', () => {
+      expect(
+        getGroupCardTags(
+          hit({
+            groupFor: 'Women',
+            language: 'Spanish',
+            topics: ['Bible Study', 'Prayer'],
+          }),
+          {},
+          es,
+        ),
+      ).toEqual([
+        { label: 'En español', state: 'plain' },
+        { label: 'Mujeres', state: 'plain' },
+        { label: 'Estudio bíblico', state: 'plain' },
+      ]);
+    });
+
+    it('keeps “En español” first when every other tag matches a pick', () => {
+      expect(
+        getGroupCardTags(
+          hit({
+            groupFor: 'Women',
+            language: 'Spanish',
+            topics: ['Bible Study', 'Prayer'],
+          }),
+          { groupFor: ['Women'], topics: ['Bible Study', 'Prayer'] },
+          es,
+        ),
+      ).toEqual([
+        { label: 'En español', state: 'plain' },
+        { label: 'Mujeres', state: 'match' },
+        { label: 'Estudio bíblico', state: 'match' },
+        { label: 'Oración', state: 'match' },
+      ]);
+    });
+
+    it('gives an English group no language tag', () => {
+      expect(
+        getGroupCardTags(
+          hit({ groupFor: 'Women', language: 'English', topics: ['Prayer'] }),
+          {},
+          es,
+        ),
+      ).toEqual([
+        { label: 'Mujeres', state: 'plain' },
+        { label: 'Oración', state: 'plain' },
+      ]);
+    });
+
+    it('shows one language tag, as a match, when Spanish is filtered', () => {
+      expect(
+        getGroupCardTags(
+          hit({ groupFor: 'Men', language: 'Spanish' }),
+          { language: ['Spanish'] },
+          es,
+        ),
+      ).toEqual([
+        { label: 'En español', state: 'match' },
+        { label: 'Hombres', state: 'plain' },
+      ]);
+    });
+
+    it('marks an English group missing (✕) when Spanish is filtered', () => {
+      expect(
+        getGroupCardTags(
+          hit({ language: 'English', topics: ['Prayer'] }),
+          { language: ['Spanish'] },
+          es,
+        ),
+      ).toEqual([
+        { label: 'En español', state: 'missing' },
+        { label: 'Oración', state: 'plain' },
+      ]);
+    });
   });
 });

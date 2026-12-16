@@ -8,8 +8,12 @@ import {
   type GroupCardTagState,
   getGroupCardTags,
 } from '../group-card-tags';
+import {
+  GROUP_FINDER_COPY,
+  type GroupFinderCopy,
+  useGroupFinderCopy,
+} from '../group-finder-copy';
 import { getGroupSearchMatch } from '../group-search-match';
-import { NEW_GROUP_LABEL, groupSizeRangeLabel } from '../group-size';
 import { useGroupSize } from '../use-group-size';
 
 const MAX_CARD_PHOTOS = 3;
@@ -130,11 +134,11 @@ const THEME_CLASSES: Record<
 };
 
 /** Screen-reader prefix for each tag state; the check / ✕ icons are hidden. */
-const TAG_STATE_LABELS: Record<GroupCardTagState, string> = {
-  match: 'Matches your filter: ',
-  missing: 'Does not match your filter: ',
-  plain: '',
-};
+function tagStateLabel(state: GroupCardTagState, copy: GroupFinderCopy) {
+  if (state === 'match') return copy.card.matchesFilter;
+  if (state === 'missing') return copy.card.missesFilter;
+  return '';
+}
 
 /**
  * Campus label for Groups Finder 2.0 (Austin's Figma note: always say
@@ -195,10 +199,13 @@ function groupHitCityLabel(
 }
 
 /** Whole miles from 10 up, one decimal below (e.g. "2.4 mi away", "12 mi away"). */
-export function formatDistanceMiles(meters: number): string {
+export function formatDistanceMiles(
+  meters: number,
+  copy: GroupFinderCopy = GROUP_FINDER_COPY.en,
+): string {
   const miles = meters / 1609.344;
   const rounded = miles < 10 ? Math.round(miles * 10) / 10 : Math.round(miles);
-  return `${rounded} mi away`;
+  return copy.card.milesAway(rounded);
 }
 
 function hasKnownGroupHitGeoloc(
@@ -245,21 +252,27 @@ export function formatCardTime(raw: string | null | undefined): string {
     : `${hours} ${period}`;
 }
 
-/** "Tuesday" + "6:00 PM" -> "Tuesdays at 6 PM"; drops whichever half is unset. */
+/**
+ * "Tuesday" + "6:00 PM" -> "Tuesdays at 6 PM" ("Martes a las 6 PM" in
+ * Spanish); drops whichever half is unset.
+ */
 export function formatGroupCardSchedule(
   meetingDay: string | null | undefined,
   meetingTime: string | null | undefined,
+  copy: GroupFinderCopy = GROUP_FINDER_COPY.en,
 ): string {
   const rawDay = (meetingDay ?? '').trim();
   const day = WEEKDAYS.includes(rawDay)
-    ? `${rawDay}s`
+    ? copy.card.days(rawDay)
     : rawDay === 'Not Specified'
       ? ''
       : rawDay;
   const time = formatCardTime(meetingTime);
 
   // Free-text times ("After service") read badly after "at".
-  if (day && time) return `${day}${/^\d/.test(time) ? ' at ' : ' · '}${time}`;
+  if (day && time) {
+    return `${day}${/^\d/.test(time) ? copy.card.at(time) : ' · '}${time}`;
+  }
   return day || time;
 }
 
@@ -363,6 +376,7 @@ export function NewGroupBadge({
   stacked?: boolean;
   className?: string;
 }) {
+  const copy = useGroupFinderCopy();
   return (
     <span
       className={cn(
@@ -377,11 +391,11 @@ export function NewGroupBadge({
       />
       {stacked ? (
         <span className='flex flex-col'>
-          <span>New group</span>
-          <span className='font-medium'>just getting started</span>
+          <span>{copy.card.newGroup}</span>
+          <span className='font-medium'>{copy.card.justStarting}</span>
         </span>
       ) : (
-        NEW_GROUP_LABEL
+        `${copy.card.newGroup} · ${copy.card.justStarting}`
       )}
     </span>
   );
@@ -407,6 +421,7 @@ export function GroupHitV2({
   selectedTagFilters?: GroupCardTagFilters;
 }) {
   const styles = THEME_CLASSES[theme];
+  const copy = useGroupFinderCopy();
 
   // Forward the active Group Search filters (its URL query string) to the detail
   // page as a stateless `from` param, so the back button can restore the filtered
@@ -424,7 +439,7 @@ export function GroupHitV2({
     hasKnownGroupHitGeoloc(hit._geoloc) &&
     typeof hit._rankingInfo?.geoDistance === 'number' &&
     Number.isFinite(hit._rankingInfo.geoDistance)
-      ? formatDistanceMiles(hit._rankingInfo.geoDistance)
+      ? formatDistanceMiles(hit._rankingInfo.geoDistance, copy)
       : null;
 
   // An online group has no physical location, so it never shows a city or
@@ -434,15 +449,19 @@ export function GroupHitV2({
 
   const cityLabel = groupHitCityLabel(hit, campusCityByName);
   const locationLabel = isOnline
-    ? 'Online · meets by video'
+    ? copy.card.online
     : distanceLabel
       ? `${cityLabel} · ${distanceLabel}`
       : cityLabel;
 
-  const schedule = formatGroupCardSchedule(hit.meetingDay, hit.meetingTime);
+  const schedule = formatGroupCardSchedule(
+    hit.meetingDay,
+    hit.meetingTime,
+    copy,
+  );
   const photos = getCardPhotos(hit);
   // A topic the search matched turns into a match tag, like a picked filter.
-  const searchMatch = getGroupSearchMatch(hit);
+  const searchMatch = getGroupSearchMatch(hit, copy);
   const tags = getGroupCardTags(
     hit,
     searchMatch?.kind === 'topic'
@@ -451,12 +470,16 @@ export function GroupHitV2({
           topics: [...(selectedTagFilters.topics ?? []), ...searchMatch.topics],
         }
       : selectedTagFilters,
+    copy,
   );
-  // Matched by the search but not picked as a filter, for the screen-reader label.
+  // Matched by the search but not picked as a filter, for the screen-reader
+  // label. Tags carry their shown (maybe Spanish) labels, so compare those.
   const pickedTags = new Set(Object.values(selectedTagFilters).flat());
   const searchOnlyTopics = new Set(
     searchMatch?.kind === 'topic'
-      ? searchMatch.topics.filter((tag) => !pickedTags.has(tag))
+      ? searchMatch.topics
+          .filter((tag) => !pickedTags.has(tag))
+          .map(copy.tagLabel)
       : [],
   );
   const campusLabel = formatCampusLabel(hit.campusName || '', { short: true });
@@ -545,11 +568,11 @@ export function GroupHitV2({
                 />
               </span>
             )}
-            {TAG_STATE_LABELS[state] && (
+            {tagStateLabel(state, copy) && (
               <span className='sr-only'>
                 {state === 'match' && searchOnlyTopics.has(label)
-                  ? 'Matches your search: '
-                  : TAG_STATE_LABELS[state]}
+                  ? copy.card.matchesSearch
+                  : tagStateLabel(state, copy)}
               </span>
             )}
             {label}
@@ -579,7 +602,7 @@ export function GroupHitV2({
               styles.heading,
             )}
           >
-            {groupSizeRangeLabel(groupSize)}
+            {copy.card.sizes[groupSize]}
           </p>
         ) : groupSize === undefined && hit.groupId ? (
           // Holds the range's line while it loads, so the card doesn't jump.

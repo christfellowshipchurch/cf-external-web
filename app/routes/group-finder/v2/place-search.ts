@@ -48,6 +48,7 @@ export async function fetchPlaceSuggestions(
   apiKey: string,
   input: string,
   sessionToken: google.maps.places.AutocompleteSessionToken | undefined,
+  kindLabels: { zip: string; city: string } = { zip: 'ZIP code', city: 'City' },
 ): Promise<PlaceSuggestion[]> {
   const { AutocompleteSuggestion } = await loadGoogleMapsLibrary(
     apiKey,
@@ -70,7 +71,7 @@ export async function fetchPlaceSuggestions(
       {
         id: prediction.placeId,
         title: prediction.mainText?.text ?? prediction.text.text,
-        subtitle: [isZip ? 'ZIP code' : 'City', where]
+        subtitle: [isZip ? kindLabels.zip : kindLabels.city, where]
           .filter(Boolean)
           .join(' · '),
         prediction,

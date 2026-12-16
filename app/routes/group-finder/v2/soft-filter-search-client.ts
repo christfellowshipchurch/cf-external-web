@@ -1,4 +1,5 @@
 import { GROUP_FINDER_FACET_ATTRIBUTES } from '../components/build-group-finder-algolia-search';
+import { GROUP_FINDER_COPY, type GroupFinderCopy } from './group-finder-copy';
 
 /**
  * Facet filters that rank instead of hide in Groups Finder 2.0 (Rule 3).
@@ -237,10 +238,11 @@ export function withSoftGroupFilters<
 export function getGroupMatchSummary(
   nbHits: number,
   { exactNbHits, closestMatch }: SoftFilterResultFields,
+  copy: GroupFinderCopy = GROUP_FINDER_COPY.en,
 ): string | null {
   if (closestMatch || exactNbHits == null || exactNbHits >= nbHits) {
     return null;
   }
-  if (exactNbHits === 0) return 'none match everything you picked';
-  return `${exactNbHits.toLocaleString()} ${exactNbHits === 1 ? 'matches' : 'match'} everything you picked`;
+  if (exactNbHits === 0) return copy.results.noExactMatches;
+  return copy.results.exactMatches(exactNbHits);
 }

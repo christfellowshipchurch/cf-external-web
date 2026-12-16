@@ -13,6 +13,7 @@ import {
 import type { GroupFinderUrlState } from './group-finder-url-state';
 import { buildGroupFinderV2HardParams } from './v2/hard-search-params';
 import { GROUP_SEARCH_HIGHLIGHT_ATTRIBUTES } from './v2/group-search-match';
+import { GROUP_FINDER_SPANISH_TAGS } from './v2/group-finder-copy';
 
 export function buildGroupFinderServerUiState(
   indexName: string,
@@ -75,6 +76,10 @@ export function getGroupFinderServerState({
       ...(groupFinderV2 && {
         attributesToHighlight: GROUP_SEARCH_HIGHLIGHT_ATTRIBUTES,
       }),
+      ...(groupFinderV2 &&
+        urlState.lang === 'es' && {
+          analyticsTags: GROUP_FINDER_SPANISH_TAGS,
+        }),
     },
     refinementLists: GROUP_FINDER_FACET_ATTRIBUTES.map((attribute) => ({
       attribute,
