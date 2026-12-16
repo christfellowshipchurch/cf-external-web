@@ -14,10 +14,26 @@ describe('toSpanishTermSearch', () => {
     });
   });
 
+  it('matches a term of several words only as a whole phrase', () => {
+    // Split into single optional words, "New" alone would match.
+    expect(toSpanishTermSearch('nuevos creyentes')).toEqual({
+      query: '"nuevos creyentes" "New Believers"',
+      advancedSyntax: true,
+      optionalWords: ['nuevos creyentes', 'New Believers'],
+    });
+    // One Spanish word, two English ones.
+    expect(toSpanishTermSearch('biblia')).toEqual({
+      query: '"biblia" "Bible Study"',
+      advancedSyntax: true,
+      optionalWords: ['biblia', 'Bible Study'],
+    });
+  });
+
   it('ignores accents, case and extra spaces', () => {
     expect(toSpanishTermSearch('  ESTUDIO   biblico ')).toEqual({
-      query: 'ESTUDIO   biblico Bible Study',
-      optionalWords: ['ESTUDIO', 'biblico', 'Bible', 'Study'],
+      query: '"ESTUDIO biblico" "Bible Study"',
+      advancedSyntax: true,
+      optionalWords: ['ESTUDIO biblico', 'Bible Study'],
     });
   });
 
@@ -31,8 +47,8 @@ describe('toSpanishTermSearch', () => {
   });
 
   it('covers common forms beyond the filter labels', () => {
-    expect(toSpanishTermSearch('biblia')?.query).toBe('biblia Bible Study');
     expect(toSpanishTermSearch('mujer')?.query).toBe('mujer Women');
+    expect(toSpanishTermSearch('mamás')?.query).toBe('mamás Moms');
   });
 
   it('leaves English, names and unmapped words alone', () => {

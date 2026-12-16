@@ -67,20 +67,34 @@ const LONGEST_TERM = Math.max(
  *
  * - A query that is one Spanish term searches both the term and its English
  *   tag, either one matching ("oración" -> groups tagged Prayer, and groups
- *   with "Oración" in their title). Groups with both rank first.
+ *   with "Oración" in their title). Groups with both rank first. A term of
+ *   several words matches only as a whole phrase ("nuevos creyentes" or
+ *   "New Believers", never "New" alone).
  * - In a longer query, each Spanish term becomes its English tag, so every
  *   part of the search still has to match ("oración mujeres" -> "Prayer Women").
  */
-export function toSpanishTermSearch(
-  query: string,
-): { query: string; optionalWords?: string[] } | null {
+export function toSpanishTermSearch(query: string): {
+  query: string;
+  advancedSyntax?: boolean;
+  optionalWords?: string[];
+} | null {
   const typed = query.trim();
   if (!typed) return null;
 
   const whole = SPANISH_TERMS.get(normalize(typed));
   if (whole) {
-    const both = `${typed} ${whole}`;
-    return { query: both, optionalWords: both.split(/\s+/) };
+    const spanish = typed.replace(/\s+/g, ' ');
+    if (spanish.includes(' ') || whole.includes(' ')) {
+      // Each side as an exact phrase, or optional words let one word match
+      // alone ("New" for "nuevos creyentes"), even as Algolia word sets.
+      return {
+        query: `"${spanish}" "${whole}"`,
+        advancedSyntax: true,
+        optionalWords: [spanish, whole],
+      };
+    }
+    // One word each: optional words keep typo tolerance ("oracion").
+    return { query: `${spanish} ${whole}`, optionalWords: [spanish, whole] };
   }
 
   const words = typed.split(/\s+/);
