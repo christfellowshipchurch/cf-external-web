@@ -40,12 +40,17 @@ const getAttrValue = (
 
 const getSeries = async (seriesPath: string) => {
   const fetchSeries = isGuid(seriesPath)
-    ? await fetchDefinedValues({ guid: seriesPath, attributes: 'simple' })
+    ? await fetchDefinedValues({
+        guid: seriesPath,
+        fields: ['Guid', 'Value'],
+        attributes: 'simple',
+      })
     : await fetchDefinedValuesByAttribute({
         endpoint: 'DefinedValues/GetByAttributeValue',
         queryParams: {
           attributeKey: 'Url',
           value: seriesPath,
+          $select: 'Guid,Value',
           loadAttributes: 'simple',
         },
       });
@@ -265,7 +270,10 @@ export async function loader({ params }: LoaderFunctionArgs) {
   const seriesData: Series = {
     guid: series.guid,
     value: series.value ?? '',
-    description: series.description ?? '',
+    descriptionHtml: getAttrValue(
+      series.attributeValues ?? {},
+      'richTextDescription',
+    ),
     attributeValues: { coverImage: createImageUrlFromGuid(coverImageGuid) },
   };
 

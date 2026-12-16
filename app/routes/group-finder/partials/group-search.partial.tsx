@@ -99,6 +99,7 @@ import {
   type SpanishFirstResultFields,
   withSpanishGroupsFirst,
 } from '../v2/spanish-first-search-client';
+import { withSpanishSearchTerms } from '../v2/spanish-search-terms';
 
 /**
  * Group finder data flow (SSR-friendly):
@@ -196,12 +197,13 @@ export const GroupSearch = () => {
 
   // Loader seeds first paint; hydrated interactions use the real client search key.
   // 2.0 filters rank results instead of hiding them (soft-filter-search-client).
-  // In Spanish, Spanish groups come first (spanish-first-search-client).
+  // In Spanish, Spanish groups come first (spanish-first-search-client), and
+  // Spanish words also search their English tags (spanish-search-terms).
   const searchClient = useMemo(() => {
     const client = algoliasearch(ALGOLIA_APP_ID, ALGOLIA_SEARCH_API_KEY, {});
     if (!groupFinderV2) return client;
     return withSoftGroupFilters(
-      spanish ? withSpanishGroupsFirst(client) : client,
+      spanish ? withSpanishGroupsFirst(withSpanishSearchTerms(client)) : client,
     );
   }, [ALGOLIA_APP_ID, ALGOLIA_SEARCH_API_KEY, groupFinderV2, spanish]);
 

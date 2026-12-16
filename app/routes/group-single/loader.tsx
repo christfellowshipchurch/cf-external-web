@@ -34,11 +34,13 @@ export type LoaderReturnType = {
   areaMap: GroupAreaMap | null;
   /** Server time the page loaded, for the I'm interested form's bot check. */
   formStartedAt: number;
+  /** Absolute URL of the group's share preview image (2.0 only), or null. */
+  shareImage: string | null;
 };
 
 export { normalizeGroupGuid };
 
-export async function loader({ params }: LoaderFunctionArgs) {
+export async function loader({ params, request }: LoaderFunctionArgs) {
   const groupGuid = params.path || '';
 
   if (!groupGuid) {
@@ -77,5 +79,13 @@ export async function loader({ params }: LoaderFunctionArgs) {
     groupFinderV2,
     areaMap: groupFinderV2 && group ? getGroupAreaMap(group) : null,
     formStartedAt: Date.now(),
+    // From the request, so a preview deploy points at its own image route.
+    shareImage:
+      groupFinderV2 && group
+        ? new URL(
+            `/api/group-share-image/${normalizedGuid}`,
+            request.url,
+          ).toString()
+        : null,
   } satisfies LoaderReturnType);
 }
