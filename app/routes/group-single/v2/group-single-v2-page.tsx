@@ -17,6 +17,7 @@ import {
   GroupHitV2,
   NewGroupBadge,
 } from '~/routes/group-finder/v2/components/group-hit-v2.component';
+import { useGroupFinderCopy } from '~/routes/group-finder/v2/group-finder-copy';
 import {
   type GroupSize,
   groupSizeRangeLabel,
@@ -344,6 +345,30 @@ function OnlineMeetingPanel({ privacyNote }: { privacyNote: string }) {
   );
 }
 
+/**
+ * In-person group with no meeting location in Rock: no map, area or distance
+ * (Figma "Where card · No coordinates"). Takes the map's place on desktop.
+ */
+function NoLocationPanel({ hit }: { hit: GroupType }) {
+  const copy = useGroupFinderCopy();
+  return (
+    <div className='flex flex-col items-center gap-3 bg-[#e6f4fa] px-5 pt-7 pb-6 text-center xl:flex-1 xl:justify-center xl:py-10'>
+      <span className='flex size-[84px] items-center justify-center rounded-full bg-white text-[#0092bc] drop-shadow-[0_8px_10px_rgba(0,77,115,0.15)]'>
+        <Icon name='mapFilled' size={40} color='currentColor' />
+      </span>
+      <p className='text-xl xl:text-[26px] font-extrabold leading-[1.2]'>
+        {copy.detail.meetsInPerson}
+      </p>
+      <p className={cn('text-sm xl:text-base leading-[1.45]', MUTED)}>
+        {copy.detail.leadersShareWhere(
+          formatLeaderNames(hit.leaders),
+          hit.leaders?.length ?? 0,
+        )}
+      </p>
+    </div>
+  );
+}
+
 export function GroupSingleV2Content({
   hit,
   nextMeetingDate,
@@ -383,7 +408,13 @@ export function GroupSingleV2Content({
   const summary = hit.summary?.trim();
   const sizeRange = groupSize ? groupSizeRangeLabel(groupSize) : null;
   const isNewGroup = groupSize === 'new';
-  const showWhere = online || !!area || !!campusLabel;
+  // In person with no coordinates and no city or church campus to name.
+  const noLocation =
+    !online &&
+    !area &&
+    (typeof hit._geoloc?.lat !== 'number' ||
+      typeof hit._geoloc?.lng !== 'number');
+  const showWhere = online || noLocation || !!area || !!campusLabel;
   const whenTile = tiles.find((t) => t.key === 'when');
   const hasFaces = (hit.leaders ?? []).some((l) => l.photo?.sources?.[0]?.uri);
   // The route reuses this component across groups, so remember which one was sent.
@@ -577,6 +608,8 @@ export function GroupSingleV2Content({
                   <div className='flex flex-1 flex-col bg-white xl:overflow-hidden xl:rounded-[24px] xl:border xl:border-[#d9e2e8] xl:shadow-[0_12px_32px_rgba(0,26,46,0.14)]'>
                     {online ? (
                       <OnlineMeetingPanel privacyNote={privacyNote} />
+                    ) : noLocation ? (
+                      <NoLocationPanel hit={hit} />
                     ) : (
                       <>
                         {areaMap ? <AreaMap map={areaMap} /> : null}
