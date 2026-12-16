@@ -6,12 +6,12 @@ The groups team approved the word list (first draft, Dec 16, 2026). Each `object
 
 ## Where they live
 
-| Index               | Synonyms                                  |
-| ------------------- | ----------------------------------------- |
-| `dev_webv3_groups`  | All 43, added Dec 16, 2026                |
-| `prod_webv3_groups` | Not yet; added after the dev check passes |
+| Index               | Synonyms                   |
+| ------------------- | -------------------------- |
+| `dev_webv3_groups`  | All 43, added Dec 16, 2026 |
+| `prod_webv3_groups` | All 43, added Dec 16, 2026 |
 
-The Rock-to-Algolia groups sync is built outside this repo. If a full sync rebuilds the index instead of updating records, it can erase these synonyms (CFDP-4632). After a sync, check that the index still has 43 synonyms, and re-add them from this file if it doesn't. If the sync owner can set synonyms in the sync, give them this file.
+The Rock-to-Algolia groups sync is a SQL stored procedure outside this repo, owned by George. If a full sync rebuilds the index instead of updating records, it can erase these synonyms (CFDP-4632). After a sync, check that the index still has 43 synonyms, and re-add them from this file if it doesn't. If the synonyms disappear, ask George; if the sync can set synonyms, give him this file.
 
 ## Add or re-add them
 
