@@ -11,6 +11,7 @@ import { ContentItemIds } from '~/lib/rock-config';
 import { parseGroupFinderUrlState } from './group-finder-url-state';
 import { withSoftGroupFilters } from './v2/soft-filter-search-client';
 import { withSpanishGroupsFirst } from './v2/spanish-first-search-client';
+import { withSpanishSearchTerms } from './v2/spanish-search-terms';
 import {
   getGroupFinderServerState,
   type GroupFinderServerState,
@@ -127,7 +128,9 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     serverState = await getGroupFinderServerState({
       searchClient: groupFinderV2
         ? withSoftGroupFilters(
-            groupFinderSpanish ? withSpanishGroupsFirst(client) : client,
+            groupFinderSpanish
+              ? withSpanishGroupsFirst(withSpanishSearchTerms(client))
+              : client,
           )
         : client,
       indexName: algoliaIndexes.groups,
