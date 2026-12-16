@@ -8,27 +8,38 @@ import {
 } from 'react-router';
 
 import { pushFormEvent } from '~/lib/gtm';
-import type { icons } from '~/lib/icons';
 import { cn } from '~/lib/utils';
 import Icon from '~/primitives/icon';
+import {
+  CampusSelect,
+  ContactPreferenceTabs,
+  FORM_ERROR as ERROR,
+  FORM_INK as INK,
+  FORM_MUTED as MUTED,
+  FormErrorSummary,
+  FormField,
+  formFieldErrorId,
+  formInputClass,
+} from '~/components/form-fields';
 import { HoneypotFields } from '~/primitives/inputs/honeypot-fields';
-import type { GroupFinderNotifyLoaderData } from '~/routes/group-finder-notify/loader';
 
 import {
   INTEREST_FIELDS,
+  INTEREST_NOTE_MAX_LENGTH,
   validateInterestField,
   validateInterestForm,
+  type ContactPreference,
   type InterestErrors,
   type InterestField,
   type InterestValues,
 } from '../interest-form';
 import { formatCampusLabel } from '../group-detail-v2';
 
-const INK = 'text-[#0b2e44]';
-const MUTED = 'text-[#5e6670]';
-const ERROR = 'text-[#c42127]';
-
-export type InterestSent = { email: string };
+export type InterestSent = {
+  email: string;
+  phoneNumber: string;
+  contactPreference: ContactPreference;
+};
 
 type SendResult = { success?: boolean; error?: string };
 
@@ -48,8 +59,8 @@ type InterestSheetProps = {
 /**
  * The "I'm interested" sheet (mobile) and modal (tablet and up), CFDP-4604.
  * Posts to the detail page action, which checks the honeypot and then runs the
- * same Rock signup as the current form. The text-or-email choice and the note
- * in the Figma are CFDP-4630.
+ * same Rock signup as the current form, plus the text-or-email choice and
+ * the optional note (CFDP-4630) for the leaders' pending-member email.
  */
 export function GroupInterestSheet({
   groupId,
@@ -136,7 +147,6 @@ function InterestForm({
   fetcher: FetcherWithComponents<SendResult>;
 }) {
   const location = useLocation();
-  const campusesFetcher = useFetcher<GroupFinderNotifyLoaderData>();
   const formRef = useRef<HTMLFormElement>(null);
 
   const [values, setValues] = useState<InterestValues>({
@@ -146,35 +156,24 @@ function InterestForm({
     email: '',
     campus,
   });
+  const [contactPreference, setContactPreference] =
+    useState<ContactPreference>('Text');
+  const [note, setNote] = useState('');
+  const sentRef = useRef<InterestSent | null>(null);
   const [errors, setErrors] = useState<InterestErrors>({});
   // Validate on Send, then live as each field changes.
   const [triedToSend, setTriedToSend] = useState(false);
   const [sendError, setSendError] = useState<string | null>(null);
 
   const sending = fetcher.state !== 'idle';
-  // The group's campus stays an option even before the list loads.
-  const campusNames = [
-    ...new Set(
-      [campus, ...(campusesFetcher.data?.campuses ?? []).map((c) => c.name)]
-        .filter(Boolean)
-        .sort((a, b) =>
-          formatCampusLabel(a).localeCompare(formatCampusLabel(b)),
-        ),
-    ),
-  ];
   const errorCount = Object.keys(errors).length;
   const leaders = leaderNames || 'the leaders';
-
-  useEffect(() => {
-    campusesFetcher.load('/group-finder-notify');
-    // Load the campus list once, when the form opens.
-  }, []);
 
   useEffect(() => {
     if (fetcher.state !== 'idle' || !fetcher.data) return;
     if (fetcher.data.success) {
       pushFormEvent('form_complete', 'group_signup', 'Group/Class Signup');
-      onSent({ email: values.email.trim() });
+      if (sentRef.current) onSent(sentRef.current);
     } else {
       setSendError(
         'We couldn’t send that just now. Please try again in a moment.',
@@ -211,11 +210,20 @@ function InterestForm({
       return;
     }
 
-    // Same fields as the current form, plus the honeypot.
+    // The current form's fields, the honeypot, the contact choice and the note.
     const formData = new FormData(event.currentTarget);
     for (const field of INTEREST_FIELDS) {
       formData.set(field, values[field].trim());
     }
+    // A blank note is left out, so Rock never stores an empty one.
+    if (note.trim()) formData.set('interestNote', note.trim());
+    else formData.delete('interestNote');
+    // What was sent, so changing the form mid-send can't change the sent page.
+    sentRef.current = {
+      email: values.email.trim(),
+      phoneNumber: values.phoneNumber.trim(),
+      contactPreference,
+    };
     fetcher.submit(formData, { method: 'post', action: location.pathname });
   };
 
@@ -226,7 +234,9 @@ function InterestForm({
     onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
       update(field, e.target.value),
     'aria-invalid': errors[field] ? true : undefined,
-    'aria-describedby': errors[field] ? `interest-${field}-error` : undefined,
+    'aria-describedby': errors[field]
+      ? formFieldErrorId(`interest-${field}`)
+      : undefined,
   });
 
   return (
@@ -244,28 +254,7 @@ function InterestForm({
         </Dialog.Close>
       </div>
 
-      {triedToSend && errorCount ? (
-        <div
-          role='alert'
-          className='mt-4 flex gap-3 rounded-2xl bg-[#fde8e8] px-4 py-3'
-        >
-          <Icon
-            name='errorCircle'
-            size={22}
-            color='currentColor'
-            className={cn('mt-0.5 shrink-0', ERROR)}
-          />
-          <div>
-            <p className='font-bold'>
-              Fix {errorCount} {errorCount === 1 ? 'thing' : 'things'} before
-              sending
-            </p>
-            <p className={cn('text-sm', MUTED)}>
-              We’ll keep everything else you typed.
-            </p>
-          </div>
-        </div>
-      ) : null}
+      <FormErrorSummary count={triedToSend ? errorCount : 0} className='mt-4' />
 
       <p className={cn('mt-4 leading-[1.45]', MUTED)}>
         They’ll reach out to say hi, answer questions, and share{' '}
@@ -282,28 +271,36 @@ function InterestForm({
         <HoneypotFields startedAt={formStartedAt} />
 
         <div className='grid gap-4 sm:grid-cols-2'>
-          <Field label='First name' field='firstName' error={errors.firstName}>
+          <FormField
+            label='First name'
+            id='interest-firstName'
+            error={errors.firstName}
+          >
             <input
               {...fieldProps('firstName')}
               type='text'
               autoComplete='given-name'
               placeholder='First name'
-              className={inputClass(!!errors.firstName)}
+              className={formInputClass(!!errors.firstName)}
             />
-          </Field>
-          <Field label='Last name' field='lastName' error={errors.lastName}>
+          </FormField>
+          <FormField
+            label='Last name'
+            id='interest-lastName'
+            error={errors.lastName}
+          >
             <input
               {...fieldProps('lastName')}
               type='text'
               autoComplete='family-name'
               placeholder='Last name'
-              className={inputClass(!!errors.lastName)}
+              className={formInputClass(!!errors.lastName)}
             />
-          </Field>
+          </FormField>
         </div>
-        <Field
+        <FormField
           label='Phone'
-          field='phoneNumber'
+          id='interest-phoneNumber'
           error={errors.phoneNumber}
           icon='mobileAlt'
         >
@@ -313,36 +310,42 @@ function InterestForm({
             inputMode='tel'
             autoComplete='tel'
             placeholder='(561) 555-0142'
-            className={inputClass(!!errors.phoneNumber, true)}
+            className={formInputClass(!!errors.phoneNumber, true)}
           />
-        </Field>
-        <Field label='Email' field='email' error={errors.email} icon='envelope'>
+        </FormField>
+        <FormField
+          label='Email'
+          id='interest-email'
+          error={errors.email}
+          icon='envelope'
+        >
           <input
             {...fieldProps('email')}
             type='email'
             autoComplete='email'
             placeholder='name@email.com'
-            className={inputClass(!!errors.email, true)}
+            className={formInputClass(!!errors.email, true)}
           />
-        </Field>
-        <Field
+        </FormField>
+        <ContactPreferenceTabs
+          legend='How should they reach you?'
+          value={contactPreference}
+          onChange={setContactPreference}
+        />
+        <FormField
           label='Campus'
-          field='campus'
+          id='interest-campus'
           error={errors.campus}
           icon='usersSolid'
         >
           {/* Names, as the current form sends; Rock looks the campus up by name. */}
-          <select
+          {/* The group's campus stays an option even before the list loads. */}
+          <CampusSelect
             {...fieldProps('campus')}
-            className={inputClass(!!errors.campus, true)}
-          >
-            <option value=''>Choose a campus</option>
-            {campusNames.map((name) => (
-              <option key={name} value={name}>
-                {formatCampusLabel(name)}
-              </option>
-            ))}
-          </select>
+            valueKey='name'
+            presetOption={campus ? { value: campus, name: campus } : undefined}
+            invalid={!!errors.campus}
+          />
           {campus && values.campus && values.campus !== campus ? (
             <p
               role='status'
@@ -358,7 +361,26 @@ function InterestForm({
               join it.
             </p>
           ) : null}
-        </Field>
+        </FormField>
+
+        <div className='flex flex-col gap-2'>
+          <label htmlFor='interest-note' className='font-bold'>
+            Anything you’d like them to know?{' '}
+            <span className={cn('text-sm font-normal', MUTED)}>Optional</span>
+          </label>
+          <textarea
+            id='interest-note'
+            name='interestNote'
+            rows={3}
+            maxLength={INTEREST_NOTE_MAX_LENGTH}
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+            className={cn(
+              formInputClass(false),
+              'h-auto min-h-[88px] resize-y py-3 leading-[1.4]',
+            )}
+          />
+        </div>
 
         <p className={cn('flex items-center gap-2 text-[13px]', MUTED)}>
           <Icon name='lockAlt' size={16} color='currentColor' />
@@ -386,69 +408,5 @@ function InterestForm({
         </button>
       </form>
     </>
-  );
-}
-
-function inputClass(invalid: boolean, withIcon = false) {
-  return cn(
-    'h-[52px] w-full rounded-xl border-[1.5px] px-4 text-base outline-none transition-colors placeholder:text-[#9aa3ab] focus:border-[#0092bc] focus:ring-1 focus:ring-[#0092bc]',
-    INK,
-    withIcon && 'pl-12',
-    invalid
-      ? 'border-[#c42127] bg-[#fff6f6] focus:border-[#c42127] focus:ring-[#c42127]'
-      : 'border-[#d9e2e8] bg-white',
-  );
-}
-
-function Field({
-  label,
-  field,
-  error,
-  icon,
-  children,
-}: {
-  label: string;
-  field: InterestField;
-  error?: string;
-  icon?: keyof typeof icons;
-  children: ReactNode;
-}) {
-  return (
-    <div className='flex flex-col gap-2'>
-      <label
-        htmlFor={`interest-${field}`}
-        className={cn('font-bold', error && ERROR)}
-      >
-        {label}
-      </label>
-      <div className='relative'>
-        {icon ? (
-          <Icon
-            name={icon}
-            size={20}
-            color='currentColor'
-            className='pointer-events-none absolute left-4 top-1/2 -translate-y-1/2'
-          />
-        ) : null}
-        {children}
-      </div>
-      {error ? (
-        <p
-          id={`interest-${field}-error`}
-          className={cn(
-            'flex items-start gap-1.5 text-[15px] font-semibold',
-            ERROR,
-          )}
-        >
-          <Icon
-            name='errorCircle'
-            size={18}
-            color='currentColor'
-            className='mt-0.5 shrink-0'
-          />
-          {error}
-        </p>
-      ) : null}
-    </div>
   );
 }

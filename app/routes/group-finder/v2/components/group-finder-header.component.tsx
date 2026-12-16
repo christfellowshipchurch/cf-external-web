@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useLocation } from 'react-router';
+import { Link, useLocation, useSearchParams } from 'react-router';
 
 import { getPreviousNavigationHref } from '~/lib/navigation-history';
 import { cn } from '~/lib/utils';
@@ -9,6 +9,105 @@ import {
   GROUP_FINDER_BACK_FALLBACK,
   resolveGroupFinderBackHref,
 } from '../group-finder-back-href';
+import { GROUP_FINDER_PARAMS } from '../../group-finder-url-state';
+import { type GroupFinderLang, useGroupFinderCopy } from '../group-finder-copy';
+
+const LANGUAGE_OPTIONS: {
+  lang: GroupFinderLang;
+  label: string;
+  short: string;
+}[] = [
+  { lang: 'en', label: 'English', short: 'EN' },
+  { lang: 'es', label: 'Español', short: 'ES' },
+];
+
+/**
+ * The English · Español switch (CFDP-4638): the same URL with `lang` changed,
+ * so the search, filters and results stay as they are.
+ */
+function useLanguageHref() {
+  const [searchParams] = useSearchParams();
+  return (lang: GroupFinderLang) => {
+    const next = new URLSearchParams(searchParams);
+    if (lang === 'es') next.set(GROUP_FINDER_PARAMS.LANG, 'es');
+    else next.delete(GROUP_FINDER_PARAMS.LANG);
+    const search = next.toString();
+    return { search: search ? `?${search}` : '' };
+  };
+}
+
+/** Desktop utility row: "🌐 English · Español" (Figma 3597-1910). */
+function LanguageSwitchRow() {
+  const copy = useGroupFinderCopy();
+  const hrefFor = useLanguageHref();
+  return (
+    <nav
+      aria-label={copy.header.languageSwitch}
+      className='flex items-center justify-end gap-2 text-sm font-bold text-[#0b2e44]'
+    >
+      <Icon name='globe' size={16} color='currentColor' />
+      {LANGUAGE_OPTIONS.map((option, i) => (
+        <span key={option.lang} className='flex items-center gap-2'>
+          {i > 0 && (
+            <span aria-hidden className='text-[#b4bec6]'>
+              ·
+            </span>
+          )}
+          {option.lang === copy.lang ? (
+            <span aria-current='true' lang={option.lang}>
+              {option.label}
+            </span>
+          ) : (
+            <Link
+              to={hrefFor(option.lang)}
+              replace
+              preventScrollReset
+              lang={option.lang}
+              hrefLang={option.lang}
+              className='font-medium text-ocean underline hover:text-navy'
+            >
+              {option.label}
+            </Link>
+          )}
+        </span>
+      ))}
+    </nav>
+  );
+}
+
+/** Mobile compact header toggle: EN | ES (Figma 3597-1523). */
+function LanguageToggle() {
+  const copy = useGroupFinderCopy();
+  const hrefFor = useLanguageHref();
+  return (
+    <nav
+      aria-label={copy.header.languageSwitch}
+      className='flex shrink-0 items-center gap-0.5 rounded-full bg-[#f3f6f9] p-[3px]'
+    >
+      {LANGUAGE_OPTIONS.map((option) => {
+        const current = option.lang === copy.lang;
+        return (
+          <Link
+            key={option.lang}
+            to={hrefFor(option.lang)}
+            replace
+            preventScrollReset
+            lang={option.lang}
+            hrefLang={option.lang}
+            aria-label={option.label}
+            aria-current={current ? 'true' : undefined}
+            className={cn(
+              'rounded-full px-2.5 py-[5px] text-xs font-extrabold leading-[1.2]',
+              current ? 'bg-[#0b2e44] text-white' : 'text-[#5e6670]',
+            )}
+          >
+            {option.short}
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}
 
 /**
  * Groups Finder 2.0 page header (CFDP-4609).
@@ -37,6 +136,7 @@ export function GroupFinderHeader({
   onOpenSearch: () => void;
   onClearSearch: () => void;
 }) {
+  const copy = useGroupFinderCopy();
   const { pathname } = useLocation();
   const [backHref, setBackHref] = useState(GROUP_FINDER_BACK_FALLBACK);
   const compactHeaderRef = useRef<HTMLDivElement>(null);
@@ -65,7 +165,7 @@ export function GroupFinderHeader({
   const backLink = (iconSize: number) => (
     <Link
       to={backHref}
-      aria-label='Back'
+      aria-label={copy.header.back}
       className='flex h-10 w-9 shrink-0 items-center justify-center text-text-primary'
     >
       <Icon name='arrowBack' size={iconSize} color='currentColor' />
@@ -88,12 +188,13 @@ export function GroupFinderHeader({
             className='size-7 shrink-0'
           />
           <h1 className='min-w-0 flex-1 text-[30px] font-extrabold leading-[1.1] text-text-primary'>
-            Groups
+            {copy.header.title}
           </h1>
+          <LanguageToggle />
           <button
             type='button'
             aria-haspopup='dialog'
-            aria-label='Search groups'
+            aria-label={copy.header.searchGroups}
             onClick={onOpenSearch}
             className='flex size-10 shrink-0 items-center justify-center rounded-full border-[1.5px] border-[#D9E2E8] bg-white text-text-primary'
           >
@@ -111,19 +212,21 @@ export function GroupFinderHeader({
         >
           {backLink(22)}
           <p className='min-w-0 flex-1 text-[19px] font-extrabold leading-[1.1] text-text-primary'>
-            Groups
+            {copy.header.title}
           </p>
           <button
             type='button'
             onClick={onOpenFilters}
             aria-haspopup='dialog'
             aria-label={
-              filterCount > 0 ? `Filters, ${filterCount} applied` : 'Filters'
+              filterCount > 0
+                ? copy.header.filtersApplied(filterCount)
+                : copy.header.filters
             }
             className='flex items-center gap-1.5 rounded-full bg-[#E6F4FA] py-2 pl-2.5 pr-3 text-sm font-bold leading-[1.2] text-text-primary'
           >
             <Icon name='sliderAlt' size={16} color='currentColor' />
-            Filters
+            {copy.header.filters}
             {filterCount > 0 ? (
               <span
                 aria-hidden
@@ -136,7 +239,7 @@ export function GroupFinderHeader({
           <button
             type='button'
             aria-haspopup='dialog'
-            aria-label='Search groups'
+            aria-label={copy.header.searchGroups}
             onClick={onOpenSearch}
             className='flex size-[38px] shrink-0 items-center justify-center rounded-full border-[1.5px] border-[#D9E2E8] bg-white text-text-primary'
           >
@@ -145,10 +248,15 @@ export function GroupFinderHeader({
         </div>
       </div>
 
+      <div className='hidden bg-white pt-8 content-padding md:block'>
+        <div className='mx-auto max-w-screen-content'>
+          <LanguageSwitchRow />
+        </div>
+      </div>
       {query?.trim() ? (
         // Searching: one row with the search and a round Filters button
         // replaces the title and the filter bar ("Search – Desktop" Figma).
-        <div className='hidden bg-white pb-2 pt-8 content-padding md:block'>
+        <div className='hidden bg-white pb-2 pt-4 content-padding md:block'>
           <div className='mx-auto flex max-w-screen-content items-center gap-4'>
             <GroupSearchField
               variant='row'
@@ -161,7 +269,9 @@ export function GroupFinderHeader({
               onClick={onOpenFilters}
               aria-haspopup='dialog'
               aria-label={
-                filterCount > 0 ? `Filters, ${filterCount} applied` : 'Filters'
+                filterCount > 0
+                  ? copy.header.filtersApplied(filterCount)
+                  : copy.header.filters
               }
               className='relative flex size-[52px] shrink-0 items-center justify-center rounded-full bg-[#E6F4FA] text-navy transition-colors hover:bg-[#D3EAF3]'
             >
@@ -178,14 +288,14 @@ export function GroupFinderHeader({
           </div>
         </div>
       ) : (
-        <div className='hidden bg-white pb-4 pt-12 content-padding md:block'>
+        <div className='hidden bg-white pb-4 pt-7 content-padding md:block'>
           <div className='mx-auto flex max-w-screen-content items-end gap-10'>
             <div className='flex min-w-0 flex-1 flex-col gap-2.5'>
               <h1 className='text-[56px] font-extrabold leading-[1.05] text-text-primary lg:text-[72px]'>
-                Groups
+                {copy.header.title}
               </h1>
               <p className='text-xl leading-[1.4] text-text-secondary'>
-                Find people to do life with, near you or online.
+                {copy.header.subtitle}
               </p>
             </div>
             <GroupSearchField

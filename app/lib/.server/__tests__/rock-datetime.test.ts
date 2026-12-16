@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
 import { parseRockDateTime, toRockDateTimeLiteral } from '../rock-datetime';
 
-// Production (Netlify) runs in UTC. A dev machine on Eastern time parses
+// Production (Vercel) runs in UTC. A dev machine on Eastern time parses
 // offset-less strings "correctly" by accident, which is how CFDP-4377 shipped.
 beforeAll(() => {
   vi.stubEnv('TZ', 'UTC');

@@ -1,44 +1,6 @@
-import { fetchGroupMembers } from '~/lib/.server/rock-people-groups';
 import type { ActionFunction } from 'react-router';
-import { TTL } from '~/lib/.server/fetch-rock-data';
-import {
-  addRockGroupMember,
-  findOrCreateRockPersonForSignup,
-} from '~/lib/.server/rock-signup';
-import { fetchCampuses } from '~/lib/.server/rock-campuses';
-
-const GROUP_ROLE_ID = 359;
-const ACTIVE_GROUP_MEMBER_STATUS = 1;
-
-const CAMPUS_UPDATES_GROUPS: Record<number, number> = {
-  10: 1098441,
-  17: 1098646,
-  6: 1098647,
-  9: 1098648,
-  4: 1098649,
-  7: 1098650,
-  8: 1098651,
-  14: 1098652,
-  12: 1098653,
-  2: 1098654,
-  13: 1098655,
-  20: 1098656,
-  3: 1098657,
-  5: 1098658,
-  1: 1098659,
-};
-
-type CampusLookupResult = {
-  id?: number;
-};
-
-const getFirstRecord = <T>(result: T | T[] | null | undefined): T | null => {
-  if (Array.isArray(result)) {
-    return result[0] ?? null;
-  }
-
-  return result ?? null;
-};
+import { FORM_ERROR_MESSAGE, logFormError } from '~/lib/.server/form-error';
+import { joinLaunchReminderList } from './launch-list.server';
 
 export const action: ActionFunction = async ({ request }) => {
   try {
@@ -57,62 +19,20 @@ export const action: ActionFunction = async ({ request }) => {
       );
     }
 
-    const [campus] = await fetchCampuses<CampusLookupResult>(
-      { guid: Campus },
-      ['Id'],
-      TTL.NONE,
-    );
-
-    if (!campus?.id) {
-      return Response.json(
-        { error: 'Please select a valid campus.' },
-        { status: 400 },
-      );
-    }
-
-    const groupId = CAMPUS_UPDATES_GROUPS[campus.id];
-
-    if (!groupId) {
-      return Response.json(
-        { error: 'This campus is not available for group notifications.' },
-        { status: 400 },
-      );
-    }
-
-    const personId = await findOrCreateRockPersonForSignup({
-      firstName: FirstName,
-      lastName: LastName,
-      email: EmailAddress,
-      phoneNumber: PhoneNumber,
-    });
-
-    const existingMembership = await fetchGroupMembers({
-      endpoint: 'GroupMembers',
-      queryParams: {
-        $filter: `GroupId eq ${groupId} and PersonId eq ${personId}`,
-        $select: 'Id',
+    const { error } = await joinLaunchReminderList({
+      campusGuid: Campus,
+      person: {
+        firstName: FirstName,
+        lastName: LastName,
+        email: EmailAddress,
+        phoneNumber: PhoneNumber,
       },
-      ttl: TTL.NONE,
     });
-
-    if (!getFirstRecord(existingMembership)) {
-      await addRockGroupMember({
-        groupId,
-        personId,
-        groupRoleId: GROUP_ROLE_ID,
-        groupMemberStatus: ACTIVE_GROUP_MEMBER_STATUS,
-      });
-    }
+    if (error) return Response.json({ error }, { status: 400 });
 
     return Response.json({ success: true });
   } catch (error) {
-    if (error instanceof Error) {
-      return Response.json({ error: error.message }, { status: 400 });
-    }
-
-    return Response.json(
-      { error: 'Network error please try again' },
-      { status: 400 },
-    );
+    logFormError('group-finder-notify', error);
+    return Response.json({ error: FORM_ERROR_MESSAGE }, { status: 400 });
   }
 };

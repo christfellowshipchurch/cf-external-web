@@ -148,7 +148,7 @@ describe('group finder notify action', () => {
       endpoint: 'GroupMembers',
       queryParams: {
         $filter: 'GroupId eq 1098441 and PersonId eq 123',
-        $select: 'Id',
+        $select: 'Id,Guid',
       },
       ttl: 0,
     });
@@ -169,6 +169,8 @@ describe('group finder notify action', () => {
     } as ActionFunctionArgs)) as Response;
 
     expect(response.status).toBe(400);
-    expect(await response.json()).toEqual({ error: 'Rock v2 failed' });
+    expect(await response.json()).toEqual({
+      error: 'Something went wrong. Please try again.',
+    });
   });
 });

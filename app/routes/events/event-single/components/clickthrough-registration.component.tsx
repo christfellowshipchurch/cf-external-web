@@ -1114,7 +1114,6 @@ export const FormStep = ({
         url={rockEmbedUrl}
         height={embedHeight}
         showLoading={false}
-        useAdvancedProxy={false}
         className='w-full'
         onLoad={handleEmbedLoad}
       />

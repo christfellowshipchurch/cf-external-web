@@ -163,6 +163,14 @@ describe('group-single loader', () => {
       process.env.GROUP_FINDER_V2 = 'false';
       expect((await withGroup(home)).areaMap).toBeNull();
     });
+
+    it("points the share image at this deploy's image route, only with the flag on", async () => {
+      expect((await withGroup({})).shareImage).toBe(
+        `http://localhost/api/group-share-image/${GROUP_GUID.toUpperCase()}`,
+      );
+      process.env.GROUP_FINDER_V2 = 'false';
+      expect((await withGroup({})).shareImage).toBeNull();
+    });
   });
 
   describe('groupFinderV2 flag', () => {

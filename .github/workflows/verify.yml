@@ -1,7 +1,7 @@
 name: Verify
 
 # Lint, typecheck, format check, tests and build on every pull request to main and every push to
-# main. Deploys stay with Vercel and Netlify; this only checks the code.
+# main. Deploys stay with Vercel; this only checks the code.
 on:
   pull_request:
     branches: [main]

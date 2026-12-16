@@ -73,7 +73,10 @@ describe('group detail I’m interested action', () => {
       '77',
       'Port St. Lucie',
     );
-    expect(launchGroupSignupWorkflow).toHaveBeenCalledWith('4321', '77');
+    expect(launchGroupSignupWorkflow).toHaveBeenCalledWith('4321', '77', {
+      contactPreference: undefined,
+      interestNote: undefined,
+    });
     expect(launchClassSignupWorkflow).not.toHaveBeenCalled();
   });
 

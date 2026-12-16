@@ -91,6 +91,11 @@ describe('GroupSingleV2Content', () => {
         'Meets at a home. Nina & Jo share the address once you connect.',
       ),
     ).toBeInTheDocument();
+    expect(screen.getByText('Part of the community at')).toBeInTheDocument();
+    expect(
+      screen.getByText('Where this group worships and serves together'),
+    ).toBeInTheDocument();
+    expect(screen.queryByText('Meets by video call')).not.toBeInTheDocument();
   });
 
   it('shows the online variant with no area or distance', () => {
@@ -104,11 +109,36 @@ describe('GroupSingleV2Content', () => {
     );
 
     expect(screen.getByText('Meets by video call')).toBeInTheDocument();
+    expect(
+      screen.getByText('Join from anywhere. Camera on or off, your call.'),
+    ).toBeInTheDocument();
+    expect(screen.getByText('No drive needed')).toBeInTheDocument();
+    expect(
+      screen.getByText('Our online church community, for people anywhere'),
+    ).toBeInTheDocument();
+    expect(screen.queryByText('Where you’ll meet')).not.toBeInTheDocument();
     expect(screen.queryByText(/Near Stuart/)).not.toBeInTheDocument();
     expect(screen.queryByText(/mi away/)).not.toBeInTheDocument();
     expect(
       screen.getByText('Nina & Jo share the video link once you connect.'),
     ).toBeInTheDocument();
+  });
+
+  it('describes a physical campus even when its group meets online', () => {
+    renderWithRouter(
+      <GroupSingleV2Content
+        hit={createGroup({ meetingType: 'Online', campusName: 'Jupiter' })}
+        nextMeetingDate={null}
+        formStartedAt={0}
+      />,
+    );
+
+    expect(
+      screen.getByText('Where this group worships and serves together'),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText('Our online church community, for people anywhere'),
+    ).not.toBeInTheDocument();
   });
 
   it('hides sections whose optional fields are empty', () => {
@@ -141,6 +171,29 @@ describe('GroupSingleV2Content', () => {
     expect(screen.queryByText('Next meeting')).not.toBeInTheDocument();
     // Kids always has an answer (adultsOnly defaults to False).
     expect(screen.getByText('Kids')).toBeInTheDocument();
+  });
+
+  it('keeps the group’s campus as a choice when Rock’s campus list lacks it', async () => {
+    const user = userEvent.setup();
+    renderWithRouter(
+      <GroupSingleV2Content
+        hit={createGroup({ campusName: 'Jupiter' })}
+        nextMeetingDate={null}
+        formStartedAt={123}
+      />,
+    );
+
+    await user.click(
+      screen.getAllByRole('button', { name: 'I’m interested' })[0],
+    );
+    await user.selectOptions(
+      screen.getByLabelText('Campus'),
+      await screen.findByRole('option', { name: 'Stuart Campus' }),
+    );
+
+    expect(
+      screen.getByRole('option', { name: 'Jupiter Campus' }),
+    ).toBeInTheDocument();
   });
 
   it('checks the I’m interested form on Send, then live, and shows the sent page', async () => {
@@ -223,6 +276,11 @@ describe('GroupSingleV2Content', () => {
       name: 'You’re all set!',
     });
     expect(sentHeading).toHaveFocus();
+    // "Haven't heard back?" opens Talk to our team (CFDP-4633).
+    expect(screen.getByRole('link', { name: 'Contact' })).toHaveAttribute(
+      'href',
+      '/groups/talk-to-our-team',
+    );
     expect(posted).toEqual([
       expect.objectContaining({
         groupId: '1',
@@ -233,8 +291,16 @@ describe('GroupSingleV2Content', () => {
         campus: 'Stuart',
         formStartedAt: '123',
         website: '',
+        // Text is the default, and a blank note is left out (CFDP-4630).
+        contactPreference: 'Text',
       }),
     ]);
+    expect(posted[0]).not.toHaveProperty('interestNote');
+    expect(
+      screen.getByText(
+        'Nina & Jo will text you at (561) 555-0142, usually within a few days. We’ve emailed you a confirmation.',
+      ),
+    ).toBeInTheDocument();
     expect(
       screen.getByText('Show up Tuesday at 6 PM. We’ll save you a seat.'),
     ).toBeInTheDocument();
@@ -243,6 +309,58 @@ describe('GroupSingleV2Content', () => {
         screen.queryByRole('button', { name: 'I’m interested' }),
       ).not.toBeInTheDocument(),
     );
+  });
+
+  it('sends the Email choice and the note, and says leaders will email (CFDP-4630)', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+    const posted: Record<string, unknown>[] = [];
+    const Stub = createRoutesStub([
+      campusesRoute,
+      {
+        path: '/group-finder/:path',
+        Component: () => (
+          <GroupSingleV2Content
+            hit={createGroup()}
+            nextMeetingDate={null}
+            formStartedAt={123}
+          />
+        ),
+        action: async ({ request }) => {
+          posted.push(Object.fromEntries(await request.formData()));
+          return { success: true };
+        },
+      },
+    ]);
+    render(<Stub initialEntries={['/group-finder/GUID-1']} />);
+
+    await user.click(
+      screen.getAllByRole('button', { name: 'I’m interested' })[0],
+    );
+    await user.type(screen.getByLabelText('First name'), 'Jordan');
+    await user.type(screen.getByLabelText('Last name'), 'Lee');
+    await user.type(screen.getByLabelText('Phone'), '5615550142');
+    await user.type(screen.getByLabelText('Email'), 'jordan@email.com');
+    expect(screen.getByRole('radio', { name: 'Text me' })).toBeChecked();
+    await user.click(screen.getByRole('radio', { name: 'Email me' }));
+    await user.type(
+      screen.getByLabelText(/Anything you’d like them to know\?/),
+      '  Is childcare available?  ',
+    );
+    await user.click(screen.getByRole('button', { name: 'Send to Nina & Jo' }));
+
+    await screen.findByRole('heading', { name: 'You’re all set!' });
+    expect(posted).toEqual([
+      expect.objectContaining({
+        contactPreference: 'Email',
+        interestNote: 'Is childcare available?',
+      }),
+    ]);
+    expect(
+      screen.getByText(
+        'Nina & Jo will email you at jordan@email.com, usually within a few days. We’ve emailed you a confirmation.',
+      ),
+    ).toBeInTheDocument();
   });
 
   it('shows the sent page only for the group that was sent', async () => {

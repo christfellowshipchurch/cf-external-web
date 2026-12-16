@@ -16,6 +16,7 @@ import {
   type AppliedFilterChip,
   type GroupFilterOption,
 } from '../group-filter-options';
+import { useGroupFinderCopy } from '../group-finder-copy';
 
 /**
  * Groups Finder 2.0 "Group filters": a full-screen sheet on mobile and a
@@ -44,6 +45,8 @@ export function GroupFiltersPanel({
   ageInput: string;
   setAgeInput: (age: string) => void;
 }) {
+  const copy = useGroupFinderCopy();
+  const t = copy.filtersPanel;
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
@@ -54,11 +57,11 @@ export function GroupFiltersPanel({
           className='fixed inset-0 z-[501] flex flex-col bg-[#F1F5F8] ease-out md:left-auto md:w-[30rem] md:shadow-xl motion-safe:duration-300 motion-safe:data-[state=open]:animate-in motion-safe:data-[state=open]:slide-in-from-bottom motion-safe:data-[state=closed]:animate-out motion-safe:data-[state=closed]:slide-out-to-bottom md:motion-safe:data-[state=open]:slide-in-from-bottom-0 md:motion-safe:data-[state=closed]:slide-out-to-bottom-0 md:motion-safe:data-[state=open]:slide-in-from-right md:motion-safe:data-[state=closed]:slide-out-to-right'
         >
           <div className='flex items-center gap-3 border-b border-[#E5E7EB] bg-white px-5 py-4'>
-            <Dialog.Close aria-label='Close filters' className='text-navy'>
+            <Dialog.Close aria-label={t.close} className='text-navy'>
               <Icon name='x' size={24} />
             </Dialog.Close>
             <Dialog.Title className='flex-1 text-xl font-extrabold text-navy'>
-              Group filters
+              {t.title}
             </Dialog.Title>
             <button
               type='button'
@@ -66,7 +69,7 @@ export function GroupFiltersPanel({
               disabled={chips.length === 0}
               className='text-base font-bold text-ocean disabled:opacity-40'
             >
-              Clear all
+              {copy.filtersBar.clearAll}
             </button>
           </div>
 
@@ -74,8 +77,7 @@ export function GroupFiltersPanel({
             {chips.length > 0 ? (
               <div className='flex flex-col gap-2'>
                 <p className='text-sm font-semibold text-text-secondary'>
-                  {chips.length} {chips.length === 1 ? 'filter' : 'filters'}{' '}
-                  applied
+                  {t.applied(chips.length)}
                 </p>
                 <ul className='flex flex-wrap gap-2'>
                   {chips.map((chip) => (
@@ -83,7 +85,7 @@ export function GroupFiltersPanel({
                       <button
                         type='button'
                         onClick={() => onRemoveChip(chip)}
-                        aria-label={`Remove ${chip.label}`}
+                        aria-label={copy.filtersBar.remove(chip.label)}
                         className='inline-flex max-w-full items-center gap-2 rounded-full bg-[#DAEAF1] py-1.5 pl-3.5 pr-3 text-sm font-semibold text-navy'
                       >
                         <span className='truncate'>{chip.label}</span>
@@ -95,35 +97,35 @@ export function GroupFiltersPanel({
               </div>
             ) : null}
 
-            <FilterSection icon='map' title='Where it meets'>
+            <FilterSection icon='map' title={t.whereItMeets}>
               {distanceControl}
             </FilterSection>
 
             <FilterSection
               icon='group'
-              title='Who’s in the group'
-              subtitle='Start with your church community.'
+              title={t.whoIsInTheGroup}
+              subtitle={t.whoSubtitle}
             >
               {campusControl}
-              <FacetField label='A group for'>
+              <FacetField label={t.groupFor}>
                 <AudienceGrid />
               </FacetField>
-              <FacetField label='I want to meet people who are'>
+              <FacetField label={t.peopleWhoAre}>
                 <PillGroup
                   attribute='peopleWhoAre'
                   options={PEOPLE_WHO_ARE_OPTIONS}
                 />
               </FacetField>
-              <FacetField label='Language'>
+              <FacetField label={t.language}>
                 <PillGroup attribute='language' options={LANGUAGE_OPTIONS} />
               </FacetField>
               <div className='flex items-center justify-between gap-4'>
                 <label htmlFor='group-filters-age' className='flex flex-col'>
                   <span className='text-base font-bold text-navy'>
-                    Your age
+                    {t.yourAge}
                   </span>
                   <span className='text-sm text-text-secondary'>
-                    Optional. Groups list an age range.
+                    {t.ageHint}
                   </span>
                 </label>
                 <input
@@ -131,7 +133,7 @@ export function GroupFiltersPanel({
                   type='text'
                   inputMode='numeric'
                   maxLength={3}
-                  placeholder='Age'
+                  placeholder={t.agePlaceholder}
                   value={ageInput}
                   onChange={(e) =>
                     setAgeInput(e.target.value.replace(/\D/g, ''))
@@ -139,7 +141,7 @@ export function GroupFiltersPanel({
                   className='h-12 w-20 shrink-0 rounded-lg border border-[#DEE0E3] text-center text-base text-navy outline-none placeholder:text-[#9CA3AF] focus:border-ocean'
                 />
               </div>
-              <FacetField label='Child care'>
+              <FacetField label={t.childCare}>
                 <PillGroup
                   attribute='adultsOnly'
                   options={CHILD_CARE_OPTIONS}
@@ -149,13 +151,13 @@ export function GroupFiltersPanel({
 
             <FilterSection
               icon='calendar'
-              title='Schedule'
-              subtitle='Day and rhythm.'
+              title={t.schedule}
+              subtitle={t.scheduleSubtitle}
             >
-              <FacetField label='Meeting day'>
+              <FacetField label={t.meetingDay}>
                 <MeetingDays />
               </FacetField>
-              <FacetField label='How often'>
+              <FacetField label={t.howOften}>
                 <TileGroup
                   attribute='meetingFrequency'
                   options={MEETING_FREQUENCY_OPTIONS}
@@ -165,8 +167,8 @@ export function GroupFiltersPanel({
 
             <FilterSection
               icon='heart'
-              title='Interests'
-              subtitle='What you’d like to do together.'
+              title={t.interests}
+              subtitle={t.interestsSubtitle}
             >
               {TOPIC_BANDS.map((band) => (
                 <TopicBand key={band.title} {...band} />
@@ -188,13 +190,14 @@ export function GroupFiltersPanel({
  * grow as people pick more and read as the opposite of filtering.
  */
 function ShowGroupsButton({ onClick }: { onClick: () => void }) {
+  const copy = useGroupFinderCopy();
   return (
     <button
       type='button'
       onClick={onClick}
       className='flex min-h-14 w-full items-center justify-center gap-2 rounded-xl bg-ocean px-6 text-lg font-bold text-white transition-colors hover:bg-navy'
     >
-      Show groups
+      {copy.filtersPanel.showGroups}
       <Icon name='arrowRight' size={20} />
     </button>
   );
@@ -279,6 +282,7 @@ function PillGroup({
   attribute: string;
   options: GroupFilterOption[];
 }) {
+  const copy = useGroupFinderCopy();
   const { isOn, toggle, shown } = useFacetToggle(attribute);
   return (
     <div className='flex flex-wrap gap-2'>
@@ -293,7 +297,7 @@ function PillGroup({
             'rounded-full px-4 py-2 text-base font-semibold',
           )}
         >
-          {option.label}
+          {copy.optionLabel(option)}
         </button>
       ))}
     </div>
@@ -308,10 +312,11 @@ function TopicBand({
   title: string;
   options: GroupFilterOption[];
 }) {
+  const copy = useGroupFinderCopy();
   const { shown } = useFacetToggle('topics');
   if (shown(options).length === 0) return null;
   return (
-    <FacetField label={title}>
+    <FacetField label={copy.tagLabel(title)}>
       <PillGroup attribute='topics' options={options} />
     </FacetField>
   );
@@ -324,6 +329,7 @@ function TileGroup({
   attribute: string;
   options: GroupFilterOption[];
 }) {
+  const copy = useGroupFinderCopy();
   const { isOn, toggle, shown } = useFacetToggle(attribute);
   return (
     <div className='grid grid-cols-3 gap-2'>
@@ -338,7 +344,7 @@ function TileGroup({
             'min-h-12 rounded-xl px-2 py-2 text-sm font-bold',
           )}
         >
-          {option.label}
+          {copy.optionLabel(option)}
         </button>
       ))}
     </div>
@@ -346,6 +352,7 @@ function TileGroup({
 }
 
 function MeetingDays() {
+  const copy = useGroupFinderCopy();
   const { isOn, toggle, shown } = useFacetToggle('meetingDay');
   return (
     <div className='flex justify-between gap-1'>
@@ -354,14 +361,14 @@ function MeetingDays() {
           key={day.value}
           type='button'
           aria-pressed={isOn(day.value)}
-          aria-label={day.label}
+          aria-label={copy.optionLabel(day)}
           onClick={() => toggle(day.value)}
           className={cn(
             optionButton,
             'flex size-10 items-center justify-center rounded-full text-base font-bold',
           )}
         >
-          {day.label[0]}
+          {copy.dayInitial(day.value)}
         </button>
       ))}
     </div>
@@ -369,6 +376,7 @@ function MeetingDays() {
 }
 
 function AudienceGrid() {
+  const copy = useGroupFinderCopy();
   const { isOn, toggle, shown } = useFacetToggle('groupFor');
   return (
     <div className='grid grid-cols-4 gap-2'>
@@ -395,7 +403,7 @@ function AudienceGrid() {
             >
               <AudienceIcon value={option.value} />
             </span>
-            {option.label}
+            {copy.optionLabel(option)}
           </button>
         );
       })}

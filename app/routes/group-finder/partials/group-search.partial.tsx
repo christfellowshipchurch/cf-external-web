@@ -19,6 +19,7 @@ import {
 
 import { FinderResultsStats } from '~/components/finders/finder-results-stats.component';
 import { FinderStickyBar } from '~/components/finders/finder-sticky-bar.component';
+import { GroupRemindMeSheet } from '~/components/group-remind-me/group-remind-me-sheet.component';
 import { GroupFinderNotifyModal } from '~/components/modals';
 import { useResponsive } from '~/hooks/use-responsive';
 import { cn } from '~/lib/utils';
@@ -86,6 +87,19 @@ import {
 } from '../v2/group-filter-options';
 import type { StartingPoint } from '../v2/place-search';
 import { GROUP_SEARCH_HIGHLIGHT_ATTRIBUTES } from '../v2/group-search-match';
+import { getGroupSearchCorrection } from '../v2/group-search-correction';
+import { GroupSearchCorrection } from '../v2/components/group-search-correction.component';
+import {
+  GROUP_FINDER_COPY,
+  GROUP_FINDER_SPANISH_TAGS,
+  GroupFinderCopyContext,
+  useGroupFinderCopy,
+} from '../v2/group-finder-copy';
+import {
+  type SpanishFirstResultFields,
+  withSpanishGroupsFirst,
+} from '../v2/spanish-first-search-client';
+import { withSpanishSearchTerms } from '../v2/spanish-search-terms';
 
 /**
  * Group finder data flow (SSR-friendly):
@@ -172,6 +186,10 @@ export const GroupSearch = () => {
     [searchParams],
   );
 
+  // CFDP-4638: `?lang=es` shows Groups Finder 2.0 in Spanish.
+  const spanish = groupFinderV2 && urlState.lang === 'es';
+  const copy = GROUP_FINDER_COPY[spanish ? 'es' : 'en'];
+
   const isVirtualFilterActive = useMemo(
     () => isVirtualMeetingTypeActive(urlState),
     [urlState],
@@ -179,10 +197,15 @@ export const GroupSearch = () => {
 
   // Loader seeds first paint; hydrated interactions use the real client search key.
   // 2.0 filters rank results instead of hiding them (soft-filter-search-client).
+  // In Spanish, Spanish groups come first (spanish-first-search-client), and
+  // Spanish words also search their English tags (spanish-search-terms).
   const searchClient = useMemo(() => {
     const client = algoliasearch(ALGOLIA_APP_ID, ALGOLIA_SEARCH_API_KEY, {});
-    return groupFinderV2 ? withSoftGroupFilters(client) : client;
-  }, [ALGOLIA_APP_ID, ALGOLIA_SEARCH_API_KEY, groupFinderV2]);
+    if (!groupFinderV2) return client;
+    return withSoftGroupFilters(
+      spanish ? withSpanishGroupsFirst(withSpanishSearchTerms(client)) : client,
+    );
+  }, [ALGOLIA_APP_ID, ALGOLIA_SEARCH_API_KEY, groupFinderV2, spanish]);
 
   const { cancelDebounce, updateUrlIfChanged } = useAlgoliaUrlSync({
     searchParams,
@@ -352,7 +375,7 @@ export const GroupSearch = () => {
       ? {
           lat: coordinates.lat,
           lng: coordinates.lng,
-          label: urlState.place ?? 'Your location',
+          label: urlState.place ?? copy.distance.yourLocation,
         }
       : null;
   const radius = getGroupFinderRadius(urlState);
@@ -368,10 +391,22 @@ export const GroupSearch = () => {
   const [filtersOpen, setFiltersOpen] = useState(false);
   // Groups Finder 2.0 search screen (CFDP-4600).
   const [searchOpen, setSearchOpen] = useState(false);
-  const appliedFilterChips = getAppliedFilterChips({
-    ...urlState,
-    age: ageInput.trim().length >= 2 ? ageInput : undefined,
-  });
+  // "Search instead for …" (CFDP-4627): this query runs with typo tolerance
+  // off until the visitor searches for something else.
+  const [exactQuery, setExactQuery] = useState<string | null>(null);
+  // Back to that query later is a new search, so typos are corrected again.
+  useEffect(() => {
+    setExactQuery((current) => (current === urlState.query ? current : null));
+  }, [urlState.query]);
+  const searchExactly =
+    groupFinderV2 && !!urlState.query && exactQuery === urlState.query;
+  const appliedFilterChips = getAppliedFilterChips(
+    {
+      ...urlState,
+      age: ageInput.trim().length >= 2 ? ageInput : undefined,
+    },
+    copy,
+  );
   const removeFilterChip = ({ key }: AppliedFilterChip) => {
     // Rebuild from the latest URL, so two quick removals don't put back what
     // the first one removed.
@@ -381,8 +416,9 @@ export const GroupSearch = () => {
     if (key === 'age') setAgeInput('');
     else if (chip) updateV2UrlState(chip.remove);
   };
+  // The language isn't a filter, so Clear all keeps it.
   const clearAllFilters = () =>
-    clearAllFiltersFromUrl({ query: urlState.query });
+    clearAllFiltersFromUrl({ query: urlState.query, lang: urlState.lang });
   const v2Controls = groupFinderV2
     ? {
         distance: (
@@ -493,7 +529,7 @@ export const GroupSearch = () => {
   };
 
   return (
-    <>
+    <GroupFinderCopyContext.Provider value={copy}>
       {groupFinderV2 && (
         <>
           <GroupFinderHeader
@@ -560,6 +596,8 @@ export const GroupSearch = () => {
                 attributesToHighlight={
                   groupFinderV2 ? GROUP_SEARCH_HIGHLIGHT_ATTRIBUTES : undefined
                 }
+                exactMatchOnly={searchExactly}
+                spanish={spanish}
               />
               {GROUP_FINDER_FACET_ATTRIBUTES.map((attribute) => (
                 <GroupFinderRefinementCollector
@@ -654,6 +692,7 @@ export const GroupSearch = () => {
                   showGroupsLaunchNotify={showGroupsLaunchNotify}
                   query={urlState.query}
                   onOpenFilters={() => setFiltersOpen(true)}
+                  onSearchExactly={setExactQuery}
                 />
               ) : (
                 <GroupFinderInstantSearchResults
@@ -670,7 +709,7 @@ export const GroupSearch = () => {
           </InstantSearchSSRProvider>
         </div>
       </div>
-    </>
+    </GroupFinderCopyContext.Provider>
   );
 };
 
@@ -736,6 +775,7 @@ function GroupFinderInstantSearchResultsV2({
   showGroupsLaunchNotify,
   query,
   onOpenFilters,
+  onSearchExactly,
 }: {
   fromGroupFinderUrl: string;
   isGeoSearch: boolean;
@@ -744,12 +784,28 @@ function GroupFinderInstantSearchResultsV2({
   query?: string;
   /** "Adjust filters" opens the filter panel. */
   onOpenFilters: () => void;
+  /** "Search instead for …" reruns this query with typo tolerance off. */
+  onSearchExactly: (query: string) => void;
 }) {
+  const copy = useGroupFinderCopy();
   const { items, isLastPage, showMore } = useInfiniteHits<GroupType>();
   const { nbHits } = useStats();
-  const { status, indexUiState, results } = useInstantSearch();
+  const { status, indexUiState, setIndexUiState, results } = useInstantSearch();
+  // The language switch keeps the search but starts over at the first page:
+  // groups shown by "Show more" were in the other language's order.
+  const lang = useRef(copy.lang);
+  useEffect(() => {
+    if (lang.current === copy.lang) return;
+    lang.current = copy.lang;
+    setIndexUiState((state) => ({ ...state, page: undefined }));
+  }, [copy.lang, setIndexUiState]);
   const isSearching = status === 'loading' || status === 'stalled';
-  const softFilterResult = results as SoftFilterResultFields | undefined;
+  const softFilterResult = results as
+    | (SoftFilterResultFields & SpanishFirstResultFields)
+    | undefined;
+  // Read from the results, not the URL, so the line matches the cards shown.
+  const resultsQuery = results?.query ?? '';
+  const correctedQuery = getGroupSearchCorrection(resultsQuery, items);
   // Set by "Show more groups" and cleared when that search settles, so a
   // new search or filter change still dims the grid as before.
   const [loadingMore, setLoadingMore] = useState(false);
@@ -779,12 +835,31 @@ function GroupFinderInstantSearchResultsV2({
           : 0
       }
       header={
-        <GroupFinderResultsHeader
-          hitCount={nbHits}
-          showGroupsLaunchNotify={showGroupsLaunchNotify}
-          matchSummary={getGroupMatchSummary(nbHits, softFilterResult ?? {})}
-          groupFinderV2
-        />
+        <>
+          {correctedQuery && (
+            <GroupSearchCorrection
+              correctedQuery={correctedQuery}
+              query={resultsQuery.trim()}
+              onSearchInstead={() => onSearchExactly(resultsQuery)}
+            />
+          )}
+          <GroupFinderResultsHeader
+            hitCount={nbHits}
+            showGroupsLaunchNotify={showGroupsLaunchNotify}
+            matchSummary={getGroupMatchSummary(
+              nbHits,
+              softFilterResult ?? {},
+              copy,
+            )}
+            groupFinderV2
+          />
+          {(softFilterResult?.spanishNbHits ?? 0) > 0 && (
+            <p className='mb-4 flex items-center gap-2 rounded-xl bg-[#ddf3fa] px-3 py-2.5 text-sm font-bold leading-[1.35] text-[#0b2e44] md:mb-6'>
+              <Icon name='globe' size={16} color='currentColor' />
+              {copy.results.spanishFirst}
+            </p>
+          )}
+        </>
       }
       showHeader={nbHits > 0 || showGroupsLaunchNotify}
       showGroupsLaunchNotify={showGroupsLaunchNotify}
@@ -806,11 +881,10 @@ function GroupFinderInstantSearchResultsV2({
               disabled={isSearching}
               className='flex h-[52px] items-center justify-center rounded-lg border-[1.5px] border-ocean bg-white px-7 text-base font-bold leading-[1.3] text-ocean transition-colors hover:bg-[#E6F4FA] disabled:opacity-60'
             >
-              Show more groups
+              {copy.results.showMore}
             </button>
             <p className='text-sm font-medium leading-[1.3] text-[#5e6670]'>
-              Showing {items.length.toLocaleString()} of{' '}
-              {nbHits.toLocaleString()}
+              {copy.results.showing(items.length, nbHits)}
             </p>
           </div>
         )
@@ -954,8 +1028,9 @@ function GroupFinderResultsHeader({
   /** 2.0 only: "N groups · M match everything you picked" replaces the count. */
   matchSummary?: string | null;
 }) {
+  const copy = useGroupFinderCopy();
   const formattedHitCount = hitCount.toLocaleString();
-  const groupCount = `${formattedHitCount} ${hitCount === 1 ? 'group' : 'groups'}`;
+  const groupCount = copy.results.groupCount(hitCount);
   const matchCountCopy = matchSummary
     ? `${groupCount} · ${matchSummary}`
     : groupFinderV2
@@ -972,7 +1047,7 @@ function GroupFinderResultsHeader({
           to='/groups'
           className='shrink-0 text-[15px] font-bold leading-[1.3] text-ocean hover:underline'
         >
-          What are groups?
+          {copy.results.whatAreGroups}
         </Link>
       </div>
     );
@@ -988,8 +1063,15 @@ function GroupFinderResultsHeader({
         )}
         {showGroupsLaunchNotify && (
           <div className='flex items-center gap-6 text-base text-text-primary'>
-            <p>More groups available at our next launch.</p>
-            <GroupFinderNotifyTrigger variant='desktop' />
+            <p>
+              {groupFinderV2
+                ? copy.results.moreAtLaunch
+                : 'More groups available at our next launch.'}
+            </p>
+            <GroupFinderNotifyTrigger
+              variant='desktop'
+              groupFinderV2={groupFinderV2}
+            />
           </div>
         )}
       </div>
@@ -997,10 +1079,15 @@ function GroupFinderResultsHeader({
         {showGroupsLaunchNotify ? (
           <>
             <p className='text-sm leading-5 text-text-primary'>
-              {matchCountCopy ?? `${formattedHitCount} Results`} - More
-              available at our next groups launch.
+              {matchCountCopy ?? `${formattedHitCount} Results`} -{' '}
+              {groupFinderV2
+                ? copy.results.moreAtLaunchShort
+                : 'More available at our next groups launch.'}
             </p>
-            <GroupFinderNotifyTrigger variant='mobile' />
+            <GroupFinderNotifyTrigger
+              variant='mobile'
+              groupFinderV2={groupFinderV2}
+            />
           </>
         ) : (
           <p className='text-sm leading-5 text-text-primary'>
@@ -1014,33 +1101,40 @@ function GroupFinderResultsHeader({
 
 function GroupFinderNotifyTrigger({
   variant,
+  groupFinderV2,
 }: {
   variant: 'desktop' | 'mobile';
+  /** 2.0 opens the Remind me sheet (CFDP-4645); the current page keeps Notify Me. */
+  groupFinderV2: boolean;
 }) {
+  const copy = useGroupFinderCopy();
+  const Wrapper = groupFinderV2 ? GroupRemindMeSheet : GroupFinderNotifyModal;
+  const label = groupFinderV2 ? copy.results.remindMe : 'Get Notified';
+
   if (variant === 'mobile') {
     return (
-      <GroupFinderNotifyModal>
+      <Wrapper>
         <button
           type='button'
           className='inline-flex items-center gap-2 text-sm leading-none text-ocean'
         >
           <Icon name='bell' size={18} color='currentColor' />
-          <span>Get Notified</span>
+          <span>{label}</span>
         </button>
-      </GroupFinderNotifyModal>
+      </Wrapper>
     );
   }
 
   return (
-    <GroupFinderNotifyModal>
+    <Wrapper>
       <button
         type='button'
         className='inline-flex min-h-10 items-center gap-2 rounded-[8px] bg-[#DAEAF1] px-4 text-base font-semibold text-ocean transition-colors hover:bg-[#CDE7F1]'
       >
         <Icon name='bell' size={18} color='currentColor' />
-        <span>Get Notified</span>
+        <span>{label}</span>
       </button>
-    </GroupFinderNotifyModal>
+    </Wrapper>
   );
 }
 
@@ -1081,6 +1175,8 @@ export const ResponsiveConfigure = ({
   query,
   hardParams,
   attributesToHighlight,
+  exactMatchOnly = false,
+  spanish = false,
 }: {
   ageInput?: string;
   coordinates: {
@@ -1098,6 +1194,14 @@ export const ResponsiveConfigure = ({
   };
   /** Groups Finder 2.0: highlights for the card match note. */
   attributesToHighlight?: string[];
+  /** Groups Finder 2.0 "Search instead for …": typo tolerance off. */
+  exactMatchOnly?: boolean;
+  /**
+   * Groups Finder 2.0 in Spanish. The tag puts the language in the search
+   * state, so "Show more groups" doesn't reuse English pages cached for the
+   * same filters after the switch.
+   */
+  spanish?: boolean;
 }) => {
   const { isSmall, isMedium, isLarge, isXLarge } = useResponsive();
 
@@ -1140,6 +1244,8 @@ export const ResponsiveConfigure = ({
       aroundLatLngViaIP={false}
       getRankingInfo={true}
       {...(attributesToHighlight && { attributesToHighlight })}
+      {...(exactMatchOnly && { typoTolerance: false })}
+      {...(spanish && { analyticsTags: GROUP_FINDER_SPANISH_TAGS })}
     />
   );
 };

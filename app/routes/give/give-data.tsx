@@ -1,3 +1,4 @@
+import { ROCK_PUBLIC_SITE_ORIGIN } from '~/lib/rock-config';
 import { getImageUrl } from '~/lib/utils';
 import { CollectionItem, PageBuilderSection } from '../page-builder/types';
 
@@ -9,7 +10,7 @@ export const giveFaqData: PageBuilderSection = {
   type: 'FAQs',
   cta: {
     title: 'Contact',
-    url: 'https://rock.gocf.org/contactus',
+    url: `${ROCK_PUBLIC_SITE_ORIGIN}/contactus`,
   },
   faqs: [
     {

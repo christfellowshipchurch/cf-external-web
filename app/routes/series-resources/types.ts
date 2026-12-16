@@ -3,12 +3,8 @@ import type { MessageType } from '../messages/types';
 
 export type Series = {
   value: string;
-  description: string;
+  descriptionHtml: string;
   attributeValues: {
-    callToActions: {
-      title: string;
-      url: string;
-    }[];
     coverImage: string;
   };
   guid: string;

@@ -1,9 +1,12 @@
 import { type GroupHighlight, type GroupType } from '../types';
+import { GROUP_FINDER_COPY, type GroupFinderCopy } from './group-finder-copy';
 
 /**
  * Highlighted attributes Groups Finder 2.0 asks Algolia for. Algolia
  * highlights these whether or not they are searchable, so the match note
- * reads the highlights, never the query text.
+ * reads the highlights, never the query text. The typo correction line
+ * (`group-search-correction.ts`) reads them too, so the rest of the
+ * searchable attributes are here as well.
  */
 export const GROUP_SEARCH_HIGHLIGHT_ATTRIBUTES = [
   'leaders.firstName',
@@ -11,6 +14,10 @@ export const GROUP_SEARCH_HIGHLIGHT_ATTRIBUTES = [
   'topics',
   'peopleWhoAre',
   'groupFor',
+  'title',
+  'summary',
+  'campusName',
+  'meetingLocation',
 ];
 
 /** Why a card matched the search (Spec 6), when it says more than the card shows. */
@@ -29,6 +36,7 @@ const isMatch = (highlight: GroupHighlight | null | undefined) =>
 export function getGroupSearchMatch(
   hit: Pick<GroupType, 'leaders' | 'topics' | '_highlightResult'> &
     Partial<Pick<GroupType, 'peopleWhoAre' | 'groupFor'>>,
+  copy: GroupFinderCopy = GROUP_FINDER_COPY.en,
 ): GroupSearchMatch | null {
   const highlights = hit._highlightResult;
   if (!highlights) return null;
@@ -52,7 +60,7 @@ export function getGroupSearchMatch(
       .map((part) => part?.trim())
       .filter(Boolean)
       .join(' ');
-    if (name) return { kind: 'leader', note: `Led by ${name}` };
+    if (name) return { kind: 'leader', note: copy.card.ledBy(name) };
   }
 
   // Card tags: topics, "people who are" and audience (Rule 6 "Topic / tag").
@@ -83,7 +91,7 @@ export function getGroupSearchMatch(
   if (matchedTopics.length > 0) {
     return {
       kind: 'topic',
-      note: `Topic: ${matchedTopics.join(', ')}`,
+      note: copy.card.topic(matchedTopics.map(copy.tagLabel).join(', ')),
       topics: matchedTopics,
     };
   }

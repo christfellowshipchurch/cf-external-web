@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
 import { useInstantSearch } from 'react-instantsearch';
+import { Link, useLocation } from 'react-router';
 
-import { HelpMeFindAGroupModal } from '~/components/modals';
 import { cn } from '~/lib/utils';
 import Icon from '~/primitives/icon';
+import { talkToTeamHref } from '~/routes/groups_.talk-to-our-team/talk-to-team-form';
+import { useGroupFinderCopy } from '../group-finder-copy';
 
 export type GroupFinderResultsView = 'error' | 'empty' | 'skeleton' | 'results';
 
@@ -147,6 +149,8 @@ export function GroupFinderResultsCountSkeleton() {
  * above it stays as it was, so Try again reruns the same search.
  */
 export function GroupFinderLoadError({ onRetry }: { onRetry: () => void }) {
+  const { pathname, search } = useLocation();
+  const copy = useGroupFinderCopy();
   return (
     <div
       role='alert'
@@ -156,10 +160,10 @@ export function GroupFinderLoadError({ onRetry }: { onRetry: () => void }) {
         <Icon name='wifiOff' size={44} color='currentColor' />
       </span>
       <h2 className='mt-3 text-2xl font-extrabold leading-[1.2] text-[#0b2e44] md:text-4xl md:leading-[1.15]'>
-        We couldn’t load groups
+        {copy.loadError.title}
       </h2>
       <p className='max-w-[320px] text-base leading-[1.45] text-[#5e6670] md:max-w-none md:text-lg'>
-        Check your connection and try again. Your filters are saved.
+        {copy.loadError.body}
       </p>
       <button
         type='button'
@@ -167,16 +171,14 @@ export function GroupFinderLoadError({ onRetry }: { onRetry: () => void }) {
         className='mt-2 inline-flex h-[52px] items-center justify-center gap-2.5 rounded-[10px] bg-ocean px-[26px] text-base font-bold leading-[1.3] text-white transition-colors hover:bg-navy'
       >
         <Icon name='refresh' size={20} color='white' />
-        Try again
+        {copy.loadError.retry}
       </button>
-      <HelpMeFindAGroupModal>
-        <button
-          type='button'
-          className='mt-2 text-[15px] font-bold leading-[1.3] text-ocean hover:underline'
-        >
-          Or talk to our groups team
-        </button>
-      </HelpMeFindAGroupModal>
+      <Link
+        to={talkToTeamHref(pathname + search)}
+        className='mt-2 text-[15px] font-bold leading-[1.3] text-ocean hover:underline'
+      >
+        {copy.loadError.talkToTeam}
+      </Link>
     </div>
   );
 }

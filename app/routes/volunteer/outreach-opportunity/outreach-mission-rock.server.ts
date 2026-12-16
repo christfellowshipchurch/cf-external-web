@@ -9,6 +9,7 @@ import { addHours, format, isValid, parse } from 'date-fns';
 import { TTL } from '~/lib/.server/fetch-rock-data';
 import { fetchDefinedValueByGuid } from '~/lib/.server/rock-defined-values';
 import { escapeOData } from '~/lib/.server/rock-utils';
+import { ROCK_PUBLIC_SITE_ORIGIN } from '~/lib/rock-config';
 import { createImageUrlFromGuid } from '~/lib/utils';
 
 import type { VolunteerMissionDetail } from './types';
@@ -387,7 +388,7 @@ export async function fetchVolunteerMissionDetailFromRock(
     calendarEndDateTime,
   } = buildEventSchedule(attrs);
 
-  const missionsUrl = `https://rock.gocf.org/page/1038?Group=${encodeURIComponent(guid)}`;
+  const missionsUrl = `${ROCK_PUBLIC_SITE_ORIGIN}/page/1038?Group=${encodeURIComponent(guid)}`;
 
   const contact = await resolveContact(attrs);
 

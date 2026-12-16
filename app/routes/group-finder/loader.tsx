@@ -10,6 +10,8 @@ import { ContentItemIds } from '~/lib/rock-config';
 
 import { parseGroupFinderUrlState } from './group-finder-url-state';
 import { withSoftGroupFilters } from './v2/soft-filter-search-client';
+import { withSpanishGroupsFirst } from './v2/spanish-first-search-client';
+import { withSpanishSearchTerms } from './v2/spanish-search-terms';
 import {
   getGroupFinderServerState,
   type GroupFinderServerState,
@@ -69,6 +71,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   // changes are handled by InstantSearch, but a full request must still reflect
   // the URL so shared links and refreshes render correctly.
   const urlState = parseGroupFinderUrlState(url.searchParams);
+  const groupFinderSpanish = groupFinderV2 && urlState.lang === 'es';
 
   const client = createAuditedServerAlgoliaClient(
     appId,
@@ -121,8 +124,15 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
       }
     }
 
+    // Must match the client's search client so hydration reuses these results.
     serverState = await getGroupFinderServerState({
-      searchClient: groupFinderV2 ? withSoftGroupFilters(client) : client,
+      searchClient: groupFinderV2
+        ? withSoftGroupFilters(
+            groupFinderSpanish
+              ? withSpanishGroupsFirst(withSpanishSearchTerms(client))
+              : client,
+          )
+        : client,
       indexName: algoliaIndexes.groups,
       urlState,
       minMaxAgeValues,

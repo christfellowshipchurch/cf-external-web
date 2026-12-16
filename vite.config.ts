@@ -1,10 +1,20 @@
 import { reactRouter } from '@react-router/dev/vite';
 import tailwindcss from '@tailwindcss/vite';
-import { defineConfig, type PluginOption } from 'vite';
+import { defineConfig, loadEnv, type PluginOption } from 'vite';
 import tsconfigPaths from 'vite-tsconfig-paths';
 import path from 'path';
 
-export default defineConfig(async ({ isSsrBuild, command }) => {
+export default defineConfig(async ({ isSsrBuild, command, mode }) => {
+  // Local dev only: put .env and .env.local into process.env for server code
+  // (Vite itself only exposes VITE_* to import.meta.env). Values already set
+  // in the shell win. Vercel builds get their env from the project settings.
+  if (command === 'serve') {
+    const fileEnv = loadEnv(mode, __dirname, '');
+    for (const [key, value] of Object.entries(fileEnv)) {
+      process.env[key] ??= value;
+    }
+  }
+
   const plugins: PluginOption[] = [
     tailwindcss(),
     reactRouter(),
@@ -20,13 +30,6 @@ export default defineConfig(async ({ isSsrBuild, command }) => {
         open: false,
       }),
     );
-  }
-
-  // Netlify sets NETLIFY automatically on builds and netlify dev (do not define a custom env named NETLIFY).
-  if (process.env.NETLIFY) {
-    const { default: netlifyPlugin } =
-      await import('@netlify/vite-plugin-react-router');
-    plugins.push(netlifyPlugin());
   }
 
   return {
@@ -55,6 +58,9 @@ export default defineConfig(async ({ isSsrBuild, command }) => {
         command === 'build' ? ['fs', 'path', 'url', 'react-router'] : undefined,
     },
     plugins,
+    // Lets the group share image import resvg's wasm with `?inline`, so it ships
+    // inside the server bundle instead of relying on Vercel's file tracing.
+    assetsInclude: ['**/*.wasm'],
     optimizeDeps: {
       exclude: ['ioredis'],
     },

@@ -1,5 +1,6 @@
 import type { GroupFinderUrlState } from '../group-finder-url-state';
 import { formatCampusLabel } from './components/group-hit-v2.component';
+import { GROUP_FINDER_COPY, type GroupFinderCopy } from './group-finder-copy';
 import { isNoLimitRadius, getGroupFinderRadius } from './hard-search-params';
 
 /** One button in the filter panel: an Algolia facet value and what it reads as. */
@@ -109,6 +110,7 @@ export type AppliedFilterChip = {
  */
 export function getAppliedFilterChips(
   urlState: GroupFinderUrlState,
+  copy: GroupFinderCopy = GROUP_FINDER_COPY.en,
 ): AppliedFilterChip[] {
   const chips: AppliedFilterChip[] = [];
   const refinements = urlState.refinementList ?? {};
@@ -116,17 +118,17 @@ export function getAppliedFilterChips(
   if (urlState.onlineOnly) {
     chips.push({
       key: 'onlineOnly',
-      label: 'Online only',
+      label: copy.chips.onlineOnly,
       remove: { onlineOnly: undefined },
     });
   } else if (urlState.lat != null && urlState.lng != null) {
     const radius = getGroupFinderRadius(urlState);
-    const place = urlState.place ?? 'your location';
+    const place = urlState.place ?? copy.chips.yourLocation;
     chips.push({
       key: 'distance',
       label: isNoLimitRadius(radius)
-        ? `Any distance from ${place}`
-        : `Within ${radius} mi of ${place}`,
+        ? copy.chips.anyDistance(place)
+        : copy.chips.within(radius, place),
       remove: {
         lat: undefined,
         lng: undefined,
@@ -142,7 +144,7 @@ export function getAppliedFilterChips(
     const label = formatCampusLabel(campus, { short: true });
     chips.push({
       key: 'campus',
-      label: urlState.campusOnly ? `Only ${label}` : label,
+      label: urlState.campusOnly ? copy.chips.onlyCampus(label) : label,
       remove: { refinementList: rest, campusOnly: undefined },
     });
   }
@@ -161,7 +163,9 @@ export function getAppliedFilterChips(
     for (const value of refinements[attribute]) {
       chips.push({
         key: `${attribute}:${value}`,
-        label: options.find((o) => o.value === value)?.label ?? value,
+        label: copy.optionLabel(
+          options.find((o) => o.value === value) ?? { value, label: value },
+        ),
         remove: {
           refinementList: {
             ...refinements,
@@ -175,7 +179,7 @@ export function getAppliedFilterChips(
   if (urlState.age?.trim()) {
     chips.push({
       key: 'age',
-      label: `Age ${urlState.age.trim()}`,
+      label: copy.chips.age(urlState.age.trim()),
       remove: { age: undefined },
     });
   }

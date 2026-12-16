@@ -1,25 +1,25 @@
-import { HelpMeFindAGroupModal } from '~/components/modals';
+import { Link, useLocation } from 'react-router';
+
 import { cn } from '~/lib/utils';
 import Icon from '~/primitives/icon';
+import { talkToTeamHref } from '~/routes/groups_.talk-to-our-team/talk-to-team-form';
+import { useGroupFinderCopy } from '../group-finder-copy';
 
-const TALK_TO_TEAM_COPY =
-  'Tell us what you’re hoping for. A real person will reach out and help.';
-
-/** Opens the Help Me Find a Group form, which stands in for the new team form until it ships. */
+/** Links to Talk to our team, passing this search so the form can include it. */
 function TalkToOurTeamButton({ className }: { className?: string }) {
+  const { pathname, search } = useLocation();
+  const copy = useGroupFinderCopy();
   return (
-    <HelpMeFindAGroupModal>
-      <button
-        type='button'
-        className={cn(
-          'inline-flex h-[52px] items-center justify-center gap-2 rounded-[10px] bg-ocean px-[26px] text-base font-bold leading-[1.3] text-white transition-colors hover:bg-navy',
-          className,
-        )}
-      >
-        Talk to our team
-        <Icon name='arrowRight' size={18} color='white' />
-      </button>
-    </HelpMeFindAGroupModal>
+    <Link
+      to={talkToTeamHref(pathname + search)}
+      className={cn(
+        'inline-flex h-[52px] items-center justify-center gap-2 rounded-[10px] bg-ocean px-[26px] text-base font-bold leading-[1.3] text-white transition-colors hover:bg-navy',
+        className,
+      )}
+    >
+      {copy.noResults.talkToTeam}
+      <Icon name='arrowRight' size={18} color='white' />
+    </Link>
   );
 }
 
@@ -43,6 +43,7 @@ export function GroupFinderNoResults({
   query?: string;
   onAdjustFilters: () => void;
 }) {
+  const copy = useGroupFinderCopy();
   const trimmedQuery = query?.trim();
 
   return (
@@ -54,11 +55,11 @@ export function GroupFinderNoResults({
         <div className='flex flex-col gap-1.5 md:flex-1'>
           <h2 className='text-2xl font-extrabold leading-[1.2] text-[#0b2e44] md:text-4xl md:leading-[1.15]'>
             {trimmedQuery
-              ? `No groups match “${trimmedQuery}”`
-              : 'No groups match your filters'}
+              ? copy.noResults.forQuery(trimmedQuery)
+              : copy.noResults.forFilters}
           </h2>
           <p className='text-base leading-[1.45] text-[#5e6670] md:text-lg md:leading-[1.3]'>
-            Try another word, or adjust your filters.
+            {copy.noResults.tryAnother}
           </p>
         </div>
         <button
@@ -66,29 +67,31 @@ export function GroupFinderNoResults({
           onClick={onAdjustFilters}
           className='mt-2 h-12 shrink-0 rounded-[10px] border-[1.5px] border-ocean bg-white px-6 text-base font-bold leading-[1.3] text-ocean transition-colors hover:bg-[#e6f4fa] md:mt-0'
         >
-          Adjust filters
+          {copy.results.adjustFilters}
         </button>
       </div>
 
       <div className='flex flex-col gap-3.5 rounded-[20px] bg-[#e6f4fa] px-4 pb-4 pt-6 md:px-7 md:pb-7'>
         <h3 className='text-[22px] font-extrabold leading-[1.2] text-[#0b2e44] md:text-[28px]'>
-          Let us help you find one
+          {copy.noResults.letUsHelp}
         </h3>
         <div className='flex flex-col gap-3 rounded-2xl bg-white p-5 drop-shadow-[0px_10px_12px_rgba(0,51,77,0.1)]'>
           <div className='flex items-center gap-3'>
             <GroupsTeamAvatar />
             <div className='flex flex-col gap-px leading-[1.3]'>
-              <p className='text-sm font-bold text-ocean'>Our groups team</p>
+              <p className='text-sm font-bold text-ocean'>
+                {copy.noResults.team}
+              </p>
               <p className='text-[13px] text-[#5e6670]'>
-                Usually replies within a day
+                {copy.noResults.replies}
               </p>
             </div>
           </div>
           <p className='text-[22px] font-extrabold leading-[1.2] text-[#0b2e44]'>
-            Talk to our team
+            {copy.noResults.talkToTeam}
           </p>
           <p className='text-[15px] leading-[1.45] text-[#5e6670]'>
-            {TALK_TO_TEAM_COPY}
+            {copy.noResults.talkToTeamBody}
           </p>
           <TalkToOurTeamButton className='w-full md:w-fit' />
         </div>
@@ -99,15 +102,16 @@ export function GroupFinderNoResults({
 
 /** "Not finding the right fit?" strip shown under the results. */
 export function GroupFinderHelpStrip() {
+  const copy = useGroupFinderCopy();
   return (
     <div className='flex flex-col items-start gap-4 rounded-[20px] bg-[#e6f4fa] p-5 md:flex-row md:items-center md:gap-6 md:px-7'>
       <GroupsTeamAvatar />
       <div className='flex flex-col gap-1 md:flex-1'>
         <p className='text-[22px] font-extrabold leading-[1.2] text-[#0b2e44]'>
-          Not finding the right fit?
+          {copy.noResults.notFinding}
         </p>
         <p className='text-[15px] leading-[1.45] text-[#5e6670]'>
-          {TALK_TO_TEAM_COPY}
+          {copy.noResults.talkToTeamBody}
         </p>
       </div>
       <TalkToOurTeamButton className='w-full shrink-0 md:w-fit' />
