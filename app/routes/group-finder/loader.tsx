@@ -1,5 +1,5 @@
 import { fetchContentItems } from '~/lib/.server/rock-content-items';
-import type { LoaderFunctionArgs } from 'react-router';
+import { redirect, type LoaderFunctionArgs } from 'react-router';
 
 import { AuthenticationError } from '~/lib/.server/error-types';
 import { createAuditedServerAlgoliaClient } from '~/lib/.server/algolia-request-audit.server';
@@ -8,7 +8,11 @@ import { isGroupFinderV2Enabled } from '~/lib/.server/feature-flags';
 import type { AlgoliaIndexMap } from '~/lib/algolia-indexes';
 import { ContentItemIds } from '~/lib/rock-config';
 
-import { parseGroupFinderUrlState } from './group-finder-url-state';
+import {
+  GROUP_FINDER_PARAMS,
+  parseGroupFinderUrlState,
+} from './group-finder-url-state';
+import { readRememberedGroupFinderLang } from './v2/remembered-lang';
 import { withSoftGroupFilters } from './v2/soft-filter-search-client';
 import { withSpanishGroupsFirst } from './v2/spanish-first-search-client';
 import {
@@ -65,6 +69,18 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   const groupFinderV2 = isGroupFinderV2Enabled();
   let showGroupsLaunchNotify = false;
   const url = new URL(request.url);
+
+  // A remembered Español choice opens the Spanish finder (CFDP-4659). An
+  // explicit `lang` wins, so shared links keep the language they were shared in.
+  if (
+    groupFinderV2 &&
+    !url.searchParams.has(GROUP_FINDER_PARAMS.LANG) &&
+    readRememberedGroupFinderLang(request.headers.get('Cookie')) === 'es'
+  ) {
+    // Fixed path: on a client navigation `url` is `/group-finder.data`.
+    url.searchParams.set(GROUP_FINDER_PARAMS.LANG, 'es');
+    throw redirect(`/group-finder?${url.searchParams}`, 302);
+  }
 
   // The loader owns first paint and deep links. Once hydrated, same-page filter
   // changes are handled by InstantSearch, but a full request must still reflect

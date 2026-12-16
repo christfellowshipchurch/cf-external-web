@@ -1,0 +1,99 @@
+import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
+
+const flag = vi.hoisted(() => ({ on: true }));
+
+vi.mock('~/lib/.server/feature-flags', () => ({
+  isGroupFinderV2Enabled: () => flag.on,
+}));
+vi.mock('~/lib/.server/algolia-indexes.server', () => ({
+  getServerAlgoliaIndexes: () => ({ groups: 'groups', locations: 'locations' }),
+}));
+// Algolia is down: the loader should still answer instead of failing the page.
+vi.mock('~/lib/.server/algolia-request-audit.server', () => ({
+  createAuditedServerAlgoliaClient: () => ({
+    searchSingleIndex: vi.fn().mockRejectedValue(new Error('algolia down')),
+  }),
+}));
+vi.mock('~/lib/.server/rock-content-items', () => ({
+  fetchContentItems: vi.fn().mockResolvedValue([]),
+}));
+vi.mock('../group-finder-server-state.server', () => ({
+  getGroupFinderServerState: vi.fn(),
+}));
+
+import { loader } from '../loader';
+
+function load(path: string, cookie?: string) {
+  const request = new Request(`https://example.com${path}`, {
+    headers: cookie ? { Cookie: cookie } : {},
+  });
+  return loader({ request, params: {}, context: {} } as never);
+}
+
+async function redirectOf(path: string, cookie?: string) {
+  try {
+    const response = await load(path, cookie);
+    return { status: response.status, location: null };
+  } catch (thrown) {
+    const response = thrown as Response;
+    return {
+      status: response.status,
+      location: response.headers.get('Location'),
+    };
+  }
+}
+
+describe('group finder loader: remembered language (CFDP-4659)', () => {
+  const env = { ...process.env };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    process.env = {
+      ...env,
+      ALGOLIA_APP_ID: 'app',
+      ALGOLIA_SEARCH_API_KEY: 'key',
+    };
+    flag.on = true;
+  });
+
+  afterAll(() => {
+    process.env = env;
+  });
+
+  it('opens the Spanish finder, keeping the search, when Español was picked', async () => {
+    expect(
+      await redirectOf(
+        '/group-finder?q=prayer',
+        'other=1; group_finder_lang=es',
+      ),
+    ).toEqual({ status: 302, location: '/group-finder?q=prayer&lang=es' });
+  });
+
+  it('redirects to the page, not the data URL, on a client navigation', async () => {
+    expect(
+      await redirectOf('/group-finder.data', 'group_finder_lang=es'),
+    ).toEqual({ status: 302, location: '/group-finder?lang=es' });
+  });
+
+  it('keeps an explicit lang, so shared links open in their language', async () => {
+    expect(
+      await redirectOf('/group-finder?lang=en', 'group_finder_lang=es'),
+    ).toEqual({ status: 200, location: null });
+  });
+
+  it('stays in English after switching back to English', async () => {
+    expect(await redirectOf('/group-finder', 'group_finder_lang=en')).toEqual({
+      status: 200,
+      location: null,
+    });
+  });
+
+  it('ignores the remembered choice with GROUP_FINDER_V2 off', async () => {
+    flag.on = false;
+    expect(await redirectOf('/group-finder', 'group_finder_lang=es')).toEqual({
+      status: 200,
+      location: null,
+    });
+  });
+});
