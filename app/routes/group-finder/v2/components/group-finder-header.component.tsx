@@ -11,6 +11,7 @@ import {
 } from '../group-finder-back-href';
 import { GROUP_FINDER_PARAMS } from '../../group-finder-url-state';
 import { type GroupFinderLang, useGroupFinderCopy } from '../group-finder-copy';
+import { rememberGroupFinderLang } from '../remembered-lang';
 
 const LANGUAGE_OPTIONS: {
   lang: GroupFinderLang;
@@ -23,7 +24,8 @@ const LANGUAGE_OPTIONS: {
 
 /**
  * The English · Español switch (CFDP-4638): the same URL with `lang` changed,
- * so the search, filters and results stay as they are.
+ * so the search, filters and results stay as they are. A click also
+ * remembers the choice for the next visit (CFDP-4659).
  */
 function useLanguageHref() {
   const [searchParams] = useSearchParams();
@@ -62,6 +64,7 @@ function LanguageSwitchRow() {
               to={hrefFor(option.lang)}
               replace
               preventScrollReset
+              onClick={() => rememberGroupFinderLang(option.lang)}
               lang={option.lang}
               hrefLang={option.lang}
               className='font-medium text-ocean underline hover:text-navy'
@@ -92,6 +95,7 @@ function LanguageToggle() {
             to={hrefFor(option.lang)}
             replace
             preventScrollReset
+            onClick={() => rememberGroupFinderLang(option.lang)}
             lang={option.lang}
             hrefLang={option.lang}
             aria-label={option.label}
