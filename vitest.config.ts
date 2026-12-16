@@ -4,6 +4,8 @@ import tsconfigPaths from 'vite-tsconfig-paths';
 
 export default defineConfig({
   plugins: [react(), tsconfigPaths()],
+  // As in vite.config.ts: the group share image inlines resvg's wasm.
+  assetsInclude: ['**/*.wasm'],
   test: {
     environment: 'jsdom',
     globals: true,
