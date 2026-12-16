@@ -118,7 +118,7 @@ const en = {
     cancel: 'Cancel',
     recent: 'Recent',
     removeRecent: (item: string) => `Remove ${item} from recent searches`,
-    popular: 'Popular topics',
+    popular: 'Popular searches',
     hint: 'Search by group name, leader, topic, or neighborhood.',
   },
   results: {
@@ -323,7 +323,7 @@ const es: GroupFinderCopy = {
     cancel: 'Cancelar',
     recent: 'Recientes',
     removeRecent: (item) => `Quitar ${item} de las búsquedas recientes`,
-    popular: 'Temas populares',
+    popular: 'Búsquedas populares',
     hint: 'Busca por nombre del grupo, líder, tema o vecindario.',
   },
   results: {

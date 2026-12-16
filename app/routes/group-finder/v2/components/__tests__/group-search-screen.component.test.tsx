@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { renderToString } from 'react-dom/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -56,10 +56,11 @@ describe('GroupSearchScreen', () => {
     expect(onSearch).toHaveBeenCalledWith('marcus');
   });
 
-  it('runs a popular topic', () => {
+  it('runs a popular search', () => {
     const { onSearch } = renderScreen();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Book Club' }));
+    const popular = screen.getByRole('region', { name: 'Popular searches' });
+    fireEvent.click(within(popular).getByRole('button', { name: 'Book Club' }));
 
     expect(onSearch).toHaveBeenCalledWith('Book Club');
     expect(readRecentGroupSearches()).toEqual(['Book Club']);
