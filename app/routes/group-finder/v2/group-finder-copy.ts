@@ -94,6 +94,8 @@ const en = {
   dayInitial: (day: string) => day[0],
   /** Label for a facet value on a card tag. */
   tagLabel: (value: string) => EN_TAG_LABELS[value] ?? value,
+  /** A facet value as a word in a sentence or detail page tile: "Spanish". */
+  valueLabel: (value: string) => value,
   header: {
     title: 'Groups',
     subtitle: 'Find people to do life with, near you or online.',
@@ -276,15 +278,120 @@ const en = {
       other: string;
     },
   },
-  /** Group detail page; CFDP-4667 moves the rest of its text here. */
+  /**
+   * Group detail page (CFDP-4667). The I'm interested form and its sent page
+   * are CFDP-4660. `leaders` is "Nina & Jo", or '' when the group lists none.
+   */
   detail: {
+    /** Next meeting date: "Tuesday, Dec 8". */
+    dateLocale: 'en-US',
+    backToResults: 'Back to results',
+    share: 'Share',
+    linkCopied: 'Link copied',
+    online: 'Online',
+    onlineVideoCall: 'Online · video call',
+    ledBy: 'Led by ',
+    oneOfTheFirst: 'You’d be one of the first',
+    nextMeetingOn: (date: string) => `Next meeting ${date}. `,
+    getInAtStart: 'Get in at the start, when everyone’s new.',
+    whereAndWho: (online: boolean) =>
+      `${online ? 'How' : 'Where'} you’ll meet & who you’ll belong to`,
+    whereYoullMeet: 'Where you’ll meet',
+    near: (city: string) => `Near ${city}`,
+    atCampus: (campus: string) => `At ${campus}`,
+    locationAfterConnect: 'Location shared after you connect',
+    aboutFromYou: (miles: number) => `About ${miles} mi from you`,
+    /** The `place` the group meets decides the first sentence. */
+    privacyNote: (
+      leaders: string,
+      count: number,
+      place: 'online' | 'home' | 'public' | 'other',
+    ) => {
+      const who = leaders || 'The leaders';
+      const verb = count === 1 ? 'shares' : 'share';
+      if (place === 'online') {
+        return `${who} ${verb} the video link once you connect.`;
+      }
+      const where =
+        place === 'home'
+          ? 'Meets at a home. '
+          : place === 'public'
+            ? 'Meets at a public place. '
+            : '';
+      return `${where}${who} ${verb} the address once you connect.`;
+    },
+    meetsByVideo: 'Meets by video call',
+    joinFromAnywhere: 'Join from anywhere. Camera on or off, your call.',
+    noDriveNeeded: 'No drive needed',
     /** In-person group with no meeting location (CFDP-4671). */
     meetsInPerson: 'Meets in person',
-    /** `leaders` is "Nina & Jo", or '' when the group lists none. */
     leadersShareWhere: (leaders: string, count: number) =>
       leaders
         ? `${leaders} ${count === 1 ? 'shares' : 'share'} where they meet once you connect.`
         : 'The leaders share where they meet once you connect.',
+    partOfCommunityAt: 'Part of the community at',
+    whoYoullBelongTo: 'Who you’ll belong to',
+    onlineCommunity: 'Our online church community, for people anywhere',
+    campusShort: 'Where this group worships and serves together',
+    campusLong: (wherever: boolean) =>
+      `The church community this group is part of. It’s where you’ll worship and serve together${wherever ? ', wherever the group meets.' : '.'}`,
+    aboutThisCampus: 'About this campus',
+    atAGlance: 'At a glance',
+    glance: {
+      when: 'When',
+      who: 'Who',
+      kids: 'Kids',
+      language: 'Language',
+      everyone: 'Everyone',
+      adultsOnly: 'Adults only',
+      kidsWelcome: 'Welcome',
+      ages: (min: string, max: string) => `Ages ${min}–${max}`,
+      frequency: {
+        Weekly: 'every week',
+        'Bi-Weekly': 'every other week',
+        Monthly: 'once a month',
+        Daily: 'every day',
+        Once: 'one time',
+      } as Record<string, string>,
+    },
+    meetYourLeaders: (count: number): string =>
+      count === 1 ? 'Meet your leader' : 'Meet your leaders',
+    whatToExpect: 'What to expect',
+    yourFirstTime: 'Your first time',
+    firstTime: [
+      {
+        title: 'Come as you are',
+        body: 'Casual clothes, no prep needed. Just bring yourself.',
+      },
+      {
+        title: 'We’ll save you a seat',
+        body: 'Quick introductions, then we dive in. Nobody puts you on the spot.',
+      },
+      {
+        title: 'No pressure',
+        body: 'Try it a couple of times before deciding if it’s your group.',
+      },
+    ],
+    questions: 'Questions',
+    /** Null keeps the shared English FAQ (`faqData`). */
+    faq: null as null | { question: string; answer: string }[],
+    nextMeeting: 'Next meeting',
+    when: 'When',
+    videoLinkAfterConnect: 'Video link after you connect',
+    aboutAway: (miles: number) => `About ${miles} mi away`,
+    addressAfterConnect: 'address after you connect',
+    campusBelongsTo: 'The church community this group belongs to',
+    noSignInNeeded: (leaders: string, _count: number) =>
+      `No sign-in needed. ${leaders || 'The leaders'} will reach out to you.`,
+    questionsFirst: 'Questions first?',
+    talkToGroupsTeam: 'Talk to our groups team',
+    youMightAlsoLike: 'You might also like',
+    notFound: {
+      title: 'Group Not Found',
+      // Straight quotes: the flag-off page shares this text.
+      body: "We couldn't find the group you're looking for. It may have been removed or renamed.",
+      browse: 'Browse All Groups',
+    },
   },
 };
 
@@ -297,6 +404,7 @@ const es: GroupFinderCopy = {
   dayInitial: (day) =>
     day === 'Wednesday' ? 'X' : (ES_VALUE_LABELS[day] ?? day)[0],
   tagLabel: (value) => ES_TAG_LABELS[value] ?? value,
+  valueLabel: (value) => ES_VALUE_LABELS[value] ?? value,
   header: {
     title: 'Grupos',
     subtitle:
@@ -486,11 +594,127 @@ const es: GroupFinderCopy = {
     },
   },
   detail: {
+    // "martes, 8 de dic"
+    dateLocale: 'es-US',
+    backToResults: 'Volver a los resultados',
+    share: 'Compartir',
+    linkCopied: 'Enlace copiado',
+    online: 'En línea',
+    onlineVideoCall: 'En línea · videollamada',
+    ledBy: 'Dirigido por ',
+    oneOfTheFirst: 'Serías uno de los primeros',
+    nextMeetingOn: (date) => `Próxima reunión: ${date}. `,
+    getInAtStart: 'Únete desde el principio, cuando todos son nuevos.',
+    whereAndWho: (online) =>
+      `${online ? 'Cómo' : 'Dónde'} se reúnen y a qué comunidad pertenecerás`,
+    whereYoullMeet: 'Dónde se reúnen',
+    near: (city) => `Cerca de ${city}`,
+    atCampus: (campus) => `En ${campus}`,
+    locationAfterConnect: 'La ubicación se comparte cuando te conectes',
+    aboutFromYou: (miles) => `A unas ${miles} mi de ti`,
+    privacyNote: (leaders, count, place) => {
+      const who = leaders || 'Los líderes';
+      const verb = count === 1 ? 'comparte' : 'comparten';
+      if (place === 'online') {
+        return `${who} ${verb} el enlace de la videollamada cuando te conectes.`;
+      }
+      const where =
+        place === 'home'
+          ? 'Se reúne en una casa. '
+          : place === 'public'
+            ? 'Se reúne en un lugar público. '
+            : '';
+      return `${where}${who} ${verb} la dirección cuando te conectes.`;
+    },
+    meetsByVideo: 'Se reúne por videollamada',
+    joinFromAnywhere:
+      'Únete desde cualquier lugar. Con la cámara encendida o apagada, tú decides.',
+    noDriveNeeded: 'Sin necesidad de manejar',
     meetsInPerson: 'Se reúne en persona',
     leadersShareWhere: (leaders, count) =>
       leaders
         ? `${leaders} ${count === 1 ? 'comparte' : 'comparten'} dónde se reúnen cuando te conectes.`
         : 'Los líderes comparten dónde se reúnen cuando te conectes.',
+    partOfCommunityAt: 'Parte de la comunidad de',
+    whoYoullBelongTo: 'A qué comunidad pertenecerás',
+    onlineCommunity:
+      'Nuestra comunidad de iglesia en línea, para personas en cualquier lugar',
+    campusShort: 'Donde este grupo adora y sirve en comunidad',
+    campusLong: (wherever) =>
+      `La comunidad de iglesia de la que este grupo es parte. Es donde adorarás y servirás junto a otros${wherever ? ', dondequiera que se reúna el grupo.' : '.'}`,
+    aboutThisCampus: 'Sobre este campus',
+    atAGlance: 'De un vistazo',
+    glance: {
+      when: 'Cuándo',
+      who: 'Quiénes',
+      kids: 'Niños',
+      language: 'Idioma',
+      everyone: 'Todos',
+      adultsOnly: 'Solo adultos',
+      kidsWelcome: 'Bienvenidos',
+      ages: (min, max) => `Edades ${min}–${max}`,
+      frequency: {
+        Weekly: 'cada semana',
+        'Bi-Weekly': 'cada dos semanas',
+        Monthly: 'una vez al mes',
+        Daily: 'todos los días',
+        Once: 'una sola vez',
+      },
+    },
+    meetYourLeaders: (count) =>
+      count === 1 ? 'Conoce a tu líder' : 'Conoce a tus líderes',
+    whatToExpect: 'Qué esperar',
+    yourFirstTime: 'Tu primera vez',
+    firstTime: [
+      {
+        title: 'Ven como eres',
+        body: 'Ropa casual y sin preparación. Solo ven.',
+      },
+      {
+        title: 'Te guardamos un lugar',
+        body: 'Nos presentamos rápido y empezamos. Nadie te pondrá en aprietos.',
+      },
+      {
+        title: 'Sin presión',
+        body: 'Ven un par de veces antes de decidir si es tu grupo.',
+      },
+    ],
+    questions: 'Preguntas',
+    faq: [
+      {
+        question: '¿Qué son los grupos pequeños?',
+        answer:
+          'Los grupos pequeños son reuniones de tres o más personas que se juntan con regularidad para hablar de la vida, reflexionar sobre el mensaje del fin de semana y crecer juntos en la fe. No hay una fórmula fija: es un círculo de amigos comprometidos a acompañarse en los altibajos de la vida. Creemos que Dios nos diseñó para encontrar libertad y sanidad a través de las relaciones, y los grupos pequeños son una de las mejores maneras de vivirlo.',
+      },
+      {
+        question: '¿Dónde se reúnen los grupos pequeños?',
+        answer:
+          'La mayoría de los grupos se reúnen en casas, parques, restaurantes o en línea, por lo general según dónde vive el líder y a menudo cerca de un campus de la iglesia.',
+      },
+      {
+        question: '¿Qué tipos de grupos pequeños hay?',
+        answer:
+          'Ofrecemos grupos de estudio bíblico, de actividades y sociales para hombres, mujeres y matrimonios. Hay grupos para todas las etapas de la vida, con opciones en la mañana y en la noche.',
+      },
+    ],
+    nextMeeting: 'Próxima reunión',
+    when: 'Cuándo',
+    videoLinkAfterConnect: 'Enlace de video cuando te conectes',
+    aboutAway: (miles) => `A unas ${miles} mi`,
+    addressAfterConnect: 'dirección cuando te conectes',
+    campusBelongsTo: 'La comunidad de iglesia a la que pertenece este grupo',
+    noSignInNeeded: (leaders, count) =>
+      leaders
+        ? `No necesitas iniciar sesión. ${leaders} se ${count === 1 ? 'comunicará' : 'comunicarán'} contigo.`
+        : 'No necesitas iniciar sesión. Los líderes se comunicarán contigo.',
+    questionsFirst: '¿Tienes preguntas primero?',
+    talkToGroupsTeam: 'Habla con nuestro equipo de grupos',
+    youMightAlsoLike: 'También te puede interesar',
+    notFound: {
+      title: 'No encontramos el grupo',
+      body: 'No pudimos encontrar el grupo que buscas. Es posible que lo hayan quitado o cambiado de nombre.',
+      browse: 'Ver todos los grupos',
+    },
   },
 };
 

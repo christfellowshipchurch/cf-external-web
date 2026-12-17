@@ -2,6 +2,7 @@ import { useState } from 'react';
 
 import { cn } from '~/lib/utils';
 import Icon from '~/primitives/icon';
+import { useGroupFinderCopy } from '~/routes/group-finder/v2/group-finder-copy';
 
 import { faqData } from '../../components/faq.component';
 
@@ -11,9 +12,10 @@ import { faqData } from '../../components/faq.component';
  * The flag-off page keeps `GroupFAQ`.
  */
 export function GroupFAQV2() {
+  const copy = useGroupFinderCopy();
   return (
     <ul className='flex flex-col gap-2.5 md:gap-3'>
-      {faqData.map((faq) => (
+      {(copy.detail.faq ?? faqData).map((faq) => (
         <FAQItem key={faq.question} {...faq} />
       ))}
     </ul>

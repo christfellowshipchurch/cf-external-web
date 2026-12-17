@@ -1,10 +1,11 @@
-import { LoaderFunctionArgs } from 'react-router';
+import { LoaderFunctionArgs, redirect } from 'react-router';
 import { AuthenticationError } from '~/lib/.server/error-types';
 import { getServerAlgoliaIndexes } from '~/lib/.server/algolia-indexes.server';
 import { isGroupFinderV2Enabled } from '~/lib/.server/feature-flags';
 import { getGroupAreaMap } from '~/lib/.server/group-area-map';
 import type { GroupAreaMap } from './v2/group-detail-v2';
 import type { GroupSize } from '../group-finder/v2/group-size';
+import { readRememberedGroupFinderLang } from '../group-finder/v2/remembered-lang';
 import { GroupType } from '../group-finder/types';
 import type { AlgoliaIndexMap } from '~/lib/algolia-indexes';
 import {
@@ -40,7 +41,7 @@ export type LoaderReturnType = {
 
 export { normalizeGroupGuid };
 
-export async function loader({ params, request }: LoaderFunctionArgs) {
+export async function loader({ params, request, url }: LoaderFunctionArgs) {
   const groupGuid = params.path || '';
 
   if (!groupGuid) {
@@ -59,6 +60,22 @@ export async function loader({ params, request }: LoaderFunctionArgs) {
     ? normalizeGroupGuid(groupGuid)
     : groupGuid;
   const groupFinderV2 = isGroupFinderV2Enabled();
+
+  // A remembered Español choice opens the page in Spanish, as on the finder
+  // (CFDP-4659, CFDP-4667). An explicit `lang` wins, so shared links keep theirs.
+  // `url`, not `request.url`: it has React Router's `.data` and `_routes` removed.
+  if (
+    groupFinderV2 &&
+    !url.searchParams.has('lang') &&
+    readRememberedGroupFinderLang(request.headers.get('Cookie')) === 'es'
+  ) {
+    const search = new URLSearchParams(url.search);
+    search.set('lang', 'es');
+    throw redirect(
+      `/group-finder/${encodeURIComponent(groupGuid)}?${search}`,
+      302,
+    );
+  }
   const detail = isRockGroupGuid(groupGuid)
     ? await fetchGroupDetailFromRock(normalizedGuid, {
         groupSize: groupFinderV2,
