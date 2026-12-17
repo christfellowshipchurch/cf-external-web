@@ -1001,6 +1001,72 @@ describe('GroupSingleV2Content', () => {
       ).toBeInTheDocument();
     });
 
+    it('reads right in Spanish for an online group with no leaders, sent by email', async () => {
+      const user = userEvent.setup();
+      vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+      const loaderData = {
+        group: createGroup({
+          leaders: null,
+          meetingType: 'Online',
+          meetingDay: 'Saturday',
+          meetingTime: '10:00AM EST',
+        }),
+        nextMeetingDate: null,
+        groupSize: null,
+        areaMap: null,
+        formStartedAt: 123,
+      } as unknown as LoaderReturnType;
+      const Stub = createRoutesStub([
+        campusesRoute,
+        {
+          path: '/group-finder/:path',
+          Component: () => <GroupSingleV2Page loaderData={loaderData} />,
+          action: () => ({ success: true }),
+        },
+      ]);
+      render(<Stub initialEntries={['/group-finder/GUID-1?lang=es']} />);
+
+      await user.click(
+        screen.getAllByRole('button', { name: 'Me interesa' })[0],
+      );
+      expect(
+        screen.getByRole('heading', {
+          name: 'Avísales a los líderes que te interesa',
+        }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText(
+          'Se comunicarán contigo para saludarte, responder tus preguntas y contarte cómo unirte.',
+        ),
+      ).toBeInTheDocument();
+      await user.type(screen.getByLabelText('Nombre'), 'Jordan');
+      await user.type(screen.getByLabelText('Apellido'), 'Lee');
+      await user.type(screen.getByLabelText('Teléfono'), '5615550142');
+      await user.type(
+        screen.getByLabelText('Correo electrónico'),
+        'jordan@email.com',
+      );
+      await user.click(screen.getByRole('radio', { name: 'Por correo' }));
+      await user.click(screen.getByRole('button', { name: 'Enviar' }));
+
+      await screen.findByRole('heading', { name: '¡Listo!' });
+      expect(
+        screen.getByText(
+          'Los líderes de tu grupo te escribirán por correo a jordan@email.com, por lo general en unos días. Te enviamos un correo de confirmación.',
+        ),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText(
+          'Cuando te conectes, te compartirán el enlace de la videollamada.',
+        ),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText(
+          'Te esperamos el sábado a las 10 AM. Te guardamos un lugar.',
+        ),
+      ).toBeInTheDocument();
+    });
+
     it('shows the form, its errors and the sent page in Spanish', async () => {
       const user = userEvent.setup();
       vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
@@ -1077,7 +1143,7 @@ describe('GroupSingleV2Content', () => {
       ).toBeInTheDocument();
       expect(
         screen.getByText(
-          'Te esperamos los martes a las 6 PM. Te guardamos un lugar.',
+          'Te esperamos el martes a las 6 PM. Te guardamos un lugar.',
         ),
       ).toBeInTheDocument();
       expect(

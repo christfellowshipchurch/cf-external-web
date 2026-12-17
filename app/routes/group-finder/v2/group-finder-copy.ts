@@ -844,15 +844,16 @@ const es: GroupFinderCopy = {
         ? 'Te saludará y responderá tus preguntas.'
         : 'Te saludarán y responderán tus preguntas.',
     shareWhere: (online, count) =>
-      `Cuando se conecten, ${count === 1 ? 'te compartirá' : 'te compartirán'} ${online ? 'el enlace del video' : 'la dirección'}.`,
-    // "Martes a las 6 PM" -> "los martes a las 6 PM"; "6 PM" -> "a las 6 PM"
+      `Cuando te conectes, ${count === 1 ? 'te compartirá' : 'te compartirán'} ${online ? 'el enlace de la videollamada' : 'la dirección'}.`,
+    // The next meeting, like English: "Sábados a las 10 AM" -> "el sábado a
+    // las 10 AM"; "6 PM" -> "a las 6 PM"
     showUp: (schedule) =>
       !schedule
         ? 'Te esperamos en la próxima reunión. Te guardamos un lugar.'
         : /^(Lunes|Martes|Miércoles|Jueves|Viernes|Sábados|Domingos)\b/.test(
               schedule,
             )
-          ? `Te esperamos los ${schedule[0].toLowerCase()}${schedule.slice(1)}. Te guardamos un lugar.`
+          ? `Te esperamos el ${schedule.replace(/^(Sábado|Domingo)s\b/, '$1').replace(/^./, (c) => c.toLowerCase())}. Te guardamos un lugar.`
           : /^1(?:\D|$)/.test(schedule)
             ? `Te esperamos a la ${schedule}. Te guardamos un lugar.`
             : /^\d/.test(schedule)
