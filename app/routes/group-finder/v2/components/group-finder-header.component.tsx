@@ -38,8 +38,11 @@ function useLanguageHref() {
   };
 }
 
-/** Desktop utility row: "🌐 English · Español" (Figma 3597-1910). */
-function LanguageSwitchRow() {
+/**
+ * Desktop utility row: "🌐 English · Español" (Figma 3597-1910). The group
+ * detail page shows it too (CFDP-4667).
+ */
+export function LanguageSwitchRow() {
   const copy = useGroupFinderCopy();
   const hrefFor = useLanguageHref();
   return (
@@ -78,14 +81,20 @@ function LanguageSwitchRow() {
   );
 }
 
-/** Mobile compact header toggle: EN | ES (Figma 3597-1523). */
-function LanguageToggle() {
+/**
+ * Mobile compact header toggle: EN | ES (Figma 3597-1523). The group detail
+ * page floats it over the cover (CFDP-4667).
+ */
+export function LanguageToggle({ className }: { className?: string }) {
   const copy = useGroupFinderCopy();
   const hrefFor = useLanguageHref();
   return (
     <nav
       aria-label={copy.header.languageSwitch}
-      className='flex shrink-0 items-center gap-0.5 rounded-full bg-[#f3f6f9] p-[3px]'
+      className={cn(
+        'flex shrink-0 items-center gap-0.5 rounded-full bg-[#f3f6f9] p-[3px]',
+        className,
+      )}
     >
       {LANGUAGE_OPTIONS.map((option) => {
         const current = option.lang === copy.lang;

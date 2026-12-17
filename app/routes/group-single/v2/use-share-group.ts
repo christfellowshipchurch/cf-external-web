@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router';
 
+import type { GroupFinderLang } from '~/routes/group-finder/v2/group-finder-copy';
+
 /**
  * Share for the group detail and sent pages (CFDP-4606). Phones and tablets get
  * the native share sheet; desktops copy the link and set `copied` for the
@@ -9,16 +11,16 @@ import { useLocation } from 'react-router';
  *
  * The link is the bare detail URL: the loader needs only the path, and the
  * query holds the sharer's search filters (`from`), which the link must not
- * carry.
+ * carry. A Spanish page shares a Spanish link (CFDP-4667).
  */
-export function useShareGroup(title: string) {
+export function useShareGroup(title: string, lang: GroupFinderLang = 'en') {
   const { pathname } = useLocation();
   const [copied, setCopied] = useState(false);
   const timer = useRef<number | undefined>(undefined);
   useEffect(() => () => window.clearTimeout(timer.current), []);
 
   const share = useCallback(async () => {
-    const url = `${window.location.origin}${pathname}`;
+    const url = `${window.location.origin}${pathname}${lang === 'es' ? '?lang=es' : ''}`;
     if (
       typeof navigator.share === 'function' &&
       window.matchMedia?.('(pointer: coarse)').matches
@@ -40,7 +42,7 @@ export function useShareGroup(title: string) {
     setCopied(true);
     window.clearTimeout(timer.current);
     timer.current = window.setTimeout(() => setCopied(false), 2200);
-  }, [pathname, title]);
+  }, [lang, pathname, title]);
 
   return { share, copied };
 }

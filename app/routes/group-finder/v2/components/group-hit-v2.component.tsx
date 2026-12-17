@@ -198,14 +198,18 @@ function groupHitCityLabel(
   );
 }
 
-/** Whole miles from 10 up, one decimal below (e.g. "2.4 mi away", "12 mi away"). */
+/** Whole miles from 10 up, one decimal below (2.4, 12). */
+export function roundMiles(meters: number): number {
+  const miles = meters / 1609.344;
+  return miles < 10 ? Math.round(miles * 10) / 10 : Math.round(miles);
+}
+
+/** "2.4 mi away", "12 mi away". */
 export function formatDistanceMiles(
   meters: number,
   copy: GroupFinderCopy = GROUP_FINDER_COPY.en,
 ): string {
-  const miles = meters / 1609.344;
-  const rounded = miles < 10 ? Math.round(miles * 10) / 10 : Math.round(miles);
-  return copy.card.milesAway(rounded);
+  return copy.card.milesAway(roundMiles(meters));
 }
 
 function hasKnownGroupHitGeoloc(
@@ -425,12 +429,17 @@ export function GroupHitV2({
 
   // Forward the active Group Search filters (its URL query string) to the detail
   // page as a stateless `from` param, so the back button can restore the filtered
-  // results across refreshes and shared links.
+  // results across refreshes and shared links. Spanish carries on as `lang`
+  // (CFDP-4667), including from one detail page's related groups to the next.
   const qIndex = backUrl?.indexOf('?') ?? -1;
   const fromSearch = qIndex >= 0 ? backUrl!.slice(qIndex + 1) : '';
-  const groupSingleUrl = fromSearch
-    ? `/group-finder/${hit.groupGuid}?from=${encodeURIComponent(fromSearch)}`
-    : `/group-finder/${hit.groupGuid}`;
+  const detailParams = [
+    fromSearch && `from=${encodeURIComponent(fromSearch)}`,
+    copy.lang === 'es' && 'lang=es',
+  ].filter(Boolean);
+  const groupSingleUrl = `/group-finder/${hit.groupGuid}${
+    detailParams.length ? `?${detailParams.join('&')}` : ''
+  }`;
 
   // Algolia can return groups with blank-string `_geoloc` (no real coordinates),
   // so only show a distance when geoloc is numeric and a finite geoDistance exists.

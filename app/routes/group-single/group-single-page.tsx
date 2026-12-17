@@ -8,23 +8,32 @@ import { RelatedGroupsPartial } from './partials/related-groups.partial';
 import { Button } from '~/primitives/button/button.primitive';
 
 import { useCopyPagePath } from '~/hooks/use-copy-page-path';
+import { useGroupFinderCopy } from '../group-finder/v2/group-finder-copy';
 import { GroupType, splitGroupTopics } from '../group-finder/types';
 import { GroupSingleBanner } from './components/group-single-banner.component';
 import { GroupSingleInterestCta } from './components/group-single-interest-cta.component';
 import { GroupSingleMobileBottomBar } from './components/group-single-mobile-bottom-bar.component';
 
-export const GroupNotFound = () => (
-  <div className='flex flex-col items-center justify-center gap-6 h-[70vh] w-screen'>
-    <h2 className='text-2xl font-bold text-center'>Group Not Found</h2>
-    <p className='text-neutral-500 text-center max-w-md'>
-      We couldn't find the group you're looking for. It may have been removed or
-      renamed.
-    </p>
-    <Button intent='primary' href='/group-finder'>
-      Browse All Groups
-    </Button>
-  </div>
-);
+/** English unless the 2.0 page provides the Spanish copy (CFDP-4667). */
+export const GroupNotFound = () => {
+  const { lang, detail } = useGroupFinderCopy();
+  return (
+    <div className='flex flex-col items-center justify-center gap-6 h-[70vh] w-screen'>
+      <h2 className='text-2xl font-bold text-center'>
+        {detail.notFound.title}
+      </h2>
+      <p className='text-neutral-500 text-center max-w-md'>
+        {detail.notFound.body}
+      </p>
+      <Button
+        intent='primary'
+        href={lang === 'es' ? '/group-finder?lang=es' : '/group-finder'}
+      >
+        {detail.notFound.browse}
+      </Button>
+    </div>
+  );
+};
 
 export const GroupSingleContent = ({ hit }: { hit: GroupType }) => {
   const topicTags = splitGroupTopics(hit.topics);
