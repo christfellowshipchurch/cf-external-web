@@ -23,7 +23,7 @@ export const POPULAR_GROUP_SEARCHES = [
 
 /**
  * Groups Finder 2.0 search screen (CFDP-4600, Figma 3604-3723): the search
- * field with Cancel, recent searches, popular topics and a hint. Full screen
+ * field with Cancel, recent searches, popular searches and a hint. Full screen
  * on phones, a centered panel on larger screens. A search runs on Enter or a
  * tap on a recent search or topic, and is saved to recent searches.
  */

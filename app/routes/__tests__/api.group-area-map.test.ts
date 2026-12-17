@@ -56,6 +56,45 @@ describe('group area map image route', () => {
     expect(google.searchParams.get('key')).toBe('test-maps-key');
   });
 
+  // From the Keys to the panhandle. A rounded home can be ~750 m from the
+  // center (CFDP-4620), so the circle must cover at least 1 km.
+  it.each([24.55, 27.13, 30.98])(
+    'frames a circle of at least 1 km around a home at latitude %s',
+    async (lat) => {
+      const { areaRadius, src } = getGroupAreaMap({
+        ...home,
+        _geoloc: { lat, lng: -80.27 },
+      })!;
+      await run(src);
+      const zoom = Number(
+        new URL(fetchMock.mock.calls[0][0]).searchParams.get('zoom'),
+      );
+      const metersPerPixel =
+        (156543.03392 * Math.cos((lat * Math.PI) / 180)) / 2 ** zoom;
+
+      expect(areaRadius! * metersPerPixel).toBeGreaterThanOrEqual(1000);
+      // Inside the 320 px tall image, and not shrunk by zooming out too far.
+      expect(areaRadius).toBeLessThanOrEqual(156);
+      expect(areaRadius).toBeGreaterThan(78);
+    },
+  );
+
+  it('maps a church at street level with a pin', async () => {
+    await run(getGroupAreaMap({ ...home, meetingLocationType: 'Church' })!.src);
+
+    const google = new URL(fetchMock.mock.calls[0][0]);
+    expect(google.searchParams.get('zoom')).toBe('14');
+  });
+
+  it('refuses a zoom the loader did not sign', async () => {
+    const src = getGroupAreaMap(home)!.src;
+    const res = await run(src.replace(/zoom=\d+/, 'zoom=18'));
+
+    expect(src).toMatch(/zoom=\d+/);
+    expect(res.status).toBe(404);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it('refuses a moved point, so the route cannot map an exact home', async () => {
     const src = getGroupAreaMap(home)!.src.replace(
       'center=27.13',
@@ -87,7 +126,7 @@ describe('group area map image route', () => {
     expect(res.status).toBe(404);
   });
 
-  it.each(['center=1,2', 'sig=x'])(
+  it.each(['center=1,2', 'zoom=18', 'sig=x'])(
     'refuses a repeated %s, which would also bypass the cache',
     async (extra) => {
       const res = await run(`${getGroupAreaMap(home)!.src}&${extra}`);

@@ -4,6 +4,10 @@ import { createRoutesStub, Link, useParams } from 'react-router';
 
 import { render, screen, userEvent, waitFor } from '~/test-utils/render';
 import type { GroupType } from '~/routes/group-finder/types';
+import {
+  GROUP_FINDER_COPY,
+  GroupFinderCopyContext,
+} from '~/routes/group-finder/v2/group-finder-copy';
 
 vi.mock('../../partials/related-groups.partial', () => ({
   RelatedGroupsPartial: () => null,
@@ -626,6 +630,103 @@ describe('GroupSingleV2Content', () => {
         />,
       );
       expect(mapImg()).toBeNull();
+    });
+  });
+
+  describe('in person with no meeting location (CFDP-4671)', () => {
+    const noLocation = createGroup({
+      _geoloc: null,
+      meetingLocation: '',
+      meetingLocationType: '',
+      campusName: '',
+    });
+
+    it('says the leaders share where they meet, with no map, area or distance', () => {
+      renderWithRouter(
+        <GroupSingleV2Content
+          hit={noLocation}
+          nextMeetingDate={null}
+          formStartedAt={0}
+        />,
+        { route: '/group-finder/GUID-1?from=lat%3D26.8234%26lng%3D-80.1387' },
+      );
+
+      expect(screen.getByText('Meets in person')).toBeInTheDocument();
+      expect(
+        screen.getByText('Nina & Jo share where they meet once you connect.'),
+      ).toBeInTheDocument();
+      expect(screen.queryByText('Where you’ll meet')).not.toBeInTheDocument();
+      expect(screen.queryByText(/mi away|from you/)).not.toBeInTheDocument();
+    });
+
+    it('treats blank coordinates as no location and keeps the campus band', () => {
+      renderWithRouter(
+        <GroupSingleV2Content
+          hit={createGroup({
+            _geoloc: { lat: '', lng: '' },
+            meetingLocation: '',
+            leaders: [{ id: 1, firstName: 'Kara', lastName: '', photo: null }],
+          })}
+          nextMeetingDate={null}
+          formStartedAt={0}
+        />,
+      );
+
+      expect(
+        screen.getByText('Kara shares where they meet once you connect.'),
+      ).toBeInTheDocument();
+      expect(screen.getByText('Part of the community at')).toBeInTheDocument();
+    });
+
+    it('reads in Spanish with the Spanish copy', () => {
+      renderWithRouter(
+        <GroupFinderCopyContext.Provider value={GROUP_FINDER_COPY.es}>
+          <GroupSingleV2Content
+            hit={noLocation}
+            nextMeetingDate={null}
+            formStartedAt={0}
+          />
+        </GroupFinderCopyContext.Provider>,
+      );
+
+      expect(screen.getByText('Se reúne en persona')).toBeInTheDocument();
+      expect(
+        screen.getByText(
+          'Nina & Jo comparten dónde se reúnen cuando te conectes.',
+        ),
+      ).toBeInTheDocument();
+    });
+
+    it('falls back to "The leaders" when the group lists none', () => {
+      renderWithRouter(
+        <GroupSingleV2Content
+          hit={{ ...noLocation, leaders: null }}
+          nextMeetingDate={null}
+          formStartedAt={0}
+        />,
+      );
+
+      expect(
+        screen.getByText('The leaders share where they meet once you connect.'),
+      ).toBeInTheDocument();
+    });
+
+    it('keeps the area and privacy note when only the coordinates are missing', () => {
+      renderWithRouter(
+        <GroupSingleV2Content
+          hit={createGroup({ _geoloc: null })}
+          nextMeetingDate={null}
+          formStartedAt={0}
+        />,
+      );
+
+      expect(screen.getByText('Where you’ll meet')).toBeInTheDocument();
+      expect(
+        screen.getByText(
+          'Meets at a home. Nina & Jo share the address once you connect.',
+        ),
+      ).toBeInTheDocument();
+      expect(screen.queryByText('Meets in person')).not.toBeInTheDocument();
     });
   });
 });

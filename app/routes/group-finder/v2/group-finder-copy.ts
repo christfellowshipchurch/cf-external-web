@@ -118,7 +118,7 @@ const en = {
     cancel: 'Cancel',
     recent: 'Recent',
     removeRecent: (item: string) => `Remove ${item} from recent searches`,
-    popular: 'Popular topics',
+    popular: 'Popular searches',
     hint: 'Search by group name, leader, topic, or neighborhood.',
   },
   results: {
@@ -276,6 +276,16 @@ const en = {
       other: string;
     },
   },
+  /** Group detail page; CFDP-4667 moves the rest of its text here. */
+  detail: {
+    /** In-person group with no meeting location (CFDP-4671). */
+    meetsInPerson: 'Meets in person',
+    /** `leaders` is "Nina & Jo", or '' when the group lists none. */
+    leadersShareWhere: (leaders: string, count: number) =>
+      leaders
+        ? `${leaders} ${count === 1 ? 'shares' : 'share'} where they meet once you connect.`
+        : 'The leaders share where they meet once you connect.',
+  },
 };
 
 export type GroupFinderCopy = typeof en;
@@ -313,7 +323,7 @@ const es: GroupFinderCopy = {
     cancel: 'Cancelar',
     recent: 'Recientes',
     removeRecent: (item) => `Quitar ${item} de las búsquedas recientes`,
-    popular: 'Temas populares',
+    popular: 'Búsquedas populares',
     hint: 'Busca por nombre del grupo, líder, tema o vecindario.',
   },
   results: {
@@ -474,6 +484,13 @@ const es: GroupFinderCopy = {
         'Se agotó el tiempo para encontrar tu ubicación. Inténtalo de nuevo.',
       other: 'No pudimos obtener tu ubicación.',
     },
+  },
+  detail: {
+    meetsInPerson: 'Se reúne en persona',
+    leadersShareWhere: (leaders, count) =>
+      leaders
+        ? `${leaders} ${count === 1 ? 'comparte' : 'comparten'} dónde se reúnen cuando te conectes.`
+        : 'Los líderes comparten dónde se reúnen cuando te conectes.',
   },
 };
 
