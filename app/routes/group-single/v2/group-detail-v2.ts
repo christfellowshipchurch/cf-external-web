@@ -4,7 +4,12 @@ import {
   isOnlineCampus,
   formatDistanceMiles,
   formatGroupCardSchedule,
+  roundMiles,
 } from '~/routes/group-finder/v2/components/group-hit-v2.component';
+import {
+  GROUP_FINDER_COPY,
+  type GroupFinderCopy,
+} from '~/routes/group-finder/v2/group-finder-copy';
 import {
   type GroupLeaderHit,
   type GroupType,
@@ -58,43 +63,56 @@ export function getGroupDetailTags(
   ];
 }
 
+type GroupAreaHit = Pick<
+  GroupType,
+  'meetingType' | 'meetingLocation' | 'meetingLocationType' | 'campusName'
+>;
+
 /**
- * The area a group meets in, never an address: "Near Stuart" from the meeting
- * city, or the campus for groups that meet at church. Null when unknown or online.
+ * The area a group meets in, never an address: the meeting city, or the
+ * campus for groups that meet at church. Null when unknown or online.
  */
-export function getGroupAreaLabel(
-  hit: Pick<
-    GroupType,
-    'meetingType' | 'meetingLocation' | 'meetingLocationType' | 'campusName'
-  >,
-): string | null {
+export function getGroupArea(
+  hit: GroupAreaHit,
+): { kind: 'near' | 'at'; place: string } | null {
   if (isOnlineGroup(hit)) return null;
   const city = (hit.meetingLocation ?? '').split(',')[0]?.trim();
-  if (city) return `Near ${city}`;
+  if (city) return { kind: 'near', place: city };
   const campus = hit.campusName?.trim();
   if (hit.meetingLocationType === 'Church' && campus) {
-    return `At ${formatCampusLabel(campus)}`;
+    return { kind: 'at', place: formatCampusLabel(campus) };
   }
   return null;
+}
+
+/** "Near Stuart" or "At Stuart Campus"; null when unknown or online. */
+export function getGroupAreaLabel(
+  hit: GroupAreaHit,
+  copy: GroupFinderCopy = GROUP_FINDER_COPY.en,
+): string | null {
+  const area = getGroupArea(hit);
+  if (!area) return null;
+  return area.kind === 'near'
+    ? copy.detail.near(area.place)
+    : copy.detail.atCampus(area.place);
 }
 
 /** How the address (or video link) reaches people, by where the group meets. */
 export function getGroupPrivacyNote(
   hit: Pick<GroupType, 'meetingType' | 'meetingLocationType' | 'leaders'>,
+  copy: GroupFinderCopy = GROUP_FINDER_COPY.en,
 ): string {
-  const leaders = formatLeaderNames(hit.leaders);
-  const who = leaders || 'The leaders';
-  const verb = (hit.leaders?.length ?? 0) === 1 ? 'shares' : 'share';
-  if (isOnlineGroup(hit)) {
-    return `${who} ${verb} the video link once you connect.`;
-  }
-  const where =
-    hit.meetingLocationType === 'Home'
-      ? 'Meets at a home. '
-      : hit.meetingLocationType === 'Public Place'
-        ? 'Meets at a public place. '
-        : '';
-  return `${where}${who} ${verb} the address once you connect.`;
+  return copy.detail.privacyNote(
+    formatLeaderNames(hit.leaders),
+    hit.leaders?.length ?? 0,
+    isOnlineGroup(hit)
+      ? 'online'
+      : hit.meetingLocationType === 'Home'
+        ? 'home'
+        : hit.meetingLocationType === 'Public Place'
+          ? 'public'
+          : 'other',
+  );
 }
 
 /** Straight-line distance in meters between two points. */
@@ -112,14 +130,14 @@ export function distanceMeters(
 }
 
 /**
- * "2.4 mi away" from the search's starting point (the `lat`/`lng` in the
- * card's `from` param) to the group. Null without a starting point, for online
- * groups, or when the group has no coordinates.
+ * Miles (rounded like the cards) from the search's starting point (the
+ * `lat`/`lng` in the card's `from` param) to the group. Null without a
+ * starting point, for online groups, or when the group has no coordinates.
  */
-export function getGroupDistanceLabel(
+export function getGroupDistanceMiles(
   hit: Pick<GroupType, 'meetingType' | '_geoloc'>,
   from: string | null | undefined,
-): string | null {
+): number | null {
   if (!from || isOnlineGroup(hit)) return null;
   const params = new URLSearchParams(from);
   const lat = Number.parseFloat(params.get('lat') ?? '');
@@ -133,18 +151,10 @@ export function getGroupDistanceLabel(
   ) {
     return null;
   }
-  return formatDistanceMiles(
+  return roundMiles(
     distanceMeters({ lat, lng }, { lat: geo.lat, lng: geo.lng }),
   );
 }
-
-const FREQUENCY_LABELS: Record<string, string> = {
-  Weekly: 'every week',
-  'Bi-Weekly': 'every other week',
-  Monthly: 'once a month',
-  Daily: 'every day',
-  Once: 'one time',
-};
 
 const WEEKDAYS = [
   'Monday',
@@ -169,42 +179,52 @@ export type GlanceTile = {
 };
 
 /** At a glance tiles; a tile with nothing to say is left out. */
-export function getGlanceTiles(hit: GroupType): GlanceTile[] {
+export function getGlanceTiles(
+  hit: GroupType,
+  copy: GroupFinderCopy = GROUP_FINDER_COPY.en,
+): GlanceTile[] {
   const tiles: GlanceTile[] = [];
+  const glance = copy.detail.glance;
 
   const day = hit.meetingDay?.trim() ?? '';
   const dayTitle = WEEKDAYS.includes(day)
-    ? `${day}s`
+    ? copy.card.days(day)
     : day && day !== 'Not Specified'
       ? day
       : '';
   const time = formatMeetingTime(hit.meetingTime);
-  const frequency = FREQUENCY_LABELS[hit.meetingFrequency] ?? '';
+  const frequency = glance.frequency[hit.meetingFrequency] ?? '';
   if (dayTitle || time) {
     tiles.push({
       key: 'when',
-      label: 'When',
+      label: glance.when,
       title: dayTitle || time,
       detail: [dayTitle ? time : '', frequency].filter(Boolean).join(' · '),
     });
   }
 
   const groupFor = hit.groupFor?.trim();
-  const ages = formatAgeRange(hit.minMaxAge);
+  const ages = formatAgeRange(hit.minMaxAge, copy);
   const peopleWhoAre = splitGroupTopics(hit.peopleWhoAre);
   if (groupFor || ages || peopleWhoAre.length) {
     tiles.push({
       key: 'who',
-      label: 'Who',
-      title: !groupFor || groupFor === 'Anyone' ? 'Everyone' : groupFor,
-      detail: [ages, ...peopleWhoAre].filter(Boolean).join(' · '),
+      label: glance.who,
+      title:
+        !groupFor || groupFor === 'Anyone'
+          ? glance.everyone
+          : copy.valueLabel(groupFor),
+      detail: [ages, ...peopleWhoAre.map(copy.valueLabel)]
+        .filter(Boolean)
+        .join(' · '),
     });
   }
 
+  // The child care description is the leader's own text, so it stays as is.
   tiles.push({
     key: 'kids',
-    label: 'Kids',
-    title: hit.adultsOnly === 'True' ? 'Adults only' : 'Welcome',
+    label: glance.kids,
+    title: hit.adultsOnly === 'True' ? glance.adultsOnly : glance.kidsWelcome,
     detail: hit.childCareDescription?.trim() ?? '',
   });
 
@@ -212,8 +232,8 @@ export function getGlanceTiles(hit: GroupType): GlanceTile[] {
   if (language) {
     tiles.push({
       key: 'language',
-      label: 'Language',
-      title: language,
+      label: glance.language,
+      title: copy.valueLabel(language),
       detail: '',
     });
   }
@@ -222,17 +242,23 @@ export function getGlanceTiles(hit: GroupType): GlanceTile[] {
 }
 
 /** Rock's "25 to 60" / "25-60" -> "Ages 25–60"; free text passes through. */
-export function formatAgeRange(raw: string | null | undefined): string {
+export function formatAgeRange(
+  raw: string | null | undefined,
+  copy: GroupFinderCopy = GROUP_FINDER_COPY.en,
+): string {
   const value = (raw ?? '').trim();
   if (!value) return '';
   const match = value.match(/^(\d+)\s*(?:to|-|–)\s*(\d+)$/i);
-  return match ? `Ages ${match[1]}–${match[2]}` : value;
+  return match ? copy.detail.glance.ages(match[1], match[2]) : value;
 }
 
 /** "Tuesday, Dec 2" from `2026-12-02`; read as a calendar date, not a moment. */
-export function formatMeetingDate(isoDate: string): string {
+export function formatMeetingDate(
+  isoDate: string,
+  copy: GroupFinderCopy = GROUP_FINDER_COPY.en,
+): string {
   const [year, month, day] = isoDate.split('-').map(Number);
-  return new Intl.DateTimeFormat('en-US', {
+  return new Intl.DateTimeFormat(copy.detail.dateLocale, {
     weekday: 'long',
     month: 'short',
     day: 'numeric',

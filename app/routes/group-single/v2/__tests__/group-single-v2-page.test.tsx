@@ -16,7 +16,11 @@ vi.mock('~/hooks/use-sticky-top-below-navbar', () => ({
   useStickyTopBelowNavbarOffsetPx: () => 0,
 }));
 
-import { GroupSingleV2Content } from '../group-single-v2-page';
+import {
+  GroupSingleV2Content,
+  GroupSingleV2Page,
+} from '../group-single-v2-page';
+import type { LoaderReturnType } from '../../loader';
 
 function createGroup(overrides: Partial<GroupType> = {}): GroupType {
   return {
@@ -727,6 +731,131 @@ describe('GroupSingleV2Content', () => {
         ),
       ).toBeInTheDocument();
       expect(screen.queryByText('Meets in person')).not.toBeInTheDocument();
+    });
+  });
+
+  describe('English · Español (CFDP-4667)', () => {
+    const from = 'lat%3D26.8234%26lng%3D-80.1387%26q%3Dbook';
+
+    function renderPage(
+      route: string,
+      group: GroupType | null = createGroup(),
+    ) {
+      const loaderData = {
+        group,
+        nextMeetingDate: '2026-12-08',
+        groupSize: '8-12',
+        areaMap: null,
+        formStartedAt: 0,
+      } as unknown as LoaderReturnType;
+      return renderWithRouter(<GroupSingleV2Page loaderData={loaderData} />, {
+        route,
+      });
+    }
+
+    afterEach(() => {
+      document.cookie = 'group_finder_lang=; Max-Age=0; Path=/';
+    });
+
+    it('reads in Spanish with ?lang=es, and leaves the group’s own text from Rock as is', () => {
+      renderPage(`/group-finder/GUID-1?from=${from}&lang=es`);
+
+      expect(screen.getByText('De un vistazo')).toBeInTheDocument();
+      expect(screen.getByText('Tu primera vez')).toBeInTheDocument();
+      expect(screen.getByText('Preguntas')).toBeInTheDocument();
+      expect(
+        screen.getByText('¿Qué son los grupos pequeños?'),
+      ).toBeInTheDocument();
+      expect(screen.getByText('Conoce a tus líderes')).toBeInTheDocument();
+      expect(screen.getAllByText('Cerca de Stuart').length).toBeGreaterThan(0);
+      expect(screen.getAllByText('Martes a las 6 PM').length).toBeGreaterThan(
+        0,
+      );
+      expect(screen.getByText('martes, 8 de dic · 6 PM')).toBeInTheDocument();
+      expect(
+        screen.getByText(
+          'Se reúne en una casa. Nina & Jo comparten la dirección cuando te conectes.',
+        ),
+      ).toBeInTheDocument();
+      // Facet values get their Spanish labels; the leader's own text doesn't.
+      expect(screen.getAllByText('Mujeres').length).toBeGreaterThan(0);
+      expect(screen.getByText('Club de lectura')).toBeInTheDocument();
+      expect(screen.getByText('A play corner on site')).toBeInTheDocument();
+      expect(screen.getByText('Nina & Jo’s Book Club')).toBeInTheDocument();
+      expect(
+        screen.getByText('We read one chapter a week.'),
+      ).toBeInTheDocument();
+      expect(screen.queryByText('At a glance')).not.toBeInTheDocument();
+      // The I'm interested form is CFDP-4660.
+      expect(
+        screen.getAllByRole('button', { name: 'I’m interested' }).length,
+      ).toBeGreaterThan(0);
+      expect(
+        screen.getAllByRole('button', { name: 'Compartir' }).length,
+      ).toBeGreaterThan(0);
+    });
+
+    it('keeps lang=es and the search on the way back to the finder', () => {
+      renderPage(`/group-finder/GUID-1?from=${from}&lang=es`);
+
+      for (const back of screen.getAllByRole('link', {
+        name: 'Volver a los resultados',
+      })) {
+        const url = new URL(back.getAttribute('href')!, 'http://x');
+        expect(url.pathname).toBe('/group-finder');
+        expect(url.searchParams.get('lang')).toBe('es');
+        expect(url.searchParams.get('q')).toBe('book');
+        expect(url.searchParams.get('lat')).toBe('26.8234');
+      }
+    });
+
+    it('switches to English on the same group, keeping the search, and remembers it', async () => {
+      const user = userEvent.setup();
+      renderPage(`/group-finder/GUID-1?from=${from}&lang=es`);
+
+      const [english] = screen.getAllByRole('link', { name: 'English' });
+      const href = new URL(english.getAttribute('href')!, 'http://x');
+      expect(href.pathname).toBe('/group-finder/GUID-1');
+      expect(href.searchParams.get('lang')).toBeNull();
+      expect(href.searchParams.get('from')).toBe(decodeURIComponent(from));
+
+      await user.click(english);
+
+      expect(await screen.findByText('At a glance')).toBeInTheDocument();
+      expect(screen.getByText('Nina & Jo’s Book Club')).toBeInTheDocument();
+      expect(document.cookie).toContain('group_finder_lang=en');
+      const [back] = screen.getAllByRole('link', { name: 'Back to results' });
+      expect(back.getAttribute('href')).not.toContain('lang=');
+    });
+
+    it('shares a Spanish link from the Spanish page, without the search', async () => {
+      const user = userEvent.setup();
+      renderPage(`/group-finder/GUID-1?from=${from}&lang=es`);
+
+      await user.click(screen.getAllByRole('button', { name: 'Compartir' })[0]);
+
+      expect(await navigator.clipboard.readText()).toBe(
+        `${window.location.origin}/group-finder/GUID-1?lang=es`,
+      );
+      expect(screen.getByRole('status')).toHaveTextContent('Enlace copiado');
+    });
+
+    it('drops a stale lang=es from the search when the page is in English', () => {
+      renderPage(
+        `/group-finder/GUID-1?from=${encodeURIComponent('q=book&lang=es')}`,
+      );
+
+      const [back] = screen.getAllByRole('link', { name: 'Back to results' });
+      expect(back).toHaveAttribute('href', '/group-finder?q=book');
+    });
+
+    it('shows Group Not Found in Spanish, linking to the Spanish finder', () => {
+      renderPage('/group-finder/missing?lang=es', null);
+
+      expect(screen.getByText('No encontramos el grupo')).toBeInTheDocument();
+      expect(
+        screen.getByRole('link', { name: 'Ver todos los grupos' }),
+      ).toHaveAttribute('href', '/group-finder?lang=es');
     });
   });
 });

@@ -21,6 +21,7 @@ import { setupDevWebVitalsLogging } from '~/lib/dev-web-vitals';
 import { isPreviewMode } from '~/lib/.server/fetch-rock-data';
 import { NavigationHistoryTracker } from '~/lib/navigation-history';
 import type { LoaderReturnType as GroupFinderLoaderData } from './routes/group-finder/loader';
+import type { LoaderReturnType as GroupDetailLoaderData } from './routes/group-single/loader';
 
 export { ErrorBoundary } from './error';
 
@@ -50,8 +51,12 @@ export function Layout({ children }: { children: ReactNode }) {
   const groupFinder = useRouteLoaderData<GroupFinderLoaderData>(
     'routes/group-finder',
   );
+  // The group detail page has the same switch (CFDP-4667).
+  const groupDetail = useRouteLoaderData<GroupDetailLoaderData>(
+    'routes/group-finder_.$path',
+  );
   const lang =
-    groupFinder?.groupFinderV2 &&
+    (groupFinder?.groupFinderV2 || groupDetail?.groupFinderV2) &&
     new URLSearchParams(search).get('lang') === 'es'
       ? 'es'
       : 'en';
