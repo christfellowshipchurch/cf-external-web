@@ -1,5 +1,10 @@
 import { createContext, useContext } from 'react';
 
+import {
+  INTEREST_MESSAGES,
+  type ContactPreference,
+} from '~/routes/group-single/v2/interest-form';
+
 /**
  * Groups Finder 2.0 text in English and Spanish (CFDP-4638). `?lang=es` shows
  * the finder in Spanish; group names and descriptions stay as the leader
@@ -280,7 +285,8 @@ const en = {
   },
   /**
    * Group detail page (CFDP-4667). The I'm interested form and its sent page
-   * are CFDP-4660. `leaders` is "Nina & Jo", or '' when the group lists none.
+   * are `interest` and `interestSent`. `leaders` is "Nina & Jo", or '' when
+   * the group lists none.
    */
   detail: {
     /** Next meeting date: "Tuesday, Dec 8". */
@@ -392,6 +398,69 @@ const en = {
       body: "We couldn't find the group you're looking for. It may have been removed or renamed.",
       browse: 'Browse All Groups',
     },
+  },
+  /**
+   * The I'm interested form (CFDP-4660). Only what people read changes; the
+   * fields and values sent to Rock are the same in both languages. `leaders`
+   * is "Nina & Jo", or '' when the group lists none; `count` is how many.
+   */
+  interest: {
+    open: 'I’m interested',
+    title: (leaders: string, _count: number) =>
+      `Let ${leaders || 'the leaders'} know you’re interested`,
+    close: 'Close',
+    intro: (online: boolean, _count: number) =>
+      `They’ll reach out to say hi, answer questions, and share ${online ? 'how to join' : 'where they meet'}.`,
+    errorSummary: (count: number) =>
+      `Fix ${count} ${count === 1 ? 'thing' : 'things'} before sending`,
+    errorSummaryBody: 'We’ll keep everything else you typed.',
+    firstName: 'First name',
+    lastName: 'Last name',
+    phone: 'Phone',
+    email: 'Email',
+    emailPlaceholder: 'name@email.com',
+    contactLegend: 'How should they reach you?',
+    contactOptions: { Text: 'Text me', Email: 'Email me' },
+    campus: 'Campus',
+    campusPlaceholder: 'Choose a campus',
+    otherCampus: (campus: string) =>
+      `This group is part of ${campus}. You can still join it.`,
+    note: 'Anything you’d like them to know?',
+    optional: 'Optional',
+    privacy: (leaders: string) =>
+      leaders
+        ? `Only ${leaders} and our church staff see this.`
+        : 'Only your group leaders and our church staff see this.',
+    sendFailed: 'We couldn’t send that just now. Please try again in a moment.',
+    sending: 'Sending…',
+    send: (leaders: string) => (leaders ? `Send to ${leaders}` : 'Send'),
+    errors: INTEREST_MESSAGES,
+  },
+  /** The "You're all set!" page after I'm interested (CFDP-4660). */
+  interestSent: {
+    back: (title: string) => `Back to ${title}`,
+    allSet: 'You’re all set!',
+    reachOut: (
+      leaders: string,
+      _count: number,
+      via: ContactPreference,
+      contact: string,
+    ) =>
+      `${leaders || 'Your group leaders'} will ${via === 'Text' ? 'text' : 'email'} you at ${contact}, usually within a few days. We’ve emailed you a confirmation.`,
+    whatHappensNext: 'What happens next',
+    sayHi: (_count: number) => 'They’ll say hi and answer any questions.',
+    shareWhere: (online: boolean, _count: number) =>
+      `Once you connect, they’ll share the ${online ? 'video link' : 'address'}.`,
+    /** `schedule` is the card's: "Tuesdays at 6 PM", or ''. */
+    showUp: (schedule: string) =>
+      schedule
+        ? `Show up ${schedule.replace(/^(\w+day)s\b/, '$1')}. We’ll save you a seat.`
+        : 'Show up to the next meeting. We’ll save you a seat.',
+    haventHeard: 'Haven’t heard back in 3 days?',
+    teamWillHelp: 'Our groups team will help you connect.',
+    contact: 'Contact',
+    backToGroups: 'Back to groups',
+    share: 'Share this group',
   },
 };
 
@@ -715,6 +784,85 @@ const es: GroupFinderCopy = {
       body: 'No pudimos encontrar el grupo que buscas. Es posible que lo hayan quitado o cambiado de nombre.',
       browse: 'Ver todos los grupos',
     },
+  },
+  interest: {
+    open: 'Me interesa',
+    title: (leaders, count) =>
+      leaders
+        ? `${count === 1 ? 'Avísale' : 'Avísales'} a ${leaders} que te interesa`
+        : 'Avísales a los líderes que te interesa',
+    close: 'Cerrar',
+    intro: (online, count) =>
+      `${count === 1 ? 'Se comunicará' : 'Se comunicarán'} contigo para saludarte, responder tus preguntas y contarte ${online ? 'cómo unirte' : 'dónde se reúnen'}.`,
+    errorSummary: (count) =>
+      `Corrige ${count} ${count === 1 ? 'dato' : 'datos'} antes de enviar`,
+    errorSummaryBody: 'Guardaremos todo lo demás que escribiste.',
+    firstName: 'Nombre',
+    lastName: 'Apellido',
+    phone: 'Teléfono',
+    email: 'Correo electrónico',
+    emailPlaceholder: 'nombre@correo.com',
+    contactLegend: '¿Cómo prefieres que te contacten?',
+    contactOptions: { Text: 'Por mensaje', Email: 'Por correo' },
+    campus: 'Campus',
+    campusPlaceholder: 'Elige un campus',
+    otherCampus: (campus) =>
+      `Este grupo es parte de ${campus}. Aun así puedes unirte.`,
+    note: '¿Algo que quieras que sepan?',
+    optional: 'Opcional',
+    privacy: (leaders) =>
+      leaders
+        ? `Solo ${leaders} y el personal de nuestra iglesia verán esto.`
+        : 'Solo los líderes de tu grupo y el personal de nuestra iglesia verán esto.',
+    sendFailed:
+      'No pudimos enviarlo en este momento. Inténtalo de nuevo en un rato.',
+    sending: 'Enviando…',
+    send: (leaders) => (leaders ? `Enviar a ${leaders}` : 'Enviar'),
+    errors: {
+      firstName: 'Escribe tu nombre.',
+      lastName: 'Escribe tu apellido.',
+      campus: 'Elige un campus.',
+      phone: {
+        empty: 'Escribe tu número de teléfono.',
+        tooShort: 'Ese número parece muy corto. Revísalo e inténtalo de nuevo.',
+        tooLong: 'Ese número parece muy largo. Revísalo e inténtalo de nuevo.',
+      },
+      email: {
+        empty: 'Escribe tu correo electrónico.',
+        incomplete: 'Completa tu correo electrónico, como nombre@correo.com.',
+      },
+    },
+  },
+  interestSent: {
+    back: (title) => `Volver a ${title}`,
+    allSet: '¡Listo!',
+    reachOut: (leaders, count, via, contact) =>
+      `${leaders || 'Los líderes de tu grupo'} te ${count === 1 ? 'escribirá' : 'escribirán'} ${via === 'Text' ? 'por mensaje al' : 'por correo a'} ${contact}, por lo general en unos días. Te enviamos un correo de confirmación.`,
+    whatHappensNext: 'Qué sigue',
+    sayHi: (count) =>
+      count === 1
+        ? 'Te saludará y responderá tus preguntas.'
+        : 'Te saludarán y responderán tus preguntas.',
+    shareWhere: (online, count) =>
+      `Cuando se conecten, ${count === 1 ? 'te compartirá' : 'te compartirán'} ${online ? 'el enlace del video' : 'la dirección'}.`,
+    // "Martes a las 6 PM" -> "los martes a las 6 PM"; "6 PM" -> "a las 6 PM"
+    showUp: (schedule) =>
+      !schedule
+        ? 'Te esperamos en la próxima reunión. Te guardamos un lugar.'
+        : /^(Lunes|Martes|Miércoles|Jueves|Viernes|Sábados|Domingos)\b/.test(
+              schedule,
+            )
+          ? `Te esperamos los ${schedule[0].toLowerCase()}${schedule.slice(1)}. Te guardamos un lugar.`
+          : /^1(?:\D|$)/.test(schedule)
+            ? `Te esperamos a la ${schedule}. Te guardamos un lugar.`
+            : /^\d/.test(schedule)
+              ? `Te esperamos a las ${schedule}. Te guardamos un lugar.`
+              : `Te esperamos: ${schedule}. Te guardamos un lugar.`,
+    haventHeard: '¿No te han contactado en 3 días?',
+    teamWillHelp: 'Nuestro equipo de grupos te ayudará a conectarte.',
+    contact: 'Contactar',
+    backToGroups: 'Volver a los grupos',
+    share: 'Compartir este grupo',
   },
 };
 

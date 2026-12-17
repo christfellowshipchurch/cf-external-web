@@ -5,6 +5,7 @@ import type { icons } from '~/lib/icons';
 import { cn } from '~/lib/utils';
 import { formatPhoneNumber } from '~/lib/contact-fields';
 import Icon from '~/primitives/icon';
+import { useGroupFinderCopy } from '~/routes/group-finder/v2/group-finder-copy';
 import { talkToTeamHref } from '~/routes/groups_.talk-to-our-team/talk-to-team-form';
 import type { InterestSent } from './group-interest-sheet.component';
 
@@ -16,57 +17,47 @@ const MUTED = 'text-[#5e6670]';
  * page at the same URL, so nothing the person typed ends up in a link.
  * Workflow 1941 emails the person a confirmation, and leaders get an email the
  * next morning with the person's text-or-email choice (CFDP-4630), so the copy
- * names that choice but promises no time.
+ * names that choice but promises no time. `?lang=es` shows it in Spanish
+ * (CFDP-4660).
  */
 export function GroupInterestSent({
   title,
   leaderNames,
+  leaderCount,
   sent,
   faces,
   online,
   schedule,
   backUrl,
-  shareLabel,
+  copied,
   onShare,
   onBack,
 }: {
   title: string;
   /** "Nina & Jo", or '' when the group lists no leaders. */
   leaderNames: string;
+  leaderCount: number;
   sent: InterestSent;
   faces: ReactNode;
   online: boolean;
-  /** "Tuesday at 6 PM", or '' when the group has no schedule. */
+  /** The card's "Tuesdays at 6 PM", or '' when the group has no schedule. */
   schedule: string;
   backUrl: string;
-  shareLabel: string;
+  /** The share link was just copied. */
+  copied: boolean;
   onShare: () => void;
   onBack: () => void;
 }) {
+  const finderCopy = useGroupFinderCopy();
+  const copy = finderCopy.interestSent;
   const headingRef = useRef<React.ComponentRef<'h1'>>(null);
   // The sheet closes and the page swaps, so move focus to the news.
   useEffect(() => headingRef.current?.focus(), []);
 
-  const reachOut = `${leaderNames || 'Your group leaders'} will ${
-    sent.contactPreference === 'Text'
-      ? `text you at ${formatPhoneNumber(sent.phoneNumber)}`
-      : `email you at ${sent.email}`
-  }`;
-
   const steps: { icon: keyof typeof icons; text: string }[] = [
-    { icon: 'messageBubble', text: 'They’ll say hi and answer any questions.' },
-    {
-      icon: 'group',
-      text: online
-        ? 'Once you connect, they’ll share the video link.'
-        : 'Once you connect, they’ll share the address.',
-    },
-    {
-      icon: 'time',
-      text: schedule
-        ? `Show up ${schedule}. We’ll save you a seat.`
-        : 'Show up to the next meeting. We’ll save you a seat.',
-    },
+    { icon: 'messageBubble', text: copy.sayHi(leaderCount) },
+    { icon: 'group', text: copy.shareWhere(online, leaderCount) },
+    { icon: 'time', text: copy.showUp(schedule) },
   ];
 
   return (
@@ -76,7 +67,7 @@ export function GroupInterestSent({
           <button
             type='button'
             onClick={onBack}
-            aria-label={`Back to ${title}`}
+            aria-label={copy.back(title)}
             className='flex size-10 shrink-0 items-center justify-center rounded-full hover:bg-[#f3f6f9]'
           >
             <Icon name='chevronLeft' size={24} color='currentColor' />
@@ -100,17 +91,23 @@ export function GroupInterestSent({
             tabIndex={-1}
             className='text-[36px] font-extrabold leading-[1.1] tracking-[-0.5px] outline-none md:text-[44px]'
           >
-            You’re all set!
+            {copy.allSet}
           </h1>
           <p className={cn('max-w-sm text-lg leading-[1.5]', MUTED)}>
-            {reachOut}, usually within a few days. We’ve emailed you a
-            confirmation.
+            {copy.reachOut(
+              leaderNames,
+              leaderCount,
+              sent.contactPreference,
+              sent.contactPreference === 'Text'
+                ? formatPhoneNumber(sent.phoneNumber)
+                : sent.email,
+            )}
           </p>
         </div>
 
         <div className='flex flex-col gap-4 rounded-[24px] bg-[#f3f6f9] p-5'>
           <h2 className='text-xs font-extrabold uppercase tracking-[0.08em] text-[#7a8791]'>
-            What happens next
+            {copy.whatHappensNext}
           </h2>
           <ol className='flex flex-col gap-4'>
             {steps.map((step) => (
@@ -132,16 +129,14 @@ export function GroupInterestSent({
             className='shrink-0 text-[#0092bc]'
           />
           <div className='flex-1'>
-            <p className='font-bold'>Haven’t heard back in 3 days?</p>
-            <p className={cn('text-sm', MUTED)}>
-              Our groups team will help you connect.
-            </p>
+            <p className='font-bold'>{copy.haventHeard}</p>
+            <p className={cn('text-sm', MUTED)}>{copy.teamWillHelp}</p>
           </div>
           <Link
             to={talkToTeamHref()}
             className='shrink-0 font-bold text-[#0092bc] hover:underline'
           >
-            Contact
+            {copy.contact}
           </Link>
         </div>
 
@@ -150,7 +145,7 @@ export function GroupInterestSent({
             to={backUrl}
             className='flex h-14 items-center justify-center gap-2 rounded-xl bg-[#0092bc] text-lg font-bold text-white transition-colors hover:bg-[#007da3]'
           >
-            Back to groups
+            {copy.backToGroups}
             <Icon name='arrowRight' size={20} color='currentColor' />
           </Link>
           <button
@@ -159,7 +154,7 @@ export function GroupInterestSent({
             className='flex h-14 items-center justify-center gap-2 rounded-xl border-[1.5px] border-[#0092bc] text-lg font-bold text-[#0092bc] hover:bg-[#f3f6f9]'
           >
             <Icon name='shareArrow' size={20} color='currentColor' />
-            {shareLabel}
+            {copied ? finderCopy.detail.linkCopied : copy.share}
           </button>
         </div>
       </div>
