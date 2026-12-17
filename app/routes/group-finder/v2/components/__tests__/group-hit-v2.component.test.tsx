@@ -425,7 +425,7 @@ describe('GroupHitV2 link to the detail page (CFDP-4667)', () => {
     expect(href.searchParams.get('from')).toBe('q=bible&lang=es');
   });
 
-  it('adds no lang from the English finder', () => {
-    expect(cardHref('en').searchParams.has('lang')).toBe(false);
+  it('keeps English from the English finder, so a remembered Español can’t override it', () => {
+    expect(cardHref('en').searchParams.get('lang')).toBe('en');
   });
 });

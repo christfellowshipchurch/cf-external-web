@@ -429,17 +429,15 @@ export function GroupHitV2({
 
   // Forward the active Group Search filters (its URL query string) to the detail
   // page as a stateless `from` param, so the back button can restore the filtered
-  // results across refreshes and shared links. Spanish carries on as `lang`
-  // (CFDP-4667), including from one detail page's related groups to the next.
+  // results across refreshes and shared links. The language shown carries on
+  // as `lang` (CFDP-4667), including from one detail page's related groups to
+  // the next. English is explicit too, so a remembered Español doesn't
+  // override the English the visitor was looking at.
   const qIndex = backUrl?.indexOf('?') ?? -1;
   const fromSearch = qIndex >= 0 ? backUrl!.slice(qIndex + 1) : '';
-  const detailParams = [
-    fromSearch && `from=${encodeURIComponent(fromSearch)}`,
-    copy.lang === 'es' && 'lang=es',
-  ].filter(Boolean);
-  const groupSingleUrl = `/group-finder/${hit.groupGuid}${
-    detailParams.length ? `?${detailParams.join('&')}` : ''
-  }`;
+  const groupSingleUrl = `/group-finder/${hit.groupGuid}?${
+    fromSearch ? `from=${encodeURIComponent(fromSearch)}&` : ''
+  }lang=${copy.lang}`;
 
   // Algolia can return groups with blank-string `_geoloc` (no real coordinates),
   // so only show a distance when geoloc is numeric and a finite geoDistance exists.
