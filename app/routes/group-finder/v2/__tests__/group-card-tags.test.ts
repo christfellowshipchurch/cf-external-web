@@ -61,6 +61,21 @@ describe('getGroupCardTags', () => {
       ]);
     });
 
+    it('follows the practice tags from Rock over the code list', () => {
+      const fromRock = ['Sports'];
+      expect(
+        getGroupCardTags(
+          hit({ topics: ['Prayer'] }),
+          filters,
+          undefined,
+          fromRock,
+        ),
+      ).toEqual([
+        { label: 'Bible Study', state: 'missing' },
+        { label: 'Prayer', state: 'plain' },
+      ]);
+    });
+
     it('never shows ✕ for a missing practice tag like Bible Study', () => {
       expect(
         getGroupCardTags(hit({ topics: ['Sports', 'Friendship'] }), filters),

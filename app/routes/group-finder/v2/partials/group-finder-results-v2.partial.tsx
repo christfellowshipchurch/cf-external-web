@@ -44,6 +44,7 @@ export function GroupFinderResultsV2({
   showGroupsLaunchNotify = false,
   pagination,
   selectedTagFilters = {},
+  practiceTags,
   isClosestMatch = false,
   searchClosestMatchHits = [],
   loadingMoreCount = 0,
@@ -64,6 +65,8 @@ export function GroupFinderResultsV2({
   pagination: ReactNode;
   /** Picked tag filter values, so each card can mark its tags as match or missing. */
   selectedTagFilters?: GroupCardTagFilters;
+  /** Topics that never show ✕ on a card. */
+  practiceTags?: LoaderReturnType['practiceTags'];
   /** Nothing met any picked filter, so the grid shows the closest groups instead. */
   isClosestMatch?: boolean;
   /** A search found nothing: the nearest group that still meets the limits. */
@@ -115,6 +118,7 @@ export function GroupFinderResultsV2({
                         isGeoSearch={isGeoSearch}
                         campusCityByName={campusCityByName}
                         selectedTagFilters={selectedTagFilters}
+                        practiceTags={practiceTags}
                       />
                     ))}
                   </div>
@@ -163,6 +167,7 @@ export function GroupFinderResultsV2({
                     theme={themes[index]}
                     alignRowsInGrid
                     selectedTagFilters={selectedTagFilters}
+                    practiceTags={practiceTags}
                   />
                 ))}
               </div>

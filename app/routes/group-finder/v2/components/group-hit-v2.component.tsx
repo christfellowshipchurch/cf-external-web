@@ -413,6 +413,7 @@ export function GroupHitV2({
   theme = 'light',
   alignRowsInGrid = false,
   selectedTagFilters = {},
+  practiceTags,
 }: {
   hit: GroupType;
   backUrl?: string;
@@ -423,6 +424,8 @@ export function GroupHitV2({
   alignRowsInGrid?: boolean;
   /** Picked `groupFor`, `peopleWhoAre` and `topics` values; they set each tag's state. */
   selectedTagFilters?: GroupCardTagFilters;
+  /** Topics that never show ✕ (from Rock); the code list when omitted. */
+  practiceTags?: readonly string[];
 }) {
   const styles = THEME_CLASSES[theme];
   const copy = useGroupFinderCopy();
@@ -478,6 +481,7 @@ export function GroupHitV2({
         }
       : selectedTagFilters,
     copy,
+    practiceTags,
   );
   // Matched by the search but not picked as a filter, for the screen-reader
   // label. Tags carry their shown (maybe Spanish) labels, so compare those.
