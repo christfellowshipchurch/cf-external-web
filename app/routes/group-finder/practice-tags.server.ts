@@ -34,8 +34,9 @@ export async function fetchPracticeTags(): Promise<string[]> {
     return flagged
       .filter(
         (topic) =>
-          topic.attributeValues?.isPracticeTag?.value?.trim().toLowerCase() ===
-          'true',
+          (topic.attributeValues?.isPracticeTag?.value ?? '')
+            .trim()
+            .toLowerCase() === 'true',
       )
       .map((topic) => topic.value?.trim() ?? '')
       .filter(Boolean);
