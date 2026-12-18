@@ -176,6 +176,7 @@ export const GroupSearch = () => {
     googleMapsBrowserKey,
     showGroupsLaunchNotify,
     groupFinderV2,
+    practiceTags,
   } = loaderData;
   const groupIndexName = algoliaIndexes.groups;
   const [searchParams, setSearchParams] = useSearchParams();
@@ -689,6 +690,7 @@ export const GroupSearch = () => {
                     coordinates?.lng != null
                   }
                   campusCityByName={campusCityByName}
+                  practiceTags={practiceTags}
                   showGroupsLaunchNotify={showGroupsLaunchNotify}
                   query={urlState.query}
                   onOpenFilters={() => setFiltersOpen(true)}
@@ -772,6 +774,7 @@ function GroupFinderInstantSearchResultsV2({
   fromGroupFinderUrl,
   isGeoSearch,
   campusCityByName,
+  practiceTags,
   showGroupsLaunchNotify,
   query,
   onOpenFilters,
@@ -780,6 +783,7 @@ function GroupFinderInstantSearchResultsV2({
   fromGroupFinderUrl: string;
   isGeoSearch: boolean;
   campusCityByName: LoaderReturnType['campusCityByName'];
+  practiceTags: LoaderReturnType['practiceTags'];
   showGroupsLaunchNotify: boolean;
   query?: string;
   /** "Adjust filters" opens the filter panel. */
@@ -823,6 +827,7 @@ function GroupFinderInstantSearchResultsV2({
       fromGroupFinderUrl={fromGroupFinderUrl}
       isGeoSearch={isGeoSearch}
       campusCityByName={campusCityByName}
+      practiceTags={practiceTags}
       query={query}
       onAdjustFilters={onOpenFilters}
       isClosestMatch={softFilterResult?.closestMatch === true}

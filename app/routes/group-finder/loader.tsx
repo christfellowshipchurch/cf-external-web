@@ -12,6 +12,8 @@ import {
   GROUP_FINDER_PARAMS,
   parseGroupFinderUrlState,
 } from './group-finder-url-state';
+import { fetchPracticeTags } from './practice-tags.server';
+import { PRACTICE_TAGS } from './v2/group-card-tags';
 import { readRememberedGroupFinderLang } from './v2/remembered-lang';
 import { withSoftGroupFilters } from './v2/soft-filter-search-client';
 import { withSpanishGroupsFirst } from './v2/spanish-first-search-client';
@@ -41,6 +43,8 @@ export type LoaderReturnType = {
   showGroupsLaunchNotify: boolean;
   /** Groups Finder 2.0 flag (`GROUP_FINDER_V2`). */
   groupFinderV2: boolean;
+  /** Topics that never show ✕ on a 2.0 card, from Rock's Group Topics `IsPracticeTag`. */
+  practiceTags: string[];
 };
 
 type CampusCityHit = {
@@ -88,6 +92,11 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   // the URL so shared links and refreshes render correctly.
   const urlState = parseGroupFinderUrlState(url.searchParams);
   const groupFinderSpanish = groupFinderV2 && urlState.lang === 'es';
+
+  // Runs alongside the Algolia reads; it falls back to the code list, never throws.
+  const practiceTagsRead = groupFinderV2
+    ? fetchPracticeTags()
+    : Promise.resolve([...PRACTICE_TAGS]);
 
   const client = createAuditedServerAlgoliaClient(
     appId,
@@ -187,5 +196,6 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
       : null,
     showGroupsLaunchNotify,
     groupFinderV2,
+    practiceTags: await practiceTagsRead,
   } satisfies LoaderReturnType);
 };

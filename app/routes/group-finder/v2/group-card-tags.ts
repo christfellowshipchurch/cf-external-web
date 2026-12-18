@@ -17,13 +17,15 @@ export type GroupCardTagFilters = Partial<
  * Practice tags describe what almost every group does, so a group without one
  * never shows it as missing (✕). Every other tag is distinguishing (activities,
  * life-stage topics, audience) and shows ✕ when filtered and missing.
+ * Rock's Group Topics `IsPracticeTag` flag is the source; this list is the
+ * fallback when Rock can't be read.
  */
-export const PRACTICE_TAGS: ReadonlySet<string> = new Set([
+export const PRACTICE_TAGS: readonly string[] = [
   'Bible Study',
   'Prayer',
   'Message Discussion',
   'Friendship',
-]);
+];
 
 const MAX_CARD_TAGS = 3;
 
@@ -42,6 +44,7 @@ export function getGroupCardTags(
   hit: Pick<GroupType, 'groupFor' | 'peopleWhoAre' | 'topics' | 'language'>,
   selectedFilters: GroupCardTagFilters = {},
   copy: GroupFinderCopy = GROUP_FINDER_COPY.en,
+  practiceTags: readonly string[] = PRACTICE_TAGS,
 ): GroupCardTag[] {
   const trimmed = (values: string[] = []) =>
     values.map((value) => value.trim()).filter(Boolean);
@@ -83,7 +86,9 @@ export function getGroupCardTags(
       : picked.groupFor.filter((tag) => tag !== 'Anyone' && isMissing(tag))),
     // No life stage listed means everyone is welcome.
     ...(lifeStages.length > 0 ? picked.peopleWhoAre.filter(isMissing) : []),
-    ...picked.topics.filter((tag) => isMissing(tag) && !PRACTICE_TAGS.has(tag)),
+    ...picked.topics.filter(
+      (tag) => isMissing(tag) && !practiceTags.includes(tag),
+    ),
     // Every group has one language, so a different one is a real difference.
     ...(language && !picked.language.includes(language) ? picked.language : []),
   ];
