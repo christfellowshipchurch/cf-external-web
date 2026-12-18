@@ -1,19 +1,23 @@
-import { fetchContentItems } from '~/lib/.server/rock-content-items';
 import { redirect, type LoaderFunctionArgs } from 'react-router';
 
 import { AuthenticationError } from '~/lib/.server/error-types';
 import { createAuditedServerAlgoliaClient } from '~/lib/.server/algolia-request-audit.server';
 import { getServerAlgoliaIndexes } from '~/lib/.server/algolia-indexes.server';
 import { isGroupFinderV2Enabled } from '~/lib/.server/feature-flags';
+import { isGroupsRemindMeFormOn } from '~/lib/.server/group-finder-settings';
 import type { AlgoliaIndexMap } from '~/lib/algolia-indexes';
-import { ContentItemIds } from '~/lib/rock-config';
 
 import {
   GROUP_FINDER_PARAMS,
   parseGroupFinderUrlState,
 } from './group-finder-url-state';
+import { fetchGroupFilterLists } from './group-filter-lists.server';
 import { fetchPracticeTags } from './practice-tags.server';
 import { PRACTICE_TAGS } from './v2/group-card-tags';
+import {
+  DEFAULT_GROUP_FILTER_LISTS,
+  type GroupFilterLists,
+} from './v2/group-filter-options';
 import { readRememberedGroupFinderLang } from './v2/remembered-lang';
 import { withSoftGroupFilters } from './v2/soft-filter-search-client';
 import { withSpanishGroupsFirst } from './v2/spanish-first-search-client';
@@ -39,12 +43,14 @@ export type LoaderReturnType = {
    * domains by referrer, so this is not a secret. Null when the flag is off.
    */
   googleMapsBrowserKey: string | null;
-  /** True when Rock ContentChannelItem 21402 is within its active date window and approved. */
+  /** The Remind Me Form switch in Rock's Group Finder Settings (`isGroupsRemindMeFormOn`). */
   showGroupsLaunchNotify: boolean;
   /** Groups Finder 2.0 flag (`GROUP_FINDER_V2`). */
   groupFinderV2: boolean;
   /** Topics that never show ✕ on a 2.0 card, from Rock's Group Topics `IsPracticeTag`. */
   practiceTags: string[];
+  /** 2.0 Interests and "Meet people who are" lists, from Rock's defined types. */
+  filterLists: GroupFilterLists;
 };
 
 type CampusCityHit = {
@@ -72,7 +78,6 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   const campusCityByName: Record<string, string> = {};
   const campusGeoByName: LoaderReturnType['campusGeoByName'] = {};
   const groupFinderV2 = isGroupFinderV2Enabled();
-  let showGroupsLaunchNotify = false;
   const url = new URL(request.url);
 
   // A remembered Español choice opens the Spanish finder (CFDP-4659). An
@@ -93,10 +98,15 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   const urlState = parseGroupFinderUrlState(url.searchParams);
   const groupFinderSpanish = groupFinderV2 && urlState.lang === 'es';
 
-  // Runs alongside the Algolia reads; it falls back to the code list, never throws.
+  // Run alongside the Algolia reads. None throws: practice tags and filter
+  // lists fall back to the code lists, and the Remind Me switch to off.
   const practiceTagsRead = groupFinderV2
     ? fetchPracticeTags()
     : Promise.resolve([...PRACTICE_TAGS]);
+  const filterListsRead = groupFinderV2
+    ? fetchGroupFilterLists()
+    : Promise.resolve(DEFAULT_GROUP_FILTER_LISTS);
+  const remindMeFormRead = isGroupsRemindMeFormOn();
 
   const client = createAuditedServerAlgoliaClient(
     appId,
@@ -167,20 +177,6 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     console.error('[group-finder] Algolia loader fetch failed', error);
   }
 
-  try {
-    const notifyItem = await fetchContentItems({
-      endpoint: 'ContentChannelItems',
-      queryParams: {
-        $filter: `Id eq ${ContentItemIds.groupsLaunchNotify}`,
-      },
-      filterByDateRange: true,
-      filterByStatusApproved: true,
-    });
-    showGroupsLaunchNotify = Boolean(notifyItem && !Array.isArray(notifyItem));
-  } catch (error) {
-    console.error('[group-finder] groups launch notify fetch failed', error);
-  }
-
   return Response.json({
     // Expose only the search key needed by Algolia's browser client; interactive
     // filtering then continues client-side without re-running this loader.
@@ -194,8 +190,9 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     googleMapsBrowserKey: groupFinderV2
       ? process.env.GOOGLE_MAPS_BROWSER_API_KEY?.trim() || null
       : null,
-    showGroupsLaunchNotify,
+    showGroupsLaunchNotify: await remindMeFormRead,
     groupFinderV2,
     practiceTags: await practiceTagsRead,
+    filterLists: await filterListsRead,
   } satisfies LoaderReturnType);
 };
