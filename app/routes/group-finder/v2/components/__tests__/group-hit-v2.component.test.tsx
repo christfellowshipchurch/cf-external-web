@@ -4,6 +4,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { GroupType } from '../../../types';
 import {
+  GROUP_FINDER_COPY,
+  GroupFinderCopyContext,
+} from '../../group-finder-copy';
+import {
   formatCampusLabel,
   formatDistanceMiles,
   formatGroupCardSchedule,
@@ -396,5 +400,32 @@ describe('groupCardThemesFor', () => {
 
   it('returns one theme per card for a partial last run', () => {
     expect(groupCardThemesFor(ids.slice(0, 6))).toHaveLength(6);
+  });
+});
+
+describe('GroupHitV2 link to the detail page (CFDP-4667)', () => {
+  function cardHref(lang: 'en' | 'es') {
+    render(
+      <MemoryRouter>
+        <GroupFinderCopyContext.Provider value={GROUP_FINDER_COPY[lang]}>
+          <GroupHitV2
+            hit={createGroupHit()}
+            backUrl='/group-finder?q=bible&lang=es'
+          />
+        </GroupFinderCopyContext.Provider>
+      </MemoryRouter>,
+    );
+    return new URL(screen.getByRole('link').getAttribute('href')!, 'http://x');
+  }
+
+  it('carries lang=es into the group from the Spanish finder', () => {
+    const href = cardHref('es');
+    expect(href.pathname).toBe('/group-finder/group-guid-1');
+    expect(href.searchParams.get('lang')).toBe('es');
+    expect(href.searchParams.get('from')).toBe('q=bible&lang=es');
+  });
+
+  it('keeps English from the English finder, so a remembered Español can’t override it', () => {
+    expect(cardHref('en').searchParams.get('lang')).toBe('en');
   });
 });

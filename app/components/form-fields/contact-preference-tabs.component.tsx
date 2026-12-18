@@ -9,17 +9,20 @@ import {
  * The Text me / Email me choice (Figma), as radio buttons styled as tabs.
  * Submits `contactPreference` as `Text` or `Email`. I'm interested shows the
  * legend; Remind me hides it, since the tabs sit under the sheet's title.
+ * `labels` changes only what the tabs read, never the value sent.
  */
 export function ContactPreferenceTabs({
   value,
   onChange,
   legend,
   hideLegend = false,
+  labels = { Text: 'Text me', Email: 'Email me' },
 }: {
   value: ContactPreference;
   onChange: (value: ContactPreference) => void;
   legend: string;
   hideLegend?: boolean;
+  labels?: Record<ContactPreference, string>;
 }) {
   return (
     <fieldset className='flex flex-col gap-2'>
@@ -51,7 +54,7 @@ export function ContactPreferenceTabs({
                 size={18}
                 color='currentColor'
               />
-              {option === 'Text' ? 'Text me' : 'Email me'}
+              {labels[option]}
             </span>
           </label>
         ))}

@@ -34,6 +34,7 @@ import {
   type InterestValues,
 } from '../interest-form';
 import { formatCampusLabel } from '../group-detail-v2';
+import { useGroupFinderCopy } from '~/routes/group-finder/v2/group-finder-copy';
 
 export type InterestSent = {
   email: string;
@@ -49,6 +50,7 @@ type InterestSheetProps = {
   campus: string;
   /** "Nina & Jo", or '' when the group lists no leaders. */
   leaderNames: string;
+  leaderCount: number;
   faces: ReactNode;
   online: boolean;
   formStartedAt: number;
@@ -61,17 +63,20 @@ type InterestSheetProps = {
  * Posts to the detail page action, which checks the honeypot and then runs the
  * same Rock signup as the current form, plus the text-or-email choice and
  * the optional note (CFDP-4630) for the leaders' pending-member email.
+ * `?lang=es` changes only the text (CFDP-4660); Rock gets the same fields.
  */
 export function GroupInterestSheet({
   groupId,
   campus,
   leaderNames,
+  leaderCount,
   faces,
   online,
   formStartedAt,
   triggerClassName,
   onSent,
 }: InterestSheetProps) {
+  const copy = useGroupFinderCopy().interest;
   const [open, setOpen] = useState(false);
   // Lives here so the sheet can't close mid-send and lose the confirmation.
   const fetcher = useFetcher<SendResult>();
@@ -94,7 +99,7 @@ export function GroupInterestSheet({
             triggerClassName,
           )}
         >
-          I’m interested
+          {copy.open}
         </button>
       </Dialog.Trigger>
       <Dialog.Portal>
@@ -120,6 +125,7 @@ export function GroupInterestSheet({
             groupId={groupId}
             campus={campus}
             leaderNames={leaderNames}
+            leaderCount={leaderCount}
             faces={faces}
             online={online}
             formStartedAt={formStartedAt}
@@ -138,6 +144,7 @@ function InterestForm({
   groupId,
   campus,
   leaderNames,
+  leaderCount,
   faces,
   online,
   formStartedAt,
@@ -146,6 +153,7 @@ function InterestForm({
 }: Omit<InterestSheetProps, 'triggerClassName'> & {
   fetcher: FetcherWithComponents<SendResult>;
 }) {
+  const copy = useGroupFinderCopy().interest;
   const location = useLocation();
   const formRef = useRef<HTMLFormElement>(null);
 
@@ -167,7 +175,6 @@ function InterestForm({
 
   const sending = fetcher.state !== 'idle';
   const errorCount = Object.keys(errors).length;
-  const leaders = leaderNames || 'the leaders';
 
   useEffect(() => {
     if (fetcher.state !== 'idle' || !fetcher.data) return;
@@ -175,9 +182,7 @@ function InterestForm({
       pushFormEvent('form_complete', 'group_signup', 'Group/Class Signup');
       if (sentRef.current) onSent(sentRef.current);
     } else {
-      setSendError(
-        'We couldn’t send that just now. Please try again in a moment.',
-      );
+      setSendError(copy.sendFailed);
     }
     // Only react to a finished submission.
   }, [fetcher.state, fetcher.data]);
@@ -187,7 +192,7 @@ function InterestForm({
     if (triedToSend) {
       setErrors((prev) => {
         const next = { ...prev };
-        const error = validateInterestField(field, value);
+        const error = validateInterestField(field, value, copy.errors);
         if (error) next[field] = error;
         else delete next[field];
         return next;
@@ -200,7 +205,7 @@ function InterestForm({
     setTriedToSend(true);
     setSendError(null);
 
-    const nextErrors = validateInterestForm(values);
+    const nextErrors = validateInterestForm(values, copy.errors);
     // Render the errors first, so the focused field already announces its own.
     flushSync(() => setErrors(nextErrors));
     const firstError = INTEREST_FIELDS.find((field) => nextErrors[field]);
@@ -244,21 +249,25 @@ function InterestForm({
       <div className='flex items-start gap-3'>
         {faces}
         <Dialog.Title className='flex-1 self-center text-[22px] font-extrabold leading-[1.2] md:text-xl'>
-          Let {leaders} know you’re interested
+          {copy.title(leaderNames, leaderCount)}
         </Dialog.Title>
         <Dialog.Close
-          aria-label='Close'
+          aria-label={copy.close}
           className='flex size-10 shrink-0 items-center justify-center rounded-full hover:bg-[#f3f6f9]'
         >
           <Icon name='x' size={26} color='currentColor' />
         </Dialog.Close>
       </div>
 
-      <FormErrorSummary count={triedToSend ? errorCount : 0} className='mt-4' />
+      <FormErrorSummary
+        count={triedToSend ? errorCount : 0}
+        title={copy.errorSummary(errorCount)}
+        body={copy.errorSummaryBody}
+        className='mt-4'
+      />
 
       <p className={cn('mt-4 leading-[1.45]', MUTED)}>
-        They’ll reach out to say hi, answer questions, and share{' '}
-        {online ? 'how to join' : 'where they meet'}.
+        {copy.intro(online, leaderCount)}
       </p>
 
       <form
@@ -272,7 +281,7 @@ function InterestForm({
 
         <div className='grid gap-4 sm:grid-cols-2'>
           <FormField
-            label='First name'
+            label={copy.firstName}
             id='interest-firstName'
             error={errors.firstName}
           >
@@ -280,12 +289,12 @@ function InterestForm({
               {...fieldProps('firstName')}
               type='text'
               autoComplete='given-name'
-              placeholder='First name'
+              placeholder={copy.firstName}
               className={formInputClass(!!errors.firstName)}
             />
           </FormField>
           <FormField
-            label='Last name'
+            label={copy.lastName}
             id='interest-lastName'
             error={errors.lastName}
           >
@@ -293,13 +302,13 @@ function InterestForm({
               {...fieldProps('lastName')}
               type='text'
               autoComplete='family-name'
-              placeholder='Last name'
+              placeholder={copy.lastName}
               className={formInputClass(!!errors.lastName)}
             />
           </FormField>
         </div>
         <FormField
-          label='Phone'
+          label={copy.phone}
           id='interest-phoneNumber'
           error={errors.phoneNumber}
           icon='mobileAlt'
@@ -314,7 +323,7 @@ function InterestForm({
           />
         </FormField>
         <FormField
-          label='Email'
+          label={copy.email}
           id='interest-email'
           error={errors.email}
           icon='envelope'
@@ -323,17 +332,18 @@ function InterestForm({
             {...fieldProps('email')}
             type='email'
             autoComplete='email'
-            placeholder='name@email.com'
+            placeholder={copy.emailPlaceholder}
             className={formInputClass(!!errors.email, true)}
           />
         </FormField>
         <ContactPreferenceTabs
-          legend='How should they reach you?'
+          legend={copy.contactLegend}
+          labels={copy.contactOptions}
           value={contactPreference}
           onChange={setContactPreference}
         />
         <FormField
-          label='Campus'
+          label={copy.campus}
           id='interest-campus'
           error={errors.campus}
           icon='usersSolid'
@@ -345,6 +355,7 @@ function InterestForm({
             valueKey='name'
             presetOption={campus ? { value: campus, name: campus } : undefined}
             invalid={!!errors.campus}
+            placeholder={copy.campusPlaceholder}
           />
           {campus && values.campus && values.campus !== campus ? (
             <p
@@ -357,16 +368,17 @@ function InterestForm({
                 color='currentColor'
                 className='mt-0.5 shrink-0'
               />
-              This group is part of {formatCampusLabel(campus)}. You can still
-              join it.
+              {copy.otherCampus(formatCampusLabel(campus))}
             </p>
           ) : null}
         </FormField>
 
         <div className='flex flex-col gap-2'>
           <label htmlFor='interest-note' className='font-bold'>
-            Anything you’d like them to know?{' '}
-            <span className={cn('text-sm font-normal', MUTED)}>Optional</span>
+            {copy.note}{' '}
+            <span className={cn('text-sm font-normal', MUTED)}>
+              {copy.optional}
+            </span>
           </label>
           <textarea
             id='interest-note'
@@ -384,9 +396,7 @@ function InterestForm({
 
         <p className={cn('flex items-center gap-2 text-[13px]', MUTED)}>
           <Icon name='lockAlt' size={16} color='currentColor' />
-          {leaderNames
-            ? `Only ${leaderNames} and our church staff see this.`
-            : 'Only your group leaders and our church staff see this.'}
+          {copy.privacy(leaderNames)}
         </p>
 
         {sendError ? (
@@ -400,11 +410,7 @@ function InterestForm({
           disabled={sending}
           className='flex h-14 items-center justify-center rounded-xl bg-[#0092bc] px-6 text-lg font-bold text-white transition-colors hover:bg-[#007da3] disabled:opacity-60'
         >
-          {sending
-            ? 'Sending…'
-            : leaderNames
-              ? `Send to ${leaderNames}`
-              : 'Send'}
+          {sending ? copy.sending : copy.send(leaderNames)}
         </button>
       </form>
     </>

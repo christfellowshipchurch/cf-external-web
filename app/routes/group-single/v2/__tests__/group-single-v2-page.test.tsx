@@ -4,6 +4,10 @@ import { createRoutesStub, Link, useParams } from 'react-router';
 
 import { render, screen, userEvent, waitFor } from '~/test-utils/render';
 import type { GroupType } from '~/routes/group-finder/types';
+import {
+  GROUP_FINDER_COPY,
+  GroupFinderCopyContext,
+} from '~/routes/group-finder/v2/group-finder-copy';
 
 vi.mock('../../partials/related-groups.partial', () => ({
   RelatedGroupsPartial: () => null,
@@ -12,7 +16,11 @@ vi.mock('~/hooks/use-sticky-top-below-navbar', () => ({
   useStickyTopBelowNavbarOffsetPx: () => 0,
 }));
 
-import { GroupSingleV2Content } from '../group-single-v2-page';
+import {
+  GroupSingleV2Content,
+  GroupSingleV2Page,
+} from '../group-single-v2-page';
+import type { LoaderReturnType } from '../../loader';
 
 function createGroup(overrides: Partial<GroupType> = {}): GroupType {
   return {
@@ -626,6 +634,521 @@ describe('GroupSingleV2Content', () => {
         />,
       );
       expect(mapImg()).toBeNull();
+    });
+  });
+
+  describe('in person with no meeting location (CFDP-4671)', () => {
+    const noLocation = createGroup({
+      _geoloc: null,
+      meetingLocation: '',
+      meetingLocationType: '',
+      campusName: '',
+    });
+
+    it('says the leaders share where they meet, with no map, area or distance', () => {
+      renderWithRouter(
+        <GroupSingleV2Content
+          hit={noLocation}
+          nextMeetingDate={null}
+          formStartedAt={0}
+        />,
+        { route: '/group-finder/GUID-1?from=lat%3D26.8234%26lng%3D-80.1387' },
+      );
+
+      expect(screen.getByText('Meets in person')).toBeInTheDocument();
+      expect(
+        screen.getByText('Nina & Jo share where they meet once you connect.'),
+      ).toBeInTheDocument();
+      expect(screen.queryByText('Where you’ll meet')).not.toBeInTheDocument();
+      expect(screen.queryByText(/mi away|from you/)).not.toBeInTheDocument();
+    });
+
+    it('treats blank coordinates as no location and keeps the campus band', () => {
+      renderWithRouter(
+        <GroupSingleV2Content
+          hit={createGroup({
+            _geoloc: { lat: '', lng: '' },
+            meetingLocation: '',
+            leaders: [{ id: 1, firstName: 'Kara', lastName: '', photo: null }],
+          })}
+          nextMeetingDate={null}
+          formStartedAt={0}
+        />,
+      );
+
+      expect(
+        screen.getByText('Kara shares where they meet once you connect.'),
+      ).toBeInTheDocument();
+      expect(screen.getByText('Part of the community at')).toBeInTheDocument();
+    });
+
+    it('reads in Spanish with the Spanish copy', () => {
+      renderWithRouter(
+        <GroupFinderCopyContext.Provider value={GROUP_FINDER_COPY.es}>
+          <GroupSingleV2Content
+            hit={noLocation}
+            nextMeetingDate={null}
+            formStartedAt={0}
+          />
+        </GroupFinderCopyContext.Provider>,
+      );
+
+      expect(screen.getByText('Se reúne en persona')).toBeInTheDocument();
+      expect(
+        screen.getByText(
+          'Nina & Jo comparten dónde se reúnen cuando te conectes.',
+        ),
+      ).toBeInTheDocument();
+    });
+
+    it('falls back to "The leaders" when the group lists none', () => {
+      renderWithRouter(
+        <GroupSingleV2Content
+          hit={{ ...noLocation, leaders: null }}
+          nextMeetingDate={null}
+          formStartedAt={0}
+        />,
+      );
+
+      expect(
+        screen.getByText('The leaders share where they meet once you connect.'),
+      ).toBeInTheDocument();
+    });
+
+    it('keeps the area and privacy note when only the coordinates are missing', () => {
+      renderWithRouter(
+        <GroupSingleV2Content
+          hit={createGroup({ _geoloc: null })}
+          nextMeetingDate={null}
+          formStartedAt={0}
+        />,
+      );
+
+      expect(screen.getByText('Where you’ll meet')).toBeInTheDocument();
+      expect(
+        screen.getByText(
+          'Meets at a home. Nina & Jo share the address once you connect.',
+        ),
+      ).toBeInTheDocument();
+      expect(screen.queryByText('Meets in person')).not.toBeInTheDocument();
+    });
+  });
+
+  describe('English · Español (CFDP-4667)', () => {
+    const from = 'lat%3D26.8234%26lng%3D-80.1387%26q%3Dbook';
+
+    function renderPage(
+      route: string,
+      group: GroupType | null = createGroup(),
+    ) {
+      const loaderData = {
+        group,
+        nextMeetingDate: '2026-12-08',
+        groupSize: '8-12',
+        areaMap: null,
+        formStartedAt: 0,
+      } as unknown as LoaderReturnType;
+      return renderWithRouter(<GroupSingleV2Page loaderData={loaderData} />, {
+        route,
+      });
+    }
+
+    afterEach(() => {
+      document.cookie = 'group_finder_lang=; Max-Age=0; Path=/';
+    });
+
+    it('reads in Spanish with ?lang=es, and leaves the group’s own text from Rock as is', () => {
+      renderPage(`/group-finder/GUID-1?from=${from}&lang=es`);
+
+      expect(screen.getByText('De un vistazo')).toBeInTheDocument();
+      expect(screen.getByText('Tu primera vez')).toBeInTheDocument();
+      expect(screen.getByText('Preguntas')).toBeInTheDocument();
+      expect(
+        screen.getByText('¿Qué son los grupos pequeños?'),
+      ).toBeInTheDocument();
+      expect(screen.getByText('Conoce a tus líderes')).toBeInTheDocument();
+      expect(screen.getAllByText('Cerca de Stuart').length).toBeGreaterThan(0);
+      expect(screen.getAllByText('Martes a las 6 PM').length).toBeGreaterThan(
+        0,
+      );
+      expect(screen.getByText('martes, 8 de dic · 6 PM')).toBeInTheDocument();
+      expect(
+        screen.getByText(
+          'Se reúne en una casa. Nina & Jo comparten la dirección cuando te conectes.',
+        ),
+      ).toBeInTheDocument();
+      // Facet values get their Spanish labels; the leader's own text doesn't.
+      expect(screen.getAllByText('Mujeres').length).toBeGreaterThan(0);
+      expect(screen.getByText('Club de lectura')).toBeInTheDocument();
+      expect(screen.getByText('A play corner on site')).toBeInTheDocument();
+      expect(screen.getByText('Nina & Jo’s Book Club')).toBeInTheDocument();
+      expect(
+        screen.getByText('We read one chapter a week.'),
+      ).toBeInTheDocument();
+      expect(screen.queryByText('At a glance')).not.toBeInTheDocument();
+      expect(
+        screen.getAllByRole('button', { name: 'Me interesa' }).length,
+      ).toBeGreaterThan(0);
+      expect(
+        screen.getAllByRole('button', { name: 'Compartir' }).length,
+      ).toBeGreaterThan(0);
+    });
+
+    it('keeps lang=es and the search on the way back to the finder', () => {
+      renderPage(`/group-finder/GUID-1?from=${from}&lang=es`);
+
+      for (const back of screen.getAllByRole('link', {
+        name: 'Volver a los resultados',
+      })) {
+        const url = new URL(back.getAttribute('href')!, 'http://x');
+        expect(url.pathname).toBe('/group-finder');
+        expect(url.searchParams.get('lang')).toBe('es');
+        expect(url.searchParams.get('q')).toBe('book');
+        expect(url.searchParams.get('lat')).toBe('26.8234');
+      }
+    });
+
+    it('switches to English on the same group, keeping the search, and remembers it', async () => {
+      const user = userEvent.setup();
+      renderPage(`/group-finder/GUID-1?from=${from}&lang=es`);
+
+      const [english] = screen.getAllByRole('link', { name: 'English' });
+      const href = new URL(english.getAttribute('href')!, 'http://x');
+      expect(href.pathname).toBe('/group-finder/GUID-1');
+      expect(href.searchParams.get('lang')).toBeNull();
+      expect(href.searchParams.get('from')).toBe(decodeURIComponent(from));
+
+      await user.click(english);
+
+      expect(await screen.findByText('At a glance')).toBeInTheDocument();
+      expect(screen.getByText('Nina & Jo’s Book Club')).toBeInTheDocument();
+      expect(document.cookie).toContain('group_finder_lang=en');
+      const [back] = screen.getAllByRole('link', { name: 'Back to results' });
+      expect(back.getAttribute('href')).not.toContain('lang=');
+    });
+
+    it('shares a Spanish link from the Spanish page, without the search', async () => {
+      const user = userEvent.setup();
+      renderPage(`/group-finder/GUID-1?from=${from}&lang=es`);
+
+      await user.click(screen.getAllByRole('button', { name: 'Compartir' })[0]);
+
+      expect(await navigator.clipboard.readText()).toBe(
+        `${window.location.origin}/group-finder/GUID-1?lang=es`,
+      );
+      expect(screen.getByRole('status')).toHaveTextContent('Enlace copiado');
+    });
+
+    it('drops a stale lang=es from the search when the page is in English', () => {
+      renderPage(
+        `/group-finder/GUID-1?from=${encodeURIComponent('q=book&lang=es')}`,
+      );
+
+      const [back] = screen.getAllByRole('link', { name: 'Back to results' });
+      expect(back).toHaveAttribute('href', '/group-finder?q=book');
+    });
+
+    it('shows Group Not Found in Spanish, linking to the Spanish finder', () => {
+      renderPage('/group-finder/missing?lang=es', null);
+
+      expect(screen.getByText('No encontramos el grupo')).toBeInTheDocument();
+      expect(
+        screen.getByRole('link', { name: 'Ver todos los grupos' }),
+      ).toHaveAttribute('href', '/group-finder?lang=es');
+    });
+  });
+
+  describe('I’m interested in Spanish (CFDP-4660)', () => {
+    const labels = {
+      en: {
+        open: 'I’m interested',
+        firstName: 'First name',
+        lastName: 'Last name',
+        phone: 'Phone',
+        email: 'Email',
+        campus: 'Campus',
+        emailMe: 'Email me',
+        note: /Anything you’d like them to know\?/,
+        send: 'Send to Nina & Jo',
+        sent: 'You’re all set!',
+      },
+      es: {
+        open: 'Me interesa',
+        firstName: 'Nombre',
+        lastName: 'Apellido',
+        phone: 'Teléfono',
+        email: 'Correo electrónico',
+        campus: 'Campus',
+        emailMe: 'Por correo',
+        note: /¿Algo que quieras que sepan\?/,
+        send: 'Enviar a Nina & Jo',
+        sent: '¡Listo!',
+      },
+    };
+
+    /** Fills and sends the form the same way in either language. */
+    async function sendInterest(lang: 'en' | 'es') {
+      const user = userEvent.setup();
+      vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+      const posts: { url: string; body: Record<string, unknown> }[] = [];
+      const loaderData = {
+        group: createGroup(),
+        nextMeetingDate: null,
+        groupSize: null,
+        areaMap: null,
+        formStartedAt: 123,
+      } as unknown as LoaderReturnType;
+      const Stub = createRoutesStub([
+        campusesRoute,
+        {
+          path: '/group-finder/:path',
+          Component: () => <GroupSingleV2Page loaderData={loaderData} />,
+          action: async ({ request }) => {
+            posts.push({
+              url: request.url,
+              body: Object.fromEntries(await request.formData()),
+            });
+            return { success: true };
+          },
+        },
+      ]);
+      const { unmount } = render(
+        <Stub
+          initialEntries={[
+            `/group-finder/GUID-1?from=q%3Dbook${lang === 'es' ? '&lang=es' : ''}`,
+          ]}
+        />,
+      );
+      const l = labels[lang];
+
+      await user.click(screen.getAllByRole('button', { name: l.open })[0]);
+      await user.type(screen.getByLabelText(l.firstName), 'Jordan');
+      await user.type(screen.getByLabelText(l.lastName), 'Lee');
+      await user.type(screen.getByLabelText(l.phone), '561 555 0142');
+      await user.type(screen.getByLabelText(l.email), 'jordan@email.com');
+      await user.selectOptions(
+        screen.getByLabelText(l.campus),
+        await screen.findByRole('option', { name: 'Stuart Campus' }),
+      );
+      await user.click(screen.getByRole('radio', { name: l.emailMe }));
+      await user.type(screen.getByLabelText(l.note), 'Is childcare available?');
+      await user.click(screen.getByRole('button', { name: l.send }));
+      await screen.findByRole('heading', { name: l.sent });
+      unmount();
+      return posts;
+    }
+
+    it('sends Rock exactly what the English form sends', async () => {
+      const english = await sendInterest('en');
+      const spanish = await sendInterest('es');
+
+      expect(english).toHaveLength(1);
+      expect(spanish).toEqual(english);
+      // Same fields and values; lang never reaches the action.
+      expect(spanish[0].body).toEqual({
+        groupId: '1',
+        firstName: 'Jordan',
+        lastName: 'Lee',
+        phoneNumber: '561 555 0142',
+        email: 'jordan@email.com',
+        campus: 'Stuart',
+        contactPreference: 'Email',
+        interestNote: 'Is childcare available?',
+        formStartedAt: '123',
+        website: '',
+      });
+      expect(new URL(spanish[0].url).search).toBe('');
+    });
+
+    it('speaks to one leader when only one has a first name', async () => {
+      const user = userEvent.setup();
+      renderWithRouter(
+        <GroupSingleV2Page
+          loaderData={
+            {
+              group: createGroup({
+                leaders: [
+                  {
+                    id: 1,
+                    firstName: 'Nina',
+                    lastName: 'Alvarez',
+                    photo: null,
+                  },
+                  { id: 2, firstName: '', lastName: 'Bennett', photo: null },
+                ],
+              }),
+              nextMeetingDate: null,
+              groupSize: null,
+              areaMap: null,
+              formStartedAt: 0,
+            } as unknown as LoaderReturnType
+          }
+        />,
+        { route: '/group-finder/GUID-1?lang=es' },
+      );
+
+      await user.click(
+        screen.getAllByRole('button', { name: 'Me interesa' })[0],
+      );
+
+      expect(
+        screen.getByRole('heading', { name: 'Avísale a Nina que te interesa' }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText(
+          'Se comunicará contigo para saludarte, responder tus preguntas y contarte dónde se reúnen.',
+        ),
+      ).toBeInTheDocument();
+    });
+
+    it('reads right in Spanish for an online group with no leaders, sent by email', async () => {
+      const user = userEvent.setup();
+      vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+      const loaderData = {
+        group: createGroup({
+          leaders: null,
+          meetingType: 'Online',
+          meetingDay: 'Saturday',
+          meetingTime: '10:00AM EST',
+        }),
+        nextMeetingDate: null,
+        groupSize: null,
+        areaMap: null,
+        formStartedAt: 123,
+      } as unknown as LoaderReturnType;
+      const Stub = createRoutesStub([
+        campusesRoute,
+        {
+          path: '/group-finder/:path',
+          Component: () => <GroupSingleV2Page loaderData={loaderData} />,
+          action: () => ({ success: true }),
+        },
+      ]);
+      render(<Stub initialEntries={['/group-finder/GUID-1?lang=es']} />);
+
+      await user.click(
+        screen.getAllByRole('button', { name: 'Me interesa' })[0],
+      );
+      expect(
+        screen.getByRole('heading', {
+          name: 'Avísales a los líderes que te interesa',
+        }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText(
+          'Se comunicarán contigo para saludarte, responder tus preguntas y contarte cómo unirte.',
+        ),
+      ).toBeInTheDocument();
+      await user.type(screen.getByLabelText('Nombre'), 'Jordan');
+      await user.type(screen.getByLabelText('Apellido'), 'Lee');
+      await user.type(screen.getByLabelText('Teléfono'), '5615550142');
+      await user.type(
+        screen.getByLabelText('Correo electrónico'),
+        'jordan@email.com',
+      );
+      await user.click(screen.getByRole('radio', { name: 'Por correo' }));
+      await user.click(screen.getByRole('button', { name: 'Enviar' }));
+
+      await screen.findByRole('heading', { name: '¡Listo!' });
+      expect(
+        screen.getByText(
+          'Los líderes de tu grupo te escribirán por correo a jordan@email.com, por lo general en unos días. Te enviamos un correo de confirmación.',
+        ),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText(
+          'Cuando te conectes, te compartirán el enlace de la videollamada.',
+        ),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText(
+          'Te esperamos el sábado a las 10 AM. Te guardamos un lugar.',
+        ),
+      ).toBeInTheDocument();
+    });
+
+    it('shows the form, its errors and the sent page in Spanish', async () => {
+      const user = userEvent.setup();
+      vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+      const loaderData = {
+        group: createGroup(),
+        nextMeetingDate: null,
+        groupSize: null,
+        areaMap: null,
+        formStartedAt: 123,
+      } as unknown as LoaderReturnType;
+      const Stub = createRoutesStub([
+        campusesRoute,
+        {
+          path: '/group-finder/:path',
+          Component: () => <GroupSingleV2Page loaderData={loaderData} />,
+          action: () => ({ success: true }),
+        },
+      ]);
+      render(<Stub initialEntries={['/group-finder/GUID-1?lang=es']} />);
+
+      await user.click(
+        screen.getAllByRole('button', { name: 'Me interesa' })[0],
+      );
+      expect(
+        screen.getByRole('heading', {
+          name: 'Avísales a Nina & Jo que te interesa',
+        }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole('group', {
+          name: '¿Cómo prefieres que te contacten?',
+        }),
+      ).toBeInTheDocument();
+      expect(screen.getByRole('radio', { name: 'Por mensaje' })).toBeChecked();
+
+      await user.type(screen.getByLabelText('Teléfono'), '561 555 01');
+      await user.click(
+        screen.getByRole('button', { name: 'Enviar a Nina & Jo' }),
+      );
+      expect(
+        screen.getByText('Corrige 4 datos antes de enviar'),
+      ).toBeInTheDocument();
+      expect(screen.getByLabelText('Nombre')).toHaveFocus();
+      expect(document.activeElement).toHaveAccessibleDescription(
+        'Escribe tu nombre.',
+      );
+      expect(
+        screen.getByText(
+          'Ese número parece muy corto. Revísalo e inténtalo de nuevo.',
+        ),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText('Escribe tu correo electrónico.'),
+      ).toBeInTheDocument();
+
+      await user.type(screen.getByLabelText('Nombre'), 'Jordan');
+      await user.type(screen.getByLabelText('Apellido'), 'Lee');
+      await user.type(screen.getByLabelText('Teléfono'), '42');
+      await user.type(
+        screen.getByLabelText('Correo electrónico'),
+        'jordan@email.com',
+      );
+      await user.click(
+        screen.getByRole('button', { name: 'Enviar a Nina & Jo' }),
+      );
+
+      expect(
+        await screen.findByRole('heading', { name: '¡Listo!' }),
+      ).toHaveFocus();
+      expect(
+        screen.getByText(
+          'Nina & Jo te escribirán por mensaje al (561) 555-0142, por lo general en unos días. Te enviamos un correo de confirmación.',
+        ),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText(
+          'Te esperamos el martes a las 6 PM. Te guardamos un lugar.',
+        ),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole('link', { name: /Volver a los grupos/ }),
+      ).toHaveAttribute('href', '/group-finder?lang=es');
     });
   });
 });

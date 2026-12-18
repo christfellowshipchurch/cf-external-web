@@ -1,0 +1,260 @@
+[
+  {
+    "objectID": "cfdp4628-row1-mom",
+    "type": "oneWaySynonym",
+    "input": "mom",
+    "synonyms": ["parenting", "parents"]
+  },
+  {
+    "objectID": "cfdp4628-row1-mommy",
+    "type": "oneWaySynonym",
+    "input": "mommy",
+    "synonyms": ["parenting", "parents"]
+  },
+  {
+    "objectID": "cfdp4628-row1-moms",
+    "type": "oneWaySynonym",
+    "input": "moms",
+    "synonyms": ["parenting", "parents"]
+  },
+  {
+    "objectID": "cfdp4628-row1-mother",
+    "type": "oneWaySynonym",
+    "input": "mother",
+    "synonyms": ["parenting", "parents"]
+  },
+  {
+    "objectID": "cfdp4628-row1-mothers",
+    "type": "oneWaySynonym",
+    "input": "mothers",
+    "synonyms": ["parenting", "parents"]
+  },
+  {
+    "objectID": "cfdp4628-row2-dad",
+    "type": "oneWaySynonym",
+    "input": "dad",
+    "synonyms": ["parenting", "parents"]
+  },
+  {
+    "objectID": "cfdp4628-row2-daddy",
+    "type": "oneWaySynonym",
+    "input": "daddy",
+    "synonyms": ["parenting", "parents"]
+  },
+  {
+    "objectID": "cfdp4628-row2-dads",
+    "type": "oneWaySynonym",
+    "input": "dads",
+    "synonyms": ["parenting", "parents"]
+  },
+  {
+    "objectID": "cfdp4628-row2-father",
+    "type": "oneWaySynonym",
+    "input": "father",
+    "synonyms": ["parenting", "parents"]
+  },
+  {
+    "objectID": "cfdp4628-row2-fathers",
+    "type": "oneWaySynonym",
+    "input": "fathers",
+    "synonyms": ["parenting", "parents"]
+  },
+  {
+    "objectID": "cfdp4628-row3-children",
+    "type": "oneWaySynonym",
+    "input": "children",
+    "synonyms": ["parenting", "parents"]
+  },
+  {
+    "objectID": "cfdp4628-row3-families",
+    "type": "oneWaySynonym",
+    "input": "families",
+    "synonyms": ["parenting", "parents"]
+  },
+  {
+    "objectID": "cfdp4628-row3-family",
+    "type": "oneWaySynonym",
+    "input": "family",
+    "synonyms": ["parenting", "parents"]
+  },
+  {
+    "objectID": "cfdp4628-row3-kids",
+    "type": "oneWaySynonym",
+    "input": "kids",
+    "synonyms": ["parenting", "parents"]
+  },
+  {
+    "objectID": "cfdp4628-row4-husband",
+    "type": "oneWaySynonym",
+    "input": "husband",
+    "synonyms": ["marriage", "married"]
+  },
+  {
+    "objectID": "cfdp4628-row4-newlyweds",
+    "type": "oneWaySynonym",
+    "input": "newlyweds",
+    "synonyms": ["marriage", "married"]
+  },
+  {
+    "objectID": "cfdp4628-row4-spouse",
+    "type": "oneWaySynonym",
+    "input": "spouse",
+    "synonyms": ["marriage", "married"]
+  },
+  {
+    "objectID": "cfdp4628-row4-wife",
+    "type": "oneWaySynonym",
+    "input": "wife",
+    "synonyms": ["marriage", "married"]
+  },
+  {
+    "objectID": "cfdp4628-row5-ladies",
+    "type": "oneWaySynonym",
+    "input": "ladies",
+    "synonyms": ["women"]
+  },
+  {
+    "objectID": "cfdp4628-row6-brothers",
+    "type": "oneWaySynonym",
+    "input": "brothers",
+    "synonyms": ["men"]
+  },
+  {
+    "objectID": "cfdp4628-row6-guys",
+    "type": "oneWaySynonym",
+    "input": "guys",
+    "synonyms": ["men"]
+  },
+  {
+    "objectID": "cfdp4628-row7-singles",
+    "type": "oneWaySynonym",
+    "input": "singles",
+    "synonyms": ["single"]
+  },
+  {
+    "objectID": "cfdp4628-row8-20s",
+    "type": "oneWaySynonym",
+    "input": "20s",
+    "synonyms": ["young adults"]
+  },
+  {
+    "objectID": "cfdp4628-row8-college",
+    "type": "oneWaySynonym",
+    "input": "college",
+    "synonyms": ["young adults"]
+  },
+  {
+    "objectID": "cfdp4628-row8-twenties",
+    "type": "oneWaySynonym",
+    "input": "twenties",
+    "synonyms": ["young adults"]
+  },
+  {
+    "objectID": "cfdp4628-row9-business",
+    "type": "oneWaySynonym",
+    "input": "business",
+    "synonyms": ["professionals"]
+  },
+  {
+    "objectID": "cfdp4628-row9-career",
+    "type": "oneWaySynonym",
+    "input": "career",
+    "synonyms": ["professionals"]
+  },
+  {
+    "objectID": "cfdp4628-row9-entrepreneurs",
+    "type": "oneWaySynonym",
+    "input": "entrepreneurs",
+    "synonyms": ["professionals"]
+  },
+  {
+    "objectID": "cfdp4628-row9-work",
+    "type": "oneWaySynonym",
+    "input": "work",
+    "synonyms": ["professionals"]
+  },
+  {
+    "objectID": "cfdp4628-row10-exercise",
+    "type": "oneWaySynonym",
+    "input": "exercise",
+    "synonyms": ["sports"]
+  },
+  {
+    "objectID": "cfdp4628-row10-fitness",
+    "type": "oneWaySynonym",
+    "input": "fitness",
+    "synonyms": ["sports"]
+  },
+  {
+    "objectID": "cfdp4628-row10-running",
+    "type": "oneWaySynonym",
+    "input": "running",
+    "synonyms": ["sports"]
+  },
+  {
+    "objectID": "cfdp4628-row10-workout",
+    "type": "oneWaySynonym",
+    "input": "workout",
+    "synonyms": ["sports"]
+  },
+  {
+    "objectID": "cfdp4628-row11-sermon",
+    "type": "oneWaySynonym",
+    "input": "sermon",
+    "synonyms": ["message discussion"]
+  },
+  {
+    "objectID": "cfdp4628-row11-teaching",
+    "type": "oneWaySynonym",
+    "input": "teaching",
+    "synonyms": ["message discussion"]
+  },
+  {
+    "objectID": "cfdp4628-row12-new-testament",
+    "type": "oneWaySynonym",
+    "input": "new testament",
+    "synonyms": ["bible study"]
+  },
+  {
+    "objectID": "cfdp4628-row12-old-testament",
+    "type": "oneWaySynonym",
+    "input": "old testament",
+    "synonyms": ["bible study"]
+  },
+  {
+    "objectID": "cfdp4628-row12-scripture",
+    "type": "oneWaySynonym",
+    "input": "scripture",
+    "synonyms": ["bible study"]
+  },
+  {
+    "objectID": "cfdp4628-row13-new-christian",
+    "type": "oneWaySynonym",
+    "input": "new christian",
+    "synonyms": ["new believers"]
+  },
+  {
+    "objectID": "cfdp4628-row13-new-to-faith",
+    "type": "oneWaySynonym",
+    "input": "new to faith",
+    "synonyms": ["new believers"]
+  },
+  {
+    "objectID": "cfdp4628-row14-retired",
+    "type": "oneWaySynonym",
+    "input": "retired",
+    "synonyms": ["empty nesters"]
+  },
+  {
+    "objectID": "cfdp4628-row14-retirees",
+    "type": "oneWaySynonym",
+    "input": "retirees",
+    "synonyms": ["empty nesters"]
+  },
+  {
+    "objectID": "cfdp4628-row14-seniors",
+    "type": "oneWaySynonym",
+    "input": "seniors",
+    "synonyms": ["empty nesters"]
+  }
+]

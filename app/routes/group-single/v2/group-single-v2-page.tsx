@@ -18,9 +18,15 @@ import {
   NewGroupBadge,
 } from '~/routes/group-finder/v2/components/group-hit-v2.component';
 import {
-  type GroupSize,
-  groupSizeRangeLabel,
-} from '~/routes/group-finder/v2/group-size';
+  LanguageSwitchRow,
+  LanguageToggle,
+} from '~/routes/group-finder/v2/components/group-finder-header.component';
+import {
+  GROUP_FINDER_COPY,
+  GroupFinderCopyContext,
+  useGroupFinderCopy,
+} from '~/routes/group-finder/v2/group-finder-copy';
+import type { GroupSize } from '~/routes/group-finder/v2/group-size';
 
 import { GroupFAQV2 } from './components/group-faq-v2.component';
 import { GroupInterestSent } from './components/group-interest-sent.component';
@@ -42,9 +48,10 @@ import {
   formatMeetingTime,
   getCampusPagePath,
   getGlanceTiles,
+  getGroupArea,
   getGroupAreaLabel,
   getGroupDetailTags,
-  getGroupDistanceLabel,
+  getGroupDistanceMiles,
   getGroupPrivacyNote,
   isOnlineCampus,
   isOnlineGroup,
@@ -75,23 +82,8 @@ const TILE_STYLES: Record<GlanceTile['key'], { bg: string; icon: IconName }> = {
   language: { bg: 'bg-[#ddf3fa]', icon: 'globe' },
 };
 
-const FIRST_TIME: { icon: IconName; title: string; body: string }[] = [
-  {
-    icon: 'coffee',
-    title: 'Come as you are',
-    body: 'Casual clothes, no prep needed. Just bring yourself.',
-  },
-  {
-    icon: 'seat',
-    title: 'We’ll save you a seat',
-    body: 'Quick introductions, then we dive in. Nobody puts you on the spot.',
-  },
-  {
-    icon: 'heart',
-    title: 'No pressure',
-    body: 'Try it a couple of times before deciding if it’s your group.',
-  },
-];
+/** Icons for the "Your first time" cards, in `copy.detail.firstTime` order. */
+const FIRST_TIME_ICONS: IconName[] = ['coffee', 'seat', 'heart'];
 
 function leaderPhotoUrl(uri: string | undefined, size: number) {
   return uri
@@ -305,6 +297,7 @@ function LeaderFaces({ hit, size }: { hit: GroupType; size: 48 | 72 }) {
 
 /** Online groups' stand-in for the area map: video badge, then how to join. */
 function OnlineMeetingPanel({ privacyNote }: { privacyNote: string }) {
+  const copy = useGroupFinderCopy();
   return (
     <>
       <div className='flex flex-col items-center gap-3 bg-[#e6f4fa] px-5 pt-7 pb-6 text-center xl:flex-1 xl:justify-center xl:py-10'>
@@ -312,10 +305,10 @@ function OnlineMeetingPanel({ privacyNote }: { privacyNote: string }) {
           <Icon name='video' size={40} color='currentColor' />
         </span>
         <p className='text-xl xl:text-[26px] font-extrabold leading-[1.2]'>
-          Meets by video call
+          {copy.detail.meetsByVideo}
         </p>
         <p className={cn('text-sm xl:text-base leading-[1.45]', MUTED)}>
-          Join from anywhere. Camera on or off, your call.
+          {copy.detail.joinFromAnywhere}
         </p>
       </div>
       <div className='flex flex-col gap-2 px-5 pt-1 pb-[18px] xl:px-7 xl:pt-5 xl:pb-7'>
@@ -326,7 +319,7 @@ function OnlineMeetingPanel({ privacyNote }: { privacyNote: string }) {
             color='currentColor'
             className='text-[#0092bc]'
           />
-          No drive needed
+          {copy.detail.noDriveNeeded}
         </p>
         <p
           className={cn('flex items-start gap-2 text-sm leading-[1.4]', MUTED)}
@@ -341,6 +334,30 @@ function OnlineMeetingPanel({ privacyNote }: { privacyNote: string }) {
         </p>
       </div>
     </>
+  );
+}
+
+/**
+ * In-person group with no meeting location in Rock: no map, area or distance
+ * (Figma "Where card · No coordinates"). Takes the map's place on desktop.
+ */
+function NoLocationPanel({ hit }: { hit: GroupType }) {
+  const copy = useGroupFinderCopy();
+  return (
+    <div className='flex flex-col items-center gap-3 bg-[#e6f4fa] px-5 pt-7 pb-6 text-center xl:flex-1 xl:justify-center xl:py-10'>
+      <span className='flex size-[84px] items-center justify-center rounded-full bg-white text-[#0092bc] drop-shadow-[0_8px_10px_rgba(0,77,115,0.15)]'>
+        <Icon name='mapFilled' size={40} color='currentColor' />
+      </span>
+      <p className='text-xl xl:text-[26px] font-extrabold leading-[1.2]'>
+        {copy.detail.meetsInPerson}
+      </p>
+      <p className={cn('text-sm xl:text-base leading-[1.45]', MUTED)}>
+        {copy.detail.leadersShareWhere(
+          formatLeaderNames(hit.leaders),
+          hit.leaders?.length ?? 0,
+        )}
+      </p>
+    </div>
   );
 }
 
@@ -359,9 +376,10 @@ export function GroupSingleV2Content({
   /** Server time the page loaded, for the I'm interested form's bot check. */
   formStartedAt: number;
 }) {
-  const backUrl = useGroupSearchBackUrl();
+  const copy = useGroupFinderCopy();
+  const backUrl = useGroupSearchBackUrl(copy.lang);
   const [searchParams] = useSearchParams();
-  const { share, copied } = useShareGroup(hit.title);
+  const { share, copied } = useShareGroup(hit.title, copy.lang);
   const stickyTopPx = useStickyTopBelowNavbarOffsetPx();
 
   const groupId = String(hit.groupId ?? hit.objectID);
@@ -369,21 +387,35 @@ export function GroupSingleV2Content({
   const cover = hit.coverImage?.sources?.[0]?.uri ?? '';
   const leaders = (hit.leaders ?? []).filter((l) => l.firstName || l.lastName);
   const leaderNames = formatLeaderNames(leaders);
+  // How many leaders `leaderNames` names, for the form's Spanish verbs.
+  const namedLeaderCount = leaders.filter((l) => l.firstName?.trim()).length;
   const campusLabel = formatCampusLabel(hit.campusName);
   const campusPath = getCampusPagePath(hit.campusName);
   // Online groups can belong to a physical campus, so check the campus itself.
   const onlineCampus = isOnlineCampus(hit.campusName);
-  const area = getGroupAreaLabel(hit);
-  const distance = getGroupDistanceLabel(hit, searchParams.get('from'));
-  const schedule = formatGroupCardSchedule(hit.meetingDay, hit.meetingTime);
+  const area = getGroupAreaLabel(hit, copy);
+  const miles = getGroupDistanceMiles(hit, searchParams.get('from'));
+  const distance = miles === null ? null : copy.card.milesAway(miles);
+  const schedule = formatGroupCardSchedule(
+    hit.meetingDay,
+    hit.meetingTime,
+    copy,
+  );
   const time = formatMeetingTime(hit.meetingTime);
-  const tags = getGroupDetailTags(hit);
-  const tiles = getGlanceTiles(hit);
-  const privacyNote = getGroupPrivacyNote(hit);
+  const tags = getGroupDetailTags(hit).map(copy.valueLabel);
+  const tiles = getGlanceTiles(hit, copy);
+  const privacyNote = getGroupPrivacyNote(hit, copy);
   const summary = hit.summary?.trim();
-  const sizeRange = groupSize ? groupSizeRangeLabel(groupSize) : null;
+  const sizeRange =
+    groupSize && groupSize !== 'new' ? copy.card.sizes[groupSize] : null;
   const isNewGroup = groupSize === 'new';
-  const showWhere = online || !!area || !!campusLabel;
+  // In person with no coordinates and no city or church campus to name.
+  const noLocation =
+    !online &&
+    !area &&
+    (typeof hit._geoloc?.lat !== 'number' ||
+      typeof hit._geoloc?.lng !== 'number');
+  const showWhere = online || noLocation || !!area || !!campusLabel;
   const whenTile = tiles.find((t) => t.key === 'when');
   const hasFaces = (hit.leaders ?? []).some((l) => l.photo?.sources?.[0]?.uri);
   // The route reuses this component across groups, so remember which one was sent.
@@ -401,6 +433,7 @@ export function GroupSingleV2Content({
       groupId={groupId}
       campus={hit.campusName ?? ''}
       leaderNames={leaderNames}
+      leaderCount={namedLeaderCount}
       faces={hasFaces ? <LeaderFaces hit={hit} size={48} /> : null}
       online={online}
       formStartedAt={formStartedAt}
@@ -412,7 +445,7 @@ export function GroupSingleV2Content({
   const shareButton = (floating: boolean) => (
     <PillButton
       icon='shareArrow'
-      label={copied ? 'Link copied' : 'Share'}
+      label={copied ? copy.detail.linkCopied : copy.detail.share}
       onClick={() => void share()}
       floating={floating}
     />
@@ -423,13 +456,13 @@ export function GroupSingleV2Content({
       <GroupInterestSent
         title={hit.title}
         leaderNames={leaderNames}
+        leaderCount={namedLeaderCount}
         sent={sent}
         faces={hasFaces ? <LeaderFaces hit={hit} size={72} /> : null}
         online={online}
-        // "Tuesdays at 6 PM" -> "Tuesday at 6 PM"
-        schedule={schedule.replace(/^(\w+day)s\b/, '$1')}
+        schedule={schedule}
         backUrl={backUrl}
-        shareLabel={copied ? 'Link copied' : 'Share this group'}
+        copied={copied}
         onShare={() => void share()}
         onBack={() => setSentTo(null)}
       />
@@ -444,7 +477,7 @@ export function GroupSingleV2Content({
           aria-live='polite'
           className='pointer-events-none fixed bottom-[calc(7rem+var(--cookie-banner-height,0px))] left-1/2 z-40 -translate-x-1/2 rounded-full bg-[#0b2e44] px-4 py-2 text-sm font-semibold text-white shadow-md'
         >
-          Link copied
+          {copy.detail.linkCopied}
         </p>
       ) : null}
 
@@ -462,11 +495,14 @@ export function GroupSingleV2Content({
         <div className='absolute inset-x-4 top-4 flex justify-between'>
           <PillButton
             icon='arrowBack'
-            label='Back to results'
+            label={copy.detail.backToResults}
             to={backUrl}
             floating
           />
-          {shareButton(true)}
+          <div className='flex items-center gap-2.5'>
+            <LanguageToggle className='bg-white shadow-[0_2px_8px_rgba(0,26,46,0.2)]' />
+            {shareButton(true)}
+          </div>
         </div>
       </div>
 
@@ -474,8 +510,15 @@ export function GroupSingleV2Content({
       <div className='content-padding hidden md:block'>
         <div className='mx-auto flex max-w-screen-content flex-col gap-0'>
           <div className='flex items-center justify-between pt-7 pb-5'>
-            <PillButton icon='arrowBack' label='Back to results' to={backUrl} />
-            {shareButton(false)}
+            <PillButton
+              icon='arrowBack'
+              label={copy.detail.backToResults}
+              to={backUrl}
+            />
+            <div className='flex items-center gap-6'>
+              <LanguageSwitchRow />
+              {shareButton(false)}
+            </div>
           </div>
           {cover ? (
             <div className='relative h-[clamp(280px,33vw,480px)] overflow-hidden rounded-[28px]'>
@@ -487,7 +530,7 @@ export function GroupSingleV2Content({
                     size={18}
                     color='currentColor'
                   />
-                  {online ? 'Online · video call' : area}
+                  {online ? copy.detail.onlineVideoCall : area}
                 </span>
               ) : null}
             </div>
@@ -507,7 +550,9 @@ export function GroupSingleV2Content({
                 <LeaderFaces hit={hit} size={48} />
                 {leaderNames ? (
                   <p className='text-lg leading-[1.4]'>
-                    <span className={cn('font-medium', MUTED)}>Led by </span>
+                    <span className={cn('font-medium', MUTED)}>
+                      {copy.detail.ledBy}
+                    </span>
                     <span className='font-bold'>{leaderNames}</span>
                   </p>
                 ) : null}
@@ -522,7 +567,9 @@ export function GroupSingleV2Content({
                 <div className='flex flex-wrap gap-2.5'>
                   {schedule ? <Chip icon='calendarAlt'>{schedule}</Chip> : null}
                   {distance ? <Chip icon='mapFilled'>{distance}</Chip> : null}
-                  {online ? <Chip icon='globe'>Online</Chip> : null}
+                  {online ? (
+                    <Chip icon='globe'>{copy.detail.online}</Chip>
+                  ) : null}
                   {sizeRange ? <Chip icon='user'>{sizeRange}</Chip> : null}
                   {isNewGroup ? (
                     <NewGroupBadge className='text-[15px]' />
@@ -536,13 +583,15 @@ export function GroupSingleV2Content({
                   </span>
                   <div className='flex flex-col gap-0.5'>
                     <p className='text-[17px] font-extrabold leading-[1.25] text-white'>
-                      You’d be one of the first
+                      {copy.detail.oneOfTheFirst}
                     </p>
                     <p className='text-sm leading-[1.45] text-[#cfe3ec]'>
                       {nextMeetingDate
-                        ? `Next meeting ${formatMeetingDate(nextMeetingDate)}. `
+                        ? copy.detail.nextMeetingOn(
+                            formatMeetingDate(nextMeetingDate, copy),
+                          )
                         : ''}
-                      Get in at the start, when everyone’s new.
+                      {copy.detail.getInAtStart}
                     </p>
                   </div>
                 </div>
@@ -570,13 +619,14 @@ export function GroupSingleV2Content({
             {showWhere ? (
               <div className='flex flex-col gap-5'>
                 <h2 className={cn(EYEBROW, 'text-[#0092bc] xl:sr-only')}>
-                  {online ? 'How' : 'Where'} you’ll meet &amp; who you’ll belong
-                  to
+                  {copy.detail.whereAndWho(online)}
                 </h2>
                 <div className='flex flex-col overflow-hidden rounded-[24px] border border-[#d9e2e8] shadow-[0_12px_32px_rgba(0,26,46,0.14)] xl:grid xl:grid-cols-[524fr_380fr] xl:gap-6 xl:overflow-visible xl:border-0 xl:shadow-none'>
                   <div className='flex flex-1 flex-col bg-white xl:overflow-hidden xl:rounded-[24px] xl:border xl:border-[#d9e2e8] xl:shadow-[0_12px_32px_rgba(0,26,46,0.14)]'>
                     {online ? (
                       <OnlineMeetingPanel privacyNote={privacyNote} />
+                    ) : noLocation ? (
+                      <NoLocationPanel hit={hit} />
                     ) : (
                       <>
                         {areaMap ? <AreaMap map={areaMap} /> : null}
@@ -592,15 +642,15 @@ export function GroupSingleV2Content({
                               size={18}
                               color='currentColor'
                             />
-                            Where you’ll meet
+                            {copy.detail.whereYoullMeet}
                           </p>
                           <p className='text-[26px] font-extrabold leading-[1.2]'>
-                            {area ?? 'Location shared after you connect'}
+                            {area ?? copy.detail.locationAfterConnect}
                           </p>
-                          {distance ? (
+                          {miles !== null ? (
                             <p className='flex items-center gap-2 text-[17px] font-bold'>
                               <Icon name='car' size={20} color='currentColor' />
-                              About {distance.replace(' away', '')} from you
+                              {copy.detail.aboutFromYou(miles)}
                             </p>
                           ) : null}
                           <p
@@ -640,10 +690,10 @@ export function GroupSingleV2Content({
                           )}
                         >
                           <span className='xl:hidden'>
-                            Part of the community at
+                            {copy.detail.partOfCommunityAt}
                           </span>
                           <span className='hidden xl:inline'>
-                            Who you’ll belong to
+                            {copy.detail.whoYoullBelongTo}
                           </span>
                         </p>
                         <p className='text-lg xl:text-[28px] font-extrabold leading-[1.25] xl:leading-[1.18]'>
@@ -651,15 +701,11 @@ export function GroupSingleV2Content({
                         </p>
                         <p className='text-[13px] leading-[1.35] text-[#cfe3ec] xl:hidden'>
                           {onlineCampus
-                            ? 'Our online church community, for people anywhere'
-                            : 'Where this group worships and serves together'}
+                            ? copy.detail.onlineCommunity
+                            : copy.detail.campusShort}
                         </p>
                         <p className='hidden leading-[1.55] text-[#cfe3ec] xl:block'>
-                          The church community this group is part of. It’s where
-                          you’ll worship and serve together
-                          {area && !online
-                            ? ', wherever the group meets.'
-                            : '.'}
+                          {copy.detail.campusLong(!!area && !online)}
                         </p>
                       </div>
                       {campusPath ? (
@@ -667,7 +713,7 @@ export function GroupSingleV2Content({
                           to={campusPath}
                           className='mt-auto hidden items-center gap-1.5 pt-2 font-bold hover:underline xl:flex'
                         >
-                          About this campus
+                          {copy.detail.aboutThisCampus}
                           <Icon
                             name='arrowRight'
                             size={18}
@@ -683,7 +729,7 @@ export function GroupSingleV2Content({
 
             {/* At a glance */}
             <div className='flex flex-col gap-5'>
-              <h2 className={SECTION_HEADING}>At a glance</h2>
+              <h2 className={SECTION_HEADING}>{copy.detail.atAGlance}</h2>
               <div className='-mx-5 flex snap-x gap-4 overflow-x-auto px-5 pb-1 md:mx-0 md:grid md:grid-cols-2 md:overflow-visible md:px-0 @3xl:grid-cols-4'>
                 {tiles.map((tile) => (
                   <div
@@ -720,9 +766,7 @@ export function GroupSingleV2Content({
             {leaders.length ? (
               <div className='flex flex-col gap-5'>
                 <h2 className={SECTION_HEADING}>
-                  {leaders.length === 1
-                    ? 'Meet your leader'
-                    : 'Meet your leaders'}
+                  {copy.detail.meetYourLeaders(leaders.length)}
                 </h2>
                 <ul className='grid gap-4 md:grid-cols-2 md:gap-5'>
                   {leaders.map((leader, i) => {
@@ -759,17 +803,23 @@ export function GroupSingleV2Content({
             {/* Your first time: static copy */}
             <div className='flex flex-col gap-5'>
               <div className='flex flex-col gap-2'>
-                <p className={cn(EYEBROW, 'text-[#0092bc]')}>What to expect</p>
-                <h2 className={SECTION_HEADING}>Your first time</h2>
+                <p className={cn(EYEBROW, 'text-[#0092bc]')}>
+                  {copy.detail.whatToExpect}
+                </p>
+                <h2 className={SECTION_HEADING}>{copy.detail.yourFirstTime}</h2>
               </div>
               <ul className='grid gap-4 md:grid-cols-3'>
-                {FIRST_TIME.map((card) => (
+                {copy.detail.firstTime.map((card, i) => (
                   <li
                     key={card.title}
                     className='flex gap-3 rounded-[24px] border-[1.5px] border-[#d9e2e8] p-5 md:flex-col md:p-6'
                   >
                     <span className='flex size-12 shrink-0 items-center justify-center rounded-full bg-[#e6f4fa] text-[#0092bc]'>
-                      <Icon name={card.icon} size={24} color='currentColor' />
+                      <Icon
+                        name={FIRST_TIME_ICONS[i]}
+                        size={24}
+                        color='currentColor'
+                      />
                     </span>
                     <div className='flex flex-col gap-1.5'>
                       <p className='text-lg md:text-xl font-extrabold leading-[1.25]'>
@@ -784,7 +834,7 @@ export function GroupSingleV2Content({
 
             {/* FAQ: the shared questions, in the new style */}
             <div className='flex flex-col gap-5'>
-              <h2 className={SECTION_HEADING}>Questions</h2>
+              <h2 className={SECTION_HEADING}>{copy.detail.questions}</h2>
               <GroupFAQV2 />
             </div>
           </div>
@@ -803,16 +853,19 @@ export function GroupSingleV2Content({
                   {nextMeetingDate ? (
                     <>
                       <p className={cn(EYEBROW, 'text-[#0092bc]')}>
-                        Next meeting
+                        {copy.detail.nextMeeting}
                       </p>
-                      <p className='text-2xl font-extrabold leading-[1.2]'>
-                        {formatMeetingDate(nextMeetingDate)}
+                      {/* "martes" starts lowercase in Spanish; this is a heading. */}
+                      <p className='text-2xl font-extrabold leading-[1.2] first-letter:uppercase'>
+                        {formatMeetingDate(nextMeetingDate, copy)}
                         {time ? ` · ${time}` : ''}
                       </p>
                     </>
                   ) : (
                     <>
-                      <p className={cn(EYEBROW, 'text-[#0092bc]')}>When</p>
+                      <p className={cn(EYEBROW, 'text-[#0092bc]')}>
+                        {copy.detail.when}
+                      </p>
                       <p className='text-2xl font-extrabold leading-[1.2]'>
                         {whenTile?.title}
                       </p>
@@ -831,16 +884,16 @@ export function GroupSingleV2Content({
                 online
                   ? {
                       icon: 'globe' as IconName,
-                      title: 'Online',
-                      body: 'Video link after you connect',
+                      title: copy.detail.online,
+                      body: copy.detail.videoLinkAfterConnect,
                     }
                   : area
                     ? {
                         icon: 'mapFilled' as IconName,
                         title: area,
                         body: [
-                          distance ? `About ${distance}` : '',
-                          'address after you connect',
+                          miles !== null ? copy.detail.aboutAway(miles) : '',
+                          copy.detail.addressAfterConnect,
                         ]
                           .filter(Boolean)
                           .join(' · '),
@@ -850,7 +903,7 @@ export function GroupSingleV2Content({
                   ? {
                       icon: 'usersSolid' as IconName,
                       title: campusLabel,
-                      body: 'The church community this group belongs to',
+                      body: copy.detail.campusBelongsTo,
                     }
                   : null,
               ]
@@ -875,15 +928,16 @@ export function GroupSingleV2Content({
                 ))}
               {interestButton('h-[58px] w-full text-lg')}
               <p className='text-center text-[13px] font-medium text-[#7a8791]'>
-                No sign-in needed. {leaderNames || 'The leaders'} will reach out
-                to you.
+                {copy.detail.noSignInNeeded(leaderNames, leaders.length)}
               </p>
               <a
                 href='mailto:groups@christfellowship.church'
                 className='flex flex-col rounded-2xl bg-[#f3f6f9] px-4 py-3.5 text-sm font-bold leading-[1.4] hover:bg-[#e6f4fa]'
               >
-                <span>Questions first?</span>
-                <span className='text-[#0092bc]'>Talk to our groups team</span>
+                <span>{copy.detail.questionsFirst}</span>
+                <span className='text-[#0092bc]'>
+                  {copy.detail.talkToGroupsTeam}
+                </span>
               </a>
             </div>
           </aside>
@@ -894,7 +948,7 @@ export function GroupSingleV2Content({
         topics={hit.topics}
         language={hit.language}
         currentGroupName={hit.title}
-        title='You might also like'
+        title={copy.detail.youMightAlsoLike}
         HitComponent={GroupHitV2}
       />
 
@@ -904,10 +958,10 @@ export function GroupSingleV2Content({
           <p className='truncate font-extrabold'>{schedule || hit.title}</p>
           <p className={cn('truncate text-sm', MUTED)}>
             {[
-              isNewGroup ? 'New group' : sizeRange,
+              isNewGroup ? copy.card.newGroup : sizeRange,
               online
-                ? 'Online'
-                : (area?.replace(/^(Near|At) /, '') ?? campusLabel),
+                ? copy.detail.online
+                : (getGroupArea(hit)?.place ?? campusLabel),
             ]
               .filter(Boolean)
               .join(' · ')}
@@ -926,15 +980,24 @@ export function GroupSingleV2Page({
 }) {
   const { group, nextMeetingDate, groupSize, areaMap, formStartedAt } =
     loaderData;
-  return group ? (
-    <GroupSingleV2Content
-      hit={group}
-      nextMeetingDate={nextMeetingDate}
-      groupSize={groupSize}
-      areaMap={areaMap}
-      formStartedAt={formStartedAt}
-    />
-  ) : (
-    <GroupNotFound />
+  // `?lang=es` shows the page's own text in Spanish, like the finder
+  // (CFDP-4667). Group content from Rock stays as entered.
+  const [searchParams] = useSearchParams();
+  const copy =
+    GROUP_FINDER_COPY[searchParams.get('lang') === 'es' ? 'es' : 'en'];
+  return (
+    <GroupFinderCopyContext.Provider value={copy}>
+      {group ? (
+        <GroupSingleV2Content
+          hit={group}
+          nextMeetingDate={nextMeetingDate}
+          groupSize={groupSize}
+          areaMap={areaMap}
+          formStartedAt={formStartedAt}
+        />
+      ) : (
+        <GroupNotFound />
+      )}
+    </GroupFinderCopyContext.Provider>
   );
 }

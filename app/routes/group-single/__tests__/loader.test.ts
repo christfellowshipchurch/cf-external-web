@@ -38,6 +38,7 @@ function makeArgs(path: string) {
   return {
     params: { path },
     request: new Request(`http://localhost/group-finder/${path}`),
+    url: new URL(`http://localhost/group-finder/${path}`),
     context: {},
   } as unknown as LoaderFunctionArgs;
 }
@@ -112,7 +113,9 @@ describe('group-single loader', () => {
       return loadJson(GROUP_GUID);
     }
 
-    it('draws a home as a circle of at least 1 km radius around a 2-decimal point', async () => {
+    // The circle's size on the map is checked with the zoom in
+    // api.group-area-map.test.ts.
+    it('draws a home as a circle around a 2-decimal point', async () => {
       const data = await withGroup({
         meetingType: 'In Person',
         meetingLocationType: 'Home',
@@ -121,12 +124,7 @@ describe('group-single loader', () => {
       const src = new URL(data.areaMap.src, 'http://x');
       expect(src.searchParams.get('center')).toBe('27.13,-80.27');
       expect(data.areaMap.src).not.toContain('test-maps-key');
-      // Web Mercator metres per pixel at zoom 14, latitude 27.13.
-      const metersPerPixel =
-        (156543.03392 * Math.cos((27.13 * Math.PI) / 180)) / 2 ** 14;
-      expect(data.areaMap.areaRadius * metersPerPixel).toBeGreaterThanOrEqual(
-        1000,
-      );
+      expect(data.areaMap.areaRadius).toBeGreaterThan(0);
     });
 
     it('treats a group with no location type like a home', async () => {
@@ -198,6 +196,37 @@ describe('group-single loader', () => {
     it('is false when GROUP_FINDER_V2 is unset outside dev and previews', async () => {
       const data = await loadJson('not-a-group');
       expect(data.groupFinderV2).toBe(false);
+    });
+
+    it('opens a remembered Español choice in Spanish unless the link has a lang (CFDP-4667)', async () => {
+      mockFetchGroup.mockResolvedValue(null);
+      // A client navigation: React Router's `url` drops `.data` and `_routes`.
+      const load = (query: string) =>
+        loader({
+          params: { path: GROUP_GUID },
+          request: new Request(
+            `http://localhost/group-finder/${GROUP_GUID}.data${query}${query ? '&' : '?'}_routes=root`,
+            { headers: { Cookie: 'other=1; group_finder_lang=es' } },
+          ),
+          url: new URL(`http://localhost/group-finder/${GROUP_GUID}${query}`),
+          context: {},
+        } as unknown as LoaderFunctionArgs).catch((thrown) => thrown);
+
+      process.env.GROUP_FINDER_V2 = 'true';
+      const redirected = (await load('?from=q%3Dbook')) as Response;
+      expect(redirected.status).toBe(302);
+      expect(redirected.headers.get('Location')).toBe(
+        `/group-finder/${GROUP_GUID}?from=q%3Dbook&lang=es`,
+      );
+      expect(mockFetchGroup).not.toHaveBeenCalled();
+
+      // An explicit English link stays English.
+      const english = (await load('?lang=en')) as Response;
+      expect(english.status).toBe(200);
+
+      process.env.GROUP_FINDER_V2 = 'false';
+      const flagOff = (await load('')) as Response;
+      expect(flagOff.status).toBe(200);
     });
 
     it('is true when GROUP_FINDER_V2 is true', async () => {
