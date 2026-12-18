@@ -387,6 +387,8 @@ export function GroupSingleV2Content({
   const cover = hit.coverImage?.sources?.[0]?.uri ?? '';
   const leaders = (hit.leaders ?? []).filter((l) => l.firstName || l.lastName);
   const leaderNames = formatLeaderNames(leaders);
+  // How many leaders `leaderNames` names, for the form's Spanish verbs.
+  const namedLeaderCount = leaders.filter((l) => l.firstName?.trim()).length;
   const campusLabel = formatCampusLabel(hit.campusName);
   const campusPath = getCampusPagePath(hit.campusName);
   // Online groups can belong to a physical campus, so check the campus itself.
@@ -431,6 +433,7 @@ export function GroupSingleV2Content({
       groupId={groupId}
       campus={hit.campusName ?? ''}
       leaderNames={leaderNames}
+      leaderCount={namedLeaderCount}
       faces={hasFaces ? <LeaderFaces hit={hit} size={48} /> : null}
       online={online}
       formStartedAt={formStartedAt}
@@ -448,22 +451,18 @@ export function GroupSingleV2Content({
     />
   );
 
-  // The sent page is CFDP-4660, so it stays English for now.
   if (sent) {
     return (
       <GroupInterestSent
         title={hit.title}
         leaderNames={leaderNames}
+        leaderCount={namedLeaderCount}
         sent={sent}
         faces={hasFaces ? <LeaderFaces hit={hit} size={72} /> : null}
         online={online}
-        // "Tuesdays at 6 PM" -> "Tuesday at 6 PM"
-        schedule={formatGroupCardSchedule(
-          hit.meetingDay,
-          hit.meetingTime,
-        ).replace(/^(\w+day)s\b/, '$1')}
+        schedule={schedule}
         backUrl={backUrl}
-        shareLabel={copied ? 'Link copied' : 'Share this group'}
+        copied={copied}
         onShare={() => void share()}
         onBack={() => setSentTo(null)}
       />
