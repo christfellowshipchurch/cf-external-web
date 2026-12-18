@@ -25,7 +25,6 @@ export function HeroNavCard({
   subtitle,
   callToAction = { title: 'Learn More', url: '#' },
   image,
-  theme,
   variant = 'desktop',
 }: NavCardBaseProps) {
   const [loaded, setLoaded] = useState(false);
@@ -62,14 +61,7 @@ export function HeroNavCard({
           {subtitle}
         </p>
       </div>
-      <div
-        className={cn(
-          'mt-[17px] text-sm font-semibold flex w-full items-center justify-between transition-colors duration-300',
-          theme === 'christmas'
-            ? 'text-[#9d1f15] hover:text-[#7a1810]'
-            : 'text-ocean hover:text-navy',
-        )}
-      >
+      <div className='mt-[17px] text-sm font-semibold flex w-full items-center justify-between text-ocean hover:text-navy transition-colors duration-300'>
         <span>{callToAction?.title}</span>
         <Icon name='arrowRight' size={20} />
       </div>

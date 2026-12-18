@@ -101,7 +101,6 @@ export const MenuContent: React.FC<
                   subtitle={content.subtitle}
                   callToAction={content.callToAction}
                   image={content.image}
-                  theme={content.theme}
                 />
               );
             })
