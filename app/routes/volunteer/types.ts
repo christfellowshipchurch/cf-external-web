@@ -78,7 +78,6 @@ export interface VolunteerAtChurchResource {
   tag: string;
   image: string;
   pathname: string;
-  theme?: 'christmas';
 }
 
 export interface VolunteerFeaturedEvent {

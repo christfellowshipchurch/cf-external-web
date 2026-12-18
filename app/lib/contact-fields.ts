@@ -12,27 +12,42 @@ function phoneDigits(value: string) {
     : digits;
 }
 
+/** The phone messages in English. I'm interested passes Spanish ones (CFDP-4660). */
+export const PHONE_MESSAGES = {
+  empty: 'Please enter your phone number.',
+  tooShort: 'That number looks too short. Check it and try again.',
+  tooLong: 'That number looks too long. Check it and try again.',
+};
+
+/** The email messages in English. */
+export const EMAIL_MESSAGES = {
+  empty: 'Please enter your email.',
+  incomplete: 'Add the rest of your email, like name@email.com.',
+};
+
 /** The message for a phone number that isn't 10 digits, else `undefined`. */
-export function validatePhoneNumber(raw: string): string | undefined {
+export function validatePhoneNumber(
+  raw: string,
+  messages: typeof PHONE_MESSAGES = PHONE_MESSAGES,
+): string | undefined {
   const value = raw.trim();
-  if (!value) return 'Please enter your phone number.';
+  if (!value) return messages.empty;
   const digits = phoneDigits(value);
-  if (digits.length < 10) {
-    return 'That number looks too short. Check it and try again.';
-  }
-  if (digits.length > 10) {
-    return 'That number looks too long. Check it and try again.';
-  }
+  if (digits.length < 10) return messages.tooShort;
+  if (digits.length > 10) return messages.tooLong;
   return undefined;
 }
 
 /** The message for an email without an @ and a domain, else `undefined`. */
-export function validateEmail(raw: string): string | undefined {
+export function validateEmail(
+  raw: string,
+  messages: typeof EMAIL_MESSAGES = EMAIL_MESSAGES,
+): string | undefined {
   const value = raw.trim();
-  if (!value) return 'Please enter your email.';
+  if (!value) return messages.empty;
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)
     ? undefined
-    : 'Add the rest of your email, like name@email.com.';
+    : messages.incomplete;
 }
 
 /** "(561) 555-0142" from any 10-digit US number; anything else as typed. */

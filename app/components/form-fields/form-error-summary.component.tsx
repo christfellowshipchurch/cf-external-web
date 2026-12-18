@@ -5,14 +5,19 @@ import { FORM_ERROR, FORM_MUTED } from './form-field.component';
 
 /**
  * "Fix 2 things before sending" at the top of a form, shown after a failed
- * Send while any field still has an error. Renders nothing for 0.
+ * Send while any field still has an error. Renders nothing for 0. `title`
+ * and `body` replace the English text.
  */
 export function FormErrorSummary({
   count,
   className,
+  title = `Fix ${count} ${count === 1 ? 'thing' : 'things'} before sending`,
+  body = 'We’ll keep everything else you typed.',
 }: {
   count: number;
   className?: string;
+  title?: string;
+  body?: string;
 }) {
   if (!count) return null;
   return (
@@ -27,12 +32,8 @@ export function FormErrorSummary({
         className={cn('mt-0.5 shrink-0', FORM_ERROR)}
       />
       <div>
-        <p className='font-bold'>
-          Fix {count} {count === 1 ? 'thing' : 'things'} before sending
-        </p>
-        <p className={cn('text-sm', FORM_MUTED)}>
-          We’ll keep everything else you typed.
-        </p>
+        <p className='font-bold'>{title}</p>
+        <p className={cn('text-sm', FORM_MUTED)}>{body}</p>
       </div>
     </div>
   );

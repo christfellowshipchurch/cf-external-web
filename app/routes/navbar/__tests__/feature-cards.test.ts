@@ -109,17 +109,19 @@ describe('navbar feature cards', () => {
     });
   });
 
-  it('shows the volunteer card under Get Involved, linking to the public Rock host', async () => {
+  it('shows the New to our Church card under Get Involved, linking to the Journey class', async () => {
     mockRockResponses({ episodes: [] });
 
     const { ministries } = await loader();
 
     expect(ministries.featureCards).toHaveLength(1);
-    const [card] = ministries.featureCards;
-    expect(card.title).toBe('Volunteer This Christmas');
-    const ctaUrl = new URL(card.callToAction.url);
-    expect(ctaUrl.hostname).toBe('rock.christfellowship.church');
-    expect(ctaUrl.pathname).toBe('/page/6159');
+    expect(ministries.featureCards[0]).toMatchObject({
+      title: 'New to our Church?',
+      callToAction: { title: 'Take the Journey Class', url: '/events/journey' },
+    });
+    expect(ministries.featureCards[0].image).toContain(
+      'rock.christfellowship.church/GetImage.ashx?id=3190466',
+    );
   });
 
   it('still shows the Get Involved card when the Rock feature-card fetches fail', async () => {
@@ -130,6 +132,6 @@ describe('navbar feature cards', () => {
 
     expect(watchReadListen.featureCards).toEqual([]);
     expect(ministries.featureCards).toHaveLength(1);
-    expect(ministries.featureCards[0].title).toBe('Volunteer This Christmas');
+    expect(ministries.featureCards[0].title).toBe('New to our Church?');
   });
 });
