@@ -91,6 +91,7 @@ vi.mock('react-instantsearch', async () => {
 import { NavbarVisibilityProvider } from '~/providers/navbar-visibility-context';
 
 import { GroupSearch } from '../group-search.partial';
+import { DEFAULT_GROUP_FILTER_LISTS } from '../../v2/group-filter-options';
 
 describe('GroupSearch client search params', () => {
   beforeEach(() => {
@@ -144,6 +145,7 @@ describe('GroupSearch client search params', () => {
         googleMapsBrowserKey: null,
         showGroupsLaunchNotify: false,
         groupFinderV2,
+        filterLists: DEFAULT_GROUP_FILTER_LISTS,
       };
 
       const router = createMemoryRouter(
@@ -180,6 +182,7 @@ describe('GroupSearch client search params', () => {
       googleMapsBrowserKey: null,
       showGroupsLaunchNotify: false,
       groupFinderV2: true,
+      filterLists: DEFAULT_GROUP_FILTER_LISTS,
     };
     // First paint from the loader: "sprots" found Sports groups by a typo.
     mocks.loaderData.serverState = {
