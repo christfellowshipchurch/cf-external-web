@@ -45,25 +45,150 @@ const SYNONYM_TERMS: ReadonlyMap<string, string> = new Map(
   }),
 );
 
-/**
- * Words that only count toward a chip; search results are unchanged. Keyed
- * without accents or apostrophes, so "men’s" and "mens" both match.
- */
-const COUNT_ONLY_TERMS: ReadonlyMap<string, string> = new Map([
-  ['man', 'Men'],
-  ['mens', 'Men'],
-  ['woman', 'Women'],
-  ['womens', 'Women'],
-  // The tag is "Activity/Hobby", so each half needs its own entry.
-  ['activity', 'Activity/Hobby'],
-  ['activities', 'Activity/Hobby'],
-  ['hobby', 'Activity/Hobby'],
-  ['hobbies', 'Activity/Hobby'],
-  ['actividad', 'Activity/Hobby'],
-  ['actividades', 'Activity/Hobby'],
-  ['pasatiempo', 'Activity/Hobby'],
-  ['pasatiempos', 'Activity/Hobby'],
-]);
+// Count-only: these words pick which chip a search counts toward. They are not in the
+// approved synonyms and don't change search results. See docs/architecture/group-search-synonyms.md.
+const COUNT_ONLY_WORDS: Record<string, readonly string[]> = {
+  Men: ['man', 'mens'],
+  Women: ['woman', 'womens'],
+  'Activity/Hobby': [
+    // The tag is "Activity/Hobby", so each half needs its own entry.
+    'activity',
+    'activities',
+    'hobby',
+    'hobbies',
+    'actividad',
+    'actividades',
+    'pasatiempo',
+    'pasatiempos',
+    // Yarn and sewing
+    'knitting',
+    'knit',
+    'crochet',
+    'sewing',
+    'quilting',
+    'tejer',
+    'tejido',
+    'tricot',
+    'costura',
+    'coser',
+    // Crafts and art
+    'crafts',
+    'crafting',
+    'arts and crafts',
+    'art',
+    'painting',
+    'drawing',
+    'scrapbooking',
+    'pottery',
+    'manualidades',
+    'arte',
+    'pintura',
+    'dibujo',
+    'cerámica',
+    // Games
+    'games',
+    'game night',
+    'board games',
+    'card games',
+    'mahjong',
+    'mah jongg',
+    'mah-jongg',
+    'puzzles',
+    'gaming',
+    'video games',
+    'chess',
+    'juegos',
+    'noche de juegos',
+    'juegos de mesa',
+    'ajedrez',
+    // Food
+    'cooking',
+    'baking',
+    'cocina',
+    'cocinar',
+    'repostería',
+    // Making and fixing
+    'woodworking',
+    'cars',
+    'car club',
+    'motorcycles',
+    'carpintería',
+    'carros',
+    'autos',
+    'motos',
+    // Creative
+    'photography',
+    'writing',
+    'poetry',
+    'music',
+    'guitar',
+    'worship music',
+    'dancing',
+    'dance',
+    'fotografía',
+    'escritura',
+    'poesía',
+    'música',
+    'guitarra',
+    'baile',
+    'bailar',
+    // Outdoors that isn't a sport
+    'gardening',
+    'fishing',
+    'camping',
+    'jardinería',
+    'pesca',
+    'acampar',
+  ],
+  // Rock tags most of these groups Activity/Hobby too; searches count toward Sports.
+  Sports: [
+    'kayaking',
+    'kayak',
+    'surfing',
+    'surf',
+    'scuba',
+    'scuba diving',
+    'diving',
+    'snorkeling',
+    'snorkel',
+    'waterski',
+    'water ski',
+    'waterskiing',
+    'cycling',
+    'biking',
+    'bike',
+    'golf',
+    'golfing',
+    'pickleball',
+    'hockey',
+    'shooting',
+    'sport shooting',
+    'hiking',
+    'hike',
+    'walking',
+    'walk',
+    'buceo',
+    'esnórquel',
+    'esquí acuático',
+    'ciclismo',
+    'bicicleta',
+    'tiro deportivo',
+    'senderismo',
+    'caminata',
+    'caminar',
+  ],
+};
+
+/** Keyed without accents or apostrophes, so "men’s" and "mens" both match. */
+const COUNT_ONLY_TERMS: ReadonlyMap<string, string> = new Map(
+  Object.entries(COUNT_ONLY_WORDS).flatMap(([term, words]) =>
+    words.map((word) => [stripApostrophes(normalize(word)), term] as const),
+  ),
+);
+
+function stripApostrophes(text: string): string {
+  return text.replace(/['’]/g, '');
+}
 
 /**
  * The term a search counts toward, or null when it isn't a known word. Only
@@ -78,7 +203,7 @@ export function toPopularSearchTerm(typed: string): string | null {
   return (
     TERMS.get(key) ??
     SYNONYM_TERMS.get(key) ??
-    COUNT_ONLY_TERMS.get(key.replace(/['’]/g, '')) ??
+    COUNT_ONLY_TERMS.get(stripApostrophes(key)) ??
     (spanish ? (TERMS.get(normalize(spanish)) ?? null) : null)
   );
 }

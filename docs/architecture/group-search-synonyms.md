@@ -39,3 +39,17 @@ curl -X POST "https://$ALGOLIA_APP_ID-dsn.algolia.net/1/indexes/prod_webv3_group
 ```
 
 In the finder, "Moms" should find the Parenting and Parents groups (39 on dev on Dec 16), and their cards should show ✓ Parenting or ✓ Parents.
+
+## Count-only terms (popular searches)
+
+The group finder's popular-search chips count what people type (CFDP-4670). Besides the tags and the synonyms above, the counter knows extra words that only decide which chip a search counts toward. This is a deliberate deviation from the approved list: these words are not on the index and never change search results.
+
+They live in `COUNT_ONLY_WORDS` in `app/routes/group-finder/v2/popular-searches.ts`, grouped by chip:
+
+- **Men / Women**: singular and possessive forms (`man`, `mens`, `woman`, `womens`).
+- **Activity/Hobby**: each half of the tag (`activity`, `hobby`, `pasatiempo`, …), plus hobbies that aren't sports: yarn and sewing, crafts and art, games, cooking and baking, woodworking and cars, photography, writing, music, dancing, gardening, fishing and camping, in English and Spanish.
+- **Sports**: outdoor sports that Rock often tags Activity/Hobby too (kayaking, surfing, scuba, waterski, cycling, golf, pickleball, hockey, shooting), plus hiking and walking.
+
+Left out on purpose: movies (Watch Party), and dinner or "table" words (an internal name for classes).
+
+To make a count-only word change search results too, add it to `group-search-synonyms.json` and the index the usual way above, then remove it from `COUNT_ONLY_WORDS`.

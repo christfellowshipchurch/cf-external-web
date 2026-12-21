@@ -38,6 +38,24 @@ describe('toPopularSearchTerm', () => {
     expect(toPopularSearchTerm('Actividad/Pasatiempo')).toBe('Activity/Hobby');
   });
 
+  it('counts hobbies toward Activity/Hobby and outdoor sports toward Sports', () => {
+    expect(toPopularSearchTerm('Knitting')).toBe('Activity/Hobby');
+    expect(toPopularSearchTerm('board games')).toBe('Activity/Hobby');
+    expect(toPopularSearchTerm('Mah-Jongg')).toBe('Activity/Hobby');
+    expect(toPopularSearchTerm('dancing')).toBe('Activity/Hobby');
+    expect(toPopularSearchTerm('fotografia')).toBe('Activity/Hobby');
+    expect(toPopularSearchTerm('Repostería')).toBe('Activity/Hobby');
+    expect(toPopularSearchTerm('pickleball')).toBe('Sports');
+    expect(toPopularSearchTerm('hiking')).toBe('Sports');
+    expect(toPopularSearchTerm('walking')).toBe('Sports');
+    expect(toPopularSearchTerm('esquí acuático')).toBe('Sports');
+  });
+
+  it('leaves movies and dinner groups uncounted', () => {
+    expect(toPopularSearchTerm('movies')).toBeNull();
+    expect(toPopularSearchTerm('dinner')).toBeNull();
+  });
+
   it('never counts names, free text or words that say nothing', () => {
     expect(toPopularSearchTerm('marcus')).toBeNull();
     expect(toPopularSearchTerm('men bible study')).toBeNull();
