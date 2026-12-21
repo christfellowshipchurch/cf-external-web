@@ -14,10 +14,10 @@ import {
 
 const attr = (value?: string) => ({ value: value ?? '' });
 
-const topic = (value: string, band?: string, spanish?: string) => ({
+const topic = (value: string, category?: string, spanish?: string) => ({
   value,
   attributeValues: {
-    filterBand: attr(band),
+    topicCategory: attr(category),
     spanishLabel: attr(spanish),
   },
 });
@@ -72,7 +72,7 @@ describe('fetchGroupFilterLists', () => {
     }
   });
 
-  it('groups topics into bands in the code order, leaving out topics with no band', async () => {
+  it('groups topics into bands in the code order, leaving out topics with no category', async () => {
     rockReturns({
       topics: [
         topic('Friendship', 'Community & fun'),

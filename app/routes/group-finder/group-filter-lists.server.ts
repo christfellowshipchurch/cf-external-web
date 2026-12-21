@@ -14,7 +14,7 @@ type AttributeValue = { value?: string | null } | undefined;
 type FilterValue = {
   value?: string;
   attributeValues?: {
-    filterBand?: AttributeValue;
+    topicCategory?: AttributeValue;
     filterLabel?: AttributeValue;
     spanishLabel?: AttributeValue;
   };
@@ -43,20 +43,22 @@ const toOption = (
 };
 
 /**
- * Interests: each active Group Topic with a Filter Band, in Rock's order.
- * Bands keep the code list's order; a topic with no band stays off the panel.
- * Null when the Filter Band attribute is gone or no topic has a band.
+ * Interests: each active Group Topic with a Topic Category, in Rock's order.
+ * Categories keep the code list's order; a topic with no category stays off
+ * the panel. Null when the Topic Category attribute is gone or no topic has a
+ * category.
  */
 async function readTopicBands(): Promise<TopicBand[] | null> {
   const topics = await readValues(DefinedTypeIds.groupTopics);
-  if (!topics.some((topic) => topic.attributeValues?.filterBand)) return null;
+  if (!topics.some((topic) => topic.attributeValues?.topicCategory))
+    return null;
 
   const bands = new Map<string, GroupFilterOption[]>(
     DEFAULT_GROUP_FILTER_LISTS.topicBands.map((band) => [band.title, []]),
   );
   for (const topic of topics) {
     const value = topic.value?.trim();
-    const band = text(topic.attributeValues?.filterBand);
+    const band = text(topic.attributeValues?.topicCategory);
     if (!value || !band) continue;
     if (!bands.has(band)) bands.set(band, []);
     bands.get(band)!.push(toOption(value, value, topic.attributeValues));

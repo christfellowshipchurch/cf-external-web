@@ -24,14 +24,14 @@ so a change shows on the website within about 5 minutes. Ids are in
 | Rock                                                                                                                                            | Site                                                               | Code                                                                              |
 | ----------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ | --------------------------------------------------------------------------------- |
 | Defined type 657 Group Finder Settings, value "Remind Me Form" (Guid `c2a497ad-…`). Active, plus optional Show From / Show Until (Eastern time) | Notify me / Remind me on `/group-finder` (v1 and v2) and `/groups` | `isGroupsRemindMeFormOn` in `app/lib/.server/group-finder-settings.ts`            |
-| Defined type 629 Group Topics: Active, Order, `FilterBand`, `SpanishLabel`                                                                      | 2.0 Interests filter, grouped into bands                           | `fetchGroupFilterLists` in `app/routes/group-finder/group-filter-lists.server.ts` |
+| Defined type 629 Group Topics: Active, Order, `TopicCategory`, `SpanishLabel`                                                                   | 2.0 Interests filter, grouped into categories                      | `fetchGroupFilterLists` in `app/routes/group-finder/group-filter-lists.server.ts` |
 | Defined type 629 Group Topics: `IsPracticeTag`                                                                                                  | Topics that never show ✕ on a 2.0 card                             | `fetchPracticeTags` in `app/routes/group-finder/practice-tags.server.ts`          |
 | Defined type 626 Meet People Who: Active, Order, `FilterLabel`, `SpanishLabel`                                                                  | 2.0 "Meet people who are" filter                                   | `fetchGroupFilterLists`                                                           |
 
 Rules the groups team should know:
 
 - Order on the website follows the drag order in Rock.
-- A topic with no Filter Band stays on groups but is left off the Interests
+- A topic with no Topic Category stays on groups but is left off the Interests
   filter. Inactive values are left off both filters.
 - Filter Label is the English button text (Rock's value is the Algolia facet
   value, such as `Parents` read as "Parent"); blank uses the value.
