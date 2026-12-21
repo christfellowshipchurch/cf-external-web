@@ -46,6 +46,26 @@ const SYNONYM_TERMS: ReadonlyMap<string, string> = new Map(
 );
 
 /**
+ * Words that only count toward a chip; search results are unchanged. Keyed
+ * without accents or apostrophes, so "men’s" and "mens" both match.
+ */
+const COUNT_ONLY_TERMS: ReadonlyMap<string, string> = new Map([
+  ['man', 'Men'],
+  ['mens', 'Men'],
+  ['woman', 'Women'],
+  ['womens', 'Women'],
+  // The tag is "Activity/Hobby", so each half needs its own entry.
+  ['activity', 'Activity/Hobby'],
+  ['activities', 'Activity/Hobby'],
+  ['hobby', 'Activity/Hobby'],
+  ['hobbies', 'Activity/Hobby'],
+  ['actividad', 'Activity/Hobby'],
+  ['actividades', 'Activity/Hobby'],
+  ['pasatiempo', 'Activity/Hobby'],
+  ['pasatiempos', 'Activity/Hobby'],
+]);
+
+/**
  * The term a search counts toward, or null when it isn't a known word. Only
  * known words are counted, so names and other free text are never stored and
  * no one can put their own words on the popular list.
@@ -58,6 +78,7 @@ export function toPopularSearchTerm(typed: string): string | null {
   return (
     TERMS.get(key) ??
     SYNONYM_TERMS.get(key) ??
+    COUNT_ONLY_TERMS.get(key.replace(/['’]/g, '')) ??
     (spanish ? (TERMS.get(normalize(spanish)) ?? null) : null)
   );
 }

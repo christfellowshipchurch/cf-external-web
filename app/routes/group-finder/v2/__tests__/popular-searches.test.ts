@@ -25,6 +25,19 @@ describe('toPopularSearchTerm', () => {
     expect(toPopularSearchTerm('Hombres')).toBe('Men');
   });
 
+  it('counts singular, possessive and half-tag forms that only the counter knows', () => {
+    expect(toPopularSearchTerm('man')).toBe('Men');
+    expect(toPopularSearchTerm("Men's")).toBe('Men');
+    expect(toPopularSearchTerm('women’s')).toBe('Women');
+    expect(toPopularSearchTerm('Woman')).toBe('Women');
+    expect(toPopularSearchTerm('activity')).toBe('Activity/Hobby');
+    expect(toPopularSearchTerm('hobbies')).toBe('Activity/Hobby');
+    expect(toPopularSearchTerm('Activity/Hobby')).toBe('Activity/Hobby');
+    expect(toPopularSearchTerm('pasatiempo')).toBe('Activity/Hobby');
+    expect(toPopularSearchTerm('Actividades')).toBe('Activity/Hobby');
+    expect(toPopularSearchTerm('Actividad/Pasatiempo')).toBe('Activity/Hobby');
+  });
+
   it('never counts names, free text or words that say nothing', () => {
     expect(toPopularSearchTerm('marcus')).toBeNull();
     expect(toPopularSearchTerm('men bible study')).toBeNull();
