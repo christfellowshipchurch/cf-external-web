@@ -65,28 +65,6 @@ describe('ResourceCard', () => {
     expect(screen.queryByRole('list')).not.toBeInTheDocument();
   });
 
-  describe('REDIRECT_CARD hideCardTitle', () => {
-    it('hides the title but keeps the image alt text', () => {
-      renderCard({ contentType: 'REDIRECT_CARD', hideCardTitle: true });
-      expect(screen.queryByRole('heading')).not.toBeInTheDocument();
-      expect(screen.getByAltText('Test Resource')).toBeInTheDocument();
-    });
-
-    it('shows the title when hideCardTitle is false', () => {
-      renderCard({ contentType: 'REDIRECT_CARD', hideCardTitle: false });
-      expect(
-        screen.getByRole('heading', { name: 'Test Resource' }),
-      ).toBeInTheDocument();
-    });
-
-    it('shows the title for other content types even when hideCardTitle is true', () => {
-      renderCard({ contentType: 'ARTICLES', hideCardTitle: true });
-      expect(
-        screen.getByRole('heading', { name: 'Test Resource' }),
-      ).toBeInTheDocument();
-    });
-  });
-
   describe('REDIRECT_CARD disableCard', () => {
     it('renders a link when REDIRECT_CARD has disableCard false', () => {
       renderCard({

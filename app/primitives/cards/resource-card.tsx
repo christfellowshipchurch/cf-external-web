@@ -27,7 +27,6 @@ export const ResourceCard = ({
     pathname,
     contentType,
     disableCard,
-    hideCardTitle,
     season,
     episodeNumber,
   } = resource;
@@ -74,11 +73,9 @@ export const ResourceCard = ({
         )}
 
         <div className='flex flex-col gap-2'>
-          {!(contentType === 'REDIRECT_CARD' && hideCardTitle) && (
-            <h4 className='font-extrabold text-lg leading-tight text-pretty'>
-              {name}
-            </h4>
-          )}
+          <h4 className='font-extrabold text-lg leading-tight text-pretty'>
+            {name}
+          </h4>
 
           {podcastLabel ? (
             <p className={cn('line-clamp-3', summaryClassName)}>
