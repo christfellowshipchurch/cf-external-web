@@ -21,18 +21,20 @@
 {% assign topicType = 629 | FromCache:'DefinedType' %}
 {% assign peopleWhoType = 626 | FromCache:'DefinedType' %}
 
-<h2 class="mt-0">Group Finder Settings</h2>
+{% comment %}
+  RockNextGen hides icons inside .panel-title, so each box's icon sits beside the title in .gf-icon.
+{% endcomment %}
+<style>
+  .gf-icon { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; width: 36px; height: 36px; margin-right: 12px; border-radius: 8px; background: var(--color-primary-soft); color: var(--color-primary); font-size: 17px; }
+</style>
 
-<div class="alert alert-info">
-  Change what the website's Group Finder shows. Click a button to open a list, click a row to edit it,
-  and drag rows by the <i class="fa fa-bars"></i> handle to change their order on the website.
-  Changes reach the website within about 5 minutes.
-</div>
+<h2 class="my-4 text-xxl">Group Finder</h2>
 
+<h3 class="mt-6 text-lg text-muted">Filter Settings</h3>
 <div class="row">
   <div class="col-md-6">
     <div class="panel panel-block">
-      <div class="panel-heading"><h3 class="panel-title"><i class="fa fa-tags"></i> Interests (Group Topics)</h3></div>
+      <div class="panel-heading"><span class="gf-icon"><i class="fa fa-tags"></i></span><h3 class="panel-title">Interests (Group Topics)</h3></div>
       <div class="panel-body">
         <p>The <strong>Interests</strong> filter buttons and the topic tags on group cards.</p>
         <table class="table table-condensed">
@@ -62,7 +64,7 @@
 
   <div class="col-md-6">
     <div class="panel panel-block">
-      <div class="panel-heading"><h3 class="panel-title"><i class="fa fa-user-friends"></i> I want to meet people who are</h3></div>
+      <div class="panel-heading"><span class="gf-icon"><i class="fa fa-user-friends"></i></span><h3 class="panel-title">I want to meet people who are</h3></div>
       <div class="panel-body">
         <p>The <strong>"I want to meet people who are"</strong> filter buttons.</p>
         <table class="table table-condensed">
@@ -89,10 +91,11 @@
   </div>
 </div>
 
+<h3 class="mt-6 text-lg text-muted">Other Settings</h3>
 <div class="row">
   <div class="col-md-6">
     <div class="panel panel-block">
-      <div class="panel-heading"><h3 class="panel-title"><i class="fa fa-bell"></i> Remind Me form</h3></div>
+      <div class="panel-heading"><span class="gf-icon"><i class="fa fa-bell"></i></span><h3 class="panel-title">Remind Me form</h3></div>
       <div class="panel-body">
         <p>
           Status:
@@ -119,7 +122,7 @@
 
   <div class="col-md-6">
     <div class="panel panel-block">
-      <div class="panel-heading"><h3 class="panel-title"><i class="fa fa-list"></i> Other lists leaders pick from</h3></div>
+      <div class="panel-heading"><span class="gf-icon"><i class="fa fa-list"></i></span><h3 class="panel-title">Other lists leaders pick from</h3></div>
       <div class="panel-body">
         <p>
           These lists set what group leaders and staff can pick on a group in Rock. The website's buttons for them
@@ -130,4 +133,10 @@
       </div>
     </div>
   </div>
+</div>
+
+<div class="alert alert-info">
+  Change what the website's Group Finder shows. Click a button to open a list, click a row to edit it,
+  and drag rows by the <i class="fa fa-bars"></i> handle to change their order on the website.
+  Changes reach the website within about 5 minutes.
 </div>

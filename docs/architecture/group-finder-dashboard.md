@@ -8,10 +8,14 @@ page, without a code change. This covers groups only; classes come later.
 - **Page 6214 "Groups and Classes Dashboard 2.0"**, under Legacy (2649) next
   to the old Groups Dashboard (2637), which stays as it is. Display in Nav:
   Never. Set page security for the groups team before pointing them at it.
-- One HTML Content block (14090) in the Main zone, under a **Group Finder
-  Settings** heading, so a Classes section can sit beside it later. Its Lava
-  is copied in [`group-finder-dashboard-block.lava`](group-finder-dashboard-block.lava);
+- One HTML Content block (14090) in the Main zone, under a **Group Finder**
+  heading with Filter Settings and Other Settings sections, so a Classes
+  section can sit beside it later. Its Lava is copied in
+  [`group-finder-dashboard-block.lava`](group-finder-dashboard-block.lava);
   Rock is the source of truth, so update the copy when you change the block.
+- The RockNextGen theme hides icons inside `.panel-title`, so each box's icon
+  sits beside its title in a `.gf-icon` span. It also hides the page
+  description above 1200px wide, where the title moves into the top bar.
 - Its links open the defined type lists on the Defined Type Detail page
   (2638, `?definedTypeId=`). Page 2638's breadcrumbs still lead to the old
   dashboard.
