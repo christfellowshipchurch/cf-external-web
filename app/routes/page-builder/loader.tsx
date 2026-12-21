@@ -395,6 +395,10 @@ export const mapPageBuilderChildItems = async (
                     contentType === 'REDIRECT_CARD'
                       ? getBooleanValue(itemAttributeValues?.disableCard)
                       : undefined,
+                  hideCardTitle:
+                    contentType === 'REDIRECT_CARD'
+                      ? getBooleanValue(itemAttributeValues?.hideCardTitle)
+                      : undefined,
                 },
               ];
             },

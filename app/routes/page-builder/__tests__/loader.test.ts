@@ -217,6 +217,46 @@ describe('mapPageBuilderChildItems – collection startDate', () => {
 });
 
 // ---------------------------------------------------------------------------
+// mapPageBuilderChildItems – redirect card title
+// ---------------------------------------------------------------------------
+
+describe('mapPageBuilderChildItems – redirect card title', () => {
+  it('reads Hide Card Title from a Redirect Card (Rock stores Hide as True)', async () => {
+    const hidden = makeCollectionItem('card-1', '90', {
+      pathname: '/session-1',
+      hideCardTitle: 'True',
+    });
+    const shown = makeCollectionItem('card-2', '90', {
+      pathname: '/session-2',
+      hideCardTitle: 'False',
+    });
+
+    mockBuildPodcastRoutingIndex.mockResolvedValueOnce(emptyIndex());
+    mockFetchChildContentItems.mockResolvedValueOnce([hidden, shown]);
+
+    const sections = await mapPageBuilderChildItems([makeSection('cards')]);
+
+    expect(sections[0].collection![0].contentType).toBe('REDIRECT_CARD');
+    expect(sections[0].collection![0].hideCardTitle).toBe(true);
+    expect(sections[0].collection![1].hideCardTitle).toBe(false);
+  });
+
+  it('ignores hideCardTitle on other content types', async () => {
+    const article = makeCollectionItem('article-1', '43', {
+      pathname: '/articles/test-article',
+      hideCardTitle: 'True',
+    });
+
+    mockBuildPodcastRoutingIndex.mockResolvedValueOnce(emptyIndex());
+    mockFetchChildContentItems.mockResolvedValueOnce([article]);
+
+    const sections = await mapPageBuilderChildItems([makeSection('articles')]);
+
+    expect(sections[0].collection![0].hideCardTitle).toBeUndefined();
+  });
+});
+
+// ---------------------------------------------------------------------------
 // mapPageBuilderChildItems – podcast routing
 // ---------------------------------------------------------------------------
 
