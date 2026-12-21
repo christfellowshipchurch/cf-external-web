@@ -22,9 +22,9 @@ const readBound = (value: string | null | undefined): Date | null => {
 
 /**
  * Whether the group finder and /groups show Notify me / Remind me. The groups
- * team sets it on the Group Finder 2.0 Dashboard in Rock: the "Remind Me Form"
- * value in Group Finder Settings must be Active, and now must be inside its
- * optional Show From / Show Until window. Hidden when Rock can't be read.
+ * team sets it on the Groups and Classes Dashboard 2.0 in Rock: the "Remind Me
+ * Form" value in Group Finder Settings must be Active, and now must be inside
+ * its optional Show From / Show Until window. Hidden when Rock can't be read.
  */
 export async function isGroupsRemindMeFormOn(
   now: Date = new Date(),

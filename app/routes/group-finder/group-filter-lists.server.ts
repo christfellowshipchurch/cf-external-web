@@ -105,8 +105,8 @@ const orFallback = async <T>(
 };
 
 /**
- * The 2.0 filter lists the groups team edits from the Group Finder 2.0
- * Dashboard in Rock (CFDP-4235). Each list falls back to its code list on its
+ * The 2.0 filter lists the groups team edits from the Groups and Classes
+ * Dashboard 2.0 in Rock (CFDP-4235). Each list falls back to its code list on its
  * own, so one bad read never empties the panel. Never throws.
  */
 export async function fetchGroupFilterLists(): Promise<GroupFilterLists> {

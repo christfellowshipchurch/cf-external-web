@@ -1,15 +1,16 @@
-# Group Finder 2.0 Dashboard (CFDP-4235)
+# Groups and Classes Dashboard 2.0 (CFDP-4235)
 
 The groups team changes what the website's Group Finder shows from one Rock
 page, without a code change. This covers groups only; classes come later.
 
 ## The Rock page
 
-- **Page 6214 "Group Finder 2.0 Dashboard"**, under Legacy (2649) next to the
-  old Groups Dashboard (2637), which stays as it is. Display in Nav: Never.
-  Set page security for the groups team before pointing them at it.
-- One HTML Content block (14090) in the Main zone. Its Lava is copied in
-  [`group-finder-dashboard-block.lava`](group-finder-dashboard-block.lava);
+- **Page 6214 "Groups and Classes Dashboard 2.0"**, under Legacy (2649) next
+  to the old Groups Dashboard (2637), which stays as it is. Display in Nav:
+  Never. Set page security for the groups team before pointing them at it.
+- One HTML Content block (14090) in the Main zone, under a **Group Finder
+  Settings** heading, so a Classes section can sit beside it later. Its Lava
+  is copied in [`group-finder-dashboard-block.lava`](group-finder-dashboard-block.lava);
   Rock is the source of truth, so update the copy when you change the block.
 - Its links open the defined type lists on the Defined Type Detail page
   (2638, `?definedTypeId=`). Page 2638's breadcrumbs still lead to the old

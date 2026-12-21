@@ -21,7 +21,7 @@ export async function fetchPracticeTags(): Promise<string[]> {
       activeOnly: true,
       fields: ['Value'],
       attributes: 'simple',
-      // Short, so a change on the Group Finder 2.0 Dashboard shows within minutes.
+      // Short, so a change on the Groups and Classes Dashboard 2.0 shows within minutes.
       ttl: TTL.SHORT,
     });
     const flagged = topics.filter(
