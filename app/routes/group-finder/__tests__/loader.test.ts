@@ -20,8 +20,11 @@ vi.mock('~/lib/.server/rock-content-items', () => ({
 vi.mock('../group-finder-server-state.server', () => ({
   getGroupFinderServerState: vi.fn(),
 }));
+const fetchPracticeTags = vi.hoisted(() => vi.fn());
+vi.mock('../practice-tags.server', () => ({ fetchPracticeTags }));
 
 import { loader } from '../loader';
+import { PRACTICE_TAGS } from '../v2/group-card-tags';
 
 function load(path: string, cookie?: string) {
   const request = new Request(`https://example.com${path}`, {
@@ -95,5 +98,37 @@ describe('group finder loader: remembered language (CFDP-4659)', () => {
       status: 200,
       location: null,
     });
+  });
+});
+
+describe('group finder loader: practice tags (CFDP-4634)', () => {
+  const env = { ...process.env };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    process.env = {
+      ...env,
+      ALGOLIA_APP_ID: 'app',
+      ALGOLIA_SEARCH_API_KEY: 'key',
+    };
+    flag.on = true;
+    fetchPracticeTags.mockResolvedValue(['Sports']);
+  });
+
+  afterAll(() => {
+    process.env = env;
+  });
+
+  it('returns the practice tags read from Rock, even when Algolia is down', async () => {
+    const data = await (await load('/group-finder')).json();
+    expect(data.practiceTags).toEqual(['Sports']);
+  });
+
+  it('skips Rock and returns the code list with GROUP_FINDER_V2 off', async () => {
+    flag.on = false;
+    const data = await (await load('/group-finder')).json();
+    expect(fetchPracticeTags).not.toHaveBeenCalled();
+    expect(data.practiceTags).toEqual([...PRACTICE_TAGS]);
   });
 });
