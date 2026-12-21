@@ -14,13 +14,7 @@ export const GridCard = ({
   const imageOnly = isImageOnlyCard(resource);
 
   return (
-    <li
-      className={cn(
-        'bg-white rounded-lg shadow-sm flex overflow-hidden border border-neutral-lighter hover:scale-[1.02] transition-all duration-300',
-        // Don't stretch to the row's height: that leaves a blank strip under the image.
-        tiled && imageOnly && 'md:self-start',
-      )}
-    >
+    <li className='bg-white rounded-lg shadow-sm flex overflow-hidden border border-neutral-lighter hover:scale-[1.02] transition-all duration-300'>
       <Link
         to={resource.pathname}
         prefetch='intent'
@@ -30,7 +24,10 @@ export const GridCard = ({
             ? 'noopener noreferrer'
             : undefined
         }
-        className='flex flex-col w-full'
+        className={cn(
+          'flex flex-col w-full',
+          tiled && imageOnly && 'md:h-full',
+        )}
         aria-label={resource.name}
       >
         <img
@@ -41,6 +38,8 @@ export const GridCard = ({
               ? 'aspect-video object-cover w-full'
               : 'aspect-3/2 object-cover max-h-48',
             tiled && 'md:aspect-video md:max-h-none md:w-full',
+            // Image-only tile: the image fills the tile (cropping its sides) so every tile is the same size.
+            tiled && imageOnly && 'md:h-full md:aspect-auto',
           )}
           loading='lazy'
         />

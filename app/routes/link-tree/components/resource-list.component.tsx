@@ -14,13 +14,7 @@ export const ListCard = ({
   const imageOnly = isImageOnlyCard(resource);
 
   return (
-    <li
-      className={cn(
-        'bg-white rounded-lg shadow-sm flex overflow-hidden border border-neutral-lighter hover:scale-[1.02] transition-all duration-300',
-        // Don't stretch to the row's height: that leaves a blank strip under the image.
-        tiled && imageOnly && 'md:self-start',
-      )}
-    >
+    <li className='bg-white rounded-lg shadow-sm flex overflow-hidden border border-neutral-lighter hover:scale-[1.02] transition-all duration-300'>
       <Link
         to={resource.pathname}
         prefetch='intent'
@@ -30,7 +24,11 @@ export const ListCard = ({
             ? 'noopener noreferrer'
             : undefined
         }
-        className={cn('flex w-full', tiled && 'md:flex-col')}
+        className={cn(
+          'flex w-full',
+          tiled && 'md:flex-col',
+          tiled && imageOnly && 'md:h-full',
+        )}
         aria-label={resource.name}
       >
         <img
@@ -40,6 +38,8 @@ export const ListCard = ({
             'aspect-video object-cover',
             imageOnly ? 'w-full' : 'max-w-32',
             tiled && 'md:w-full md:max-w-none',
+            // Image-only tile: the image fills the tile (cropping its sides) so every tile is the same size.
+            tiled && imageOnly && 'md:h-full md:aspect-auto',
           )}
           loading='lazy'
         />

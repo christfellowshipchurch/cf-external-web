@@ -78,6 +78,7 @@ describe.each([
       other,
     ]);
     expect(list).toHaveClass('md:grid-cols-3');
+    expect(screen.getByAltText('Session 1')).toHaveClass('md:h-full');
     expect(screen.getByAltText('Session 2')).toHaveClass('md:w-full');
     expect(
       screen.getByRole('heading', { name: 'Session 2' }),
@@ -87,6 +88,7 @@ describe.each([
   it('keeps the normal layout when no card is image-only', () => {
     const list = renderList([{ ...card, hideCardTitle: true }, other]);
     expect(list).not.toHaveClass('md:grid-cols-3');
+    expect(screen.getByAltText('Session 1')).not.toHaveClass('md:h-full');
     expect(screen.getByAltText('Session 2')).not.toHaveClass('md:w-full');
   });
 });
