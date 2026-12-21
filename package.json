@@ -20,6 +20,7 @@
     "pnpm:build": "pnpm build",
     "pnpm:start": "pnpm start",
     "print-icon-names": "tsx scripts/print-icon-names.ts",
+    "popular-searches": "tsx scripts/popular-searches.ts",
     "parity": "node scripts/site-parity-check.mjs",
     "parity:test": "node scripts/site-parity-check.selftest.mjs",
     "analyze": "cross-env ANALYZE=true pnpm build"

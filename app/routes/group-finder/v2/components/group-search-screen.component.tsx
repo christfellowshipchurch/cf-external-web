@@ -3,23 +3,12 @@ import { useEffect, useState } from 'react';
 
 import { Icon } from '~/primitives/icon/icon';
 import { useGroupFinderCopy } from '../group-finder-copy';
+import { countPopularSearch } from '../popular-searches';
 import {
   addRecentGroupSearch,
   readRecentGroupSearches,
   removeRecentGroupSearch,
 } from '../recent-searches';
-
-/** Topic chips from the "Search focused" Figma; each one runs a search. */
-export const POPULAR_GROUP_SEARCHES = [
-  'Bible Study',
-  'Book Club',
-  'Friendship',
-  'Marriage',
-  'Prayer',
-  'Sports',
-  'Young Adults',
-  'Moms',
-];
 
 /**
  * Groups Finder 2.0 search screen (CFDP-4600, Figma 3604-3723): the search
@@ -32,11 +21,14 @@ export function GroupSearchScreen({
   onOpenChange,
   query,
   onSearch,
+  popularSearches,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   query: string | undefined;
   onSearch: (query: string) => void;
+  /** Topic chips, most searched first (loader `popularSearches`). */
+  popularSearches: readonly string[];
 }) {
   const copy = useGroupFinderCopy();
   const [draft, setDraft] = useState(query ?? '');
@@ -71,6 +63,8 @@ export function GroupSearchScreen({
             role='search'
             onSubmit={(event) => {
               event.preventDefault();
+              // Only typed searches count; a chip tap would keep its own chip on top.
+              countPopularSearch(draft);
               search(draft);
             }}
             className='flex items-center gap-3'
@@ -145,7 +139,7 @@ export function GroupSearchScreen({
               {copy.searchScreen.popular}
             </h2>
             <ul className='mt-3 flex flex-wrap gap-2'>
-              {POPULAR_GROUP_SEARCHES.map((topic) => (
+              {popularSearches.map((topic) => (
                 <li key={topic}>
                   <button
                     type='button'

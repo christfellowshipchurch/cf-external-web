@@ -144,6 +144,7 @@ describe('GroupSearch client search params', () => {
         googleMapsBrowserKey: null,
         showGroupsLaunchNotify: false,
         groupFinderV2,
+        popularSearches: ['Prayer'],
       };
 
       const router = createMemoryRouter(
@@ -180,6 +181,7 @@ describe('GroupSearch client search params', () => {
       googleMapsBrowserKey: null,
       showGroupsLaunchNotify: false,
       groupFinderV2: true,
+      popularSearches: ['Prayer'],
     };
     // First paint from the loader: "sprots" found Sports groups by a typo.
     mocks.loaderData.serverState = {
