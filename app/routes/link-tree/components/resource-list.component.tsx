@@ -1,9 +1,17 @@
 import { Link } from 'react-router';
+import { cn } from '~/lib/utils';
 import { CollectionItem } from '~/routes/page-builder/types';
+import { isImageOnlyCard } from './card-layout';
 
-export const ListCard = ({ resource }: { resource: CollectionItem }) => {
-  // Title hidden and no summary: the image is the whole card, uncropped (it often carries the title).
-  const imageOnly = resource.hideCardTitle && !resource.summary;
+/** `tiled`: on md+ the card is an image tile with its text underneath. */
+export const ListCard = ({
+  resource,
+  tiled = false,
+}: {
+  resource: CollectionItem;
+  tiled?: boolean;
+}) => {
+  const imageOnly = isImageOnlyCard(resource);
 
   return (
     <li className='bg-white rounded-lg shadow-sm flex overflow-hidden border border-neutral-lighter hover:scale-[1.02] transition-all duration-300'>
@@ -16,21 +24,26 @@ export const ListCard = ({ resource }: { resource: CollectionItem }) => {
             ? 'noopener noreferrer'
             : undefined
         }
-        className='flex w-full'
+        className={cn('flex w-full', tiled && 'md:flex-col')}
         aria-label={resource.name}
       >
         <img
           src={resource.image}
           alt={resource.name}
-          className={
-            imageOnly
-              ? 'aspect-video object-cover w-full'
-              : 'aspect-video object-cover max-w-32'
-          }
+          className={cn(
+            'aspect-video object-cover',
+            imageOnly ? 'w-full' : 'max-w-32',
+            tiled && 'md:w-full md:max-w-none',
+          )}
           loading='lazy'
         />
         {!imageOnly && (
-          <div className='flex flex-col px-4 py-3 md:px-6 md:py-4 text-left'>
+          <div
+            className={cn(
+              'flex flex-col px-4 py-3 md:px-6 md:py-4 text-left',
+              tiled && 'md:px-4 md:py-3',
+            )}
+          >
             {!resource.hideCardTitle && (
               <h3 className='font-bold text-lg text-text-primary line-clamp-2 sm:line-clamp-1'>
                 {resource.name}
@@ -52,13 +65,23 @@ export const ResourceList = ({
 }: {
   resources: CollectionItem[];
   title: string;
-}) => (
-  <div className='flex flex-col gap-4 w-full mt-4'>
-    <h2 className='heading-h5 font-bold'>{title}</h2>
-    <ul className='flex flex-col gap-4 w-full'>
-      {resources.map((resource) => (
-        <ListCard key={resource.id} resource={resource} />
-      ))}
-    </ul>
-  </div>
-);
+}) => {
+  // One image-only card makes the whole list equal image tiles on md+, so it doesn't tower over the rows.
+  const tiled = resources.some(isImageOnlyCard);
+
+  return (
+    <div className='flex flex-col gap-4 w-full mt-4'>
+      <h2 className='heading-h5 font-bold'>{title}</h2>
+      <ul
+        className={cn(
+          'flex flex-col gap-4 w-full',
+          tiled && 'md:grid md:grid-cols-3',
+        )}
+      >
+        {resources.map((resource) => (
+          <ListCard key={resource.id} resource={resource} tiled={tiled} />
+        ))}
+      </ul>
+    </div>
+  );
+};

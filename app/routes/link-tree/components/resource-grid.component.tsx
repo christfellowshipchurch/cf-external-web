@@ -1,9 +1,17 @@
 import { Link } from 'react-router';
+import { cn } from '~/lib/utils';
 import { CollectionItem } from '~/routes/page-builder/types';
+import { isImageOnlyCard } from './card-layout';
 
-export const GridCard = ({ resource }: { resource: CollectionItem }) => {
-  // Title hidden and no summary: the image is the whole card, uncropped (it often carries the title).
-  const imageOnly = resource.hideCardTitle && !resource.summary;
+/** `tiled`: on md+ every card's image is the same 16:9 tile. */
+export const GridCard = ({
+  resource,
+  tiled = false,
+}: {
+  resource: CollectionItem;
+  tiled?: boolean;
+}) => {
+  const imageOnly = isImageOnlyCard(resource);
 
   return (
     <li className='bg-white rounded-lg shadow-sm flex overflow-hidden border border-neutral-lighter hover:scale-[1.02] transition-all duration-300'>
@@ -22,15 +30,21 @@ export const GridCard = ({ resource }: { resource: CollectionItem }) => {
         <img
           src={resource.image}
           alt={resource.name}
-          className={
+          className={cn(
             imageOnly
               ? 'aspect-video object-cover w-full'
-              : 'aspect-3/2 object-cover max-h-48'
-          }
+              : 'aspect-3/2 object-cover max-h-48',
+            tiled && 'md:aspect-video md:max-h-none md:w-full',
+          )}
           loading='lazy'
         />
         {!imageOnly && (
-          <div className='flex flex-col px-4 py-3 md:px-6 md:py-4 text-left'>
+          <div
+            className={cn(
+              'flex flex-col px-4 py-3 md:px-6 md:py-4 text-left',
+              tiled && 'md:px-4 md:py-3',
+            )}
+          >
             {!resource.hideCardTitle && (
               <h3 className='font-bold text-pretty text-lg text-text-primary line-clamp-2 sm:line-clamp-1'>
                 {resource.name}
@@ -52,13 +66,23 @@ export const ResourceGrid = ({
 }: {
   resources: CollectionItem[];
   title: string;
-}) => (
-  <div className='flex flex-col gap-4 w-full mt-4'>
-    <h2 className='heading-h5 font-bold'>{title}</h2>
-    <ul className='grid grid-cols-1 sm:grid-cols-2 gap-4 w-full'>
-      {resources.map((resource) => (
-        <GridCard key={resource.id} resource={resource} />
-      ))}
-    </ul>
-  </div>
-);
+}) => {
+  // One image-only card makes the whole grid equal image tiles on md+.
+  const tiled = resources.some(isImageOnlyCard);
+
+  return (
+    <div className='flex flex-col gap-4 w-full mt-4'>
+      <h2 className='heading-h5 font-bold'>{title}</h2>
+      <ul
+        className={cn(
+          'grid grid-cols-1 sm:grid-cols-2 gap-4 w-full',
+          tiled && 'md:grid-cols-3',
+        )}
+      >
+        {resources.map((resource) => (
+          <GridCard key={resource.id} resource={resource} tiled={tiled} />
+        ))}
+      </ul>
+    </div>
+  );
+};
