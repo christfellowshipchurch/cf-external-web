@@ -36,6 +36,19 @@ describe.each([
     expect(screen.getByRole('link', { name: 'Session 1' })).toBeInTheDocument();
   });
 
+  it('shows only the full-width image when the title is hidden and there is no summary', () => {
+    renderCard({ hideCardTitle: true, summary: '' });
+    expect(screen.getByAltText('Session 1')).toHaveClass('w-full');
+    expect(screen.queryByText('Conversation starters')).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Session 1' })).toBeInTheDocument();
+  });
+
+  it('keeps the summary beside the image when only the title is hidden', () => {
+    renderCard({ hideCardTitle: true });
+    expect(screen.getByText('Conversation starters')).toBeInTheDocument();
+    expect(screen.getByAltText('Session 1')).not.toHaveClass('w-full');
+  });
+
   it('shows the title when hideCardTitle is not set', () => {
     renderCard();
     expect(
