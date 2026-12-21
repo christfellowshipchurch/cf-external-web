@@ -14,7 +14,13 @@ export const ListCard = ({
   const imageOnly = isImageOnlyCard(resource);
 
   return (
-    <li className='bg-white rounded-lg shadow-sm flex overflow-hidden border border-neutral-lighter hover:scale-[1.02] transition-all duration-300'>
+    <li
+      className={cn(
+        'bg-white rounded-lg shadow-sm flex overflow-hidden border border-neutral-lighter hover:scale-[1.02] transition-all duration-300',
+        // Don't stretch to the row's height: that leaves a blank strip under the image.
+        tiled && imageOnly && 'md:self-start',
+      )}
+    >
       <Link
         to={resource.pathname}
         prefetch='intent'
