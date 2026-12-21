@@ -13,7 +13,7 @@ import {
  * Rock sync resets index settings (CFDP-4632).
  */
 
-const normalize = (text: string) =>
+export const normalize = (text: string) =>
   text
     .normalize('NFD')
     .replace(/\p{M}/gu, '')
@@ -57,6 +57,10 @@ const SPANISH_TERMS: ReadonlyMap<string, string> = (() => {
   }
   return terms;
 })();
+
+/** The English tag for one whole Spanish term ("oración" -> "Prayer"). */
+export const spanishTagFor = (text: string): string | undefined =>
+  SPANISH_TERMS.get(normalize(text));
 
 const LONGEST_TERM = Math.max(
   ...[...SPANISH_TERMS.keys()].map((term) => term.split(' ').length),

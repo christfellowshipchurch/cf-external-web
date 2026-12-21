@@ -12,8 +12,10 @@ import {
   GROUP_FINDER_PARAMS,
   parseGroupFinderUrlState,
 } from './group-finder-url-state';
+import { fetchPopularSearches } from './popular-searches.server';
 import { fetchPracticeTags } from './practice-tags.server';
 import { PRACTICE_TAGS } from './v2/group-card-tags';
+import { POPULAR_GROUP_SEARCHES } from './v2/popular-searches';
 import { readRememberedGroupFinderLang } from './v2/remembered-lang';
 import { withSoftGroupFilters } from './v2/soft-filter-search-client';
 import { withSpanishGroupsFirst } from './v2/spanish-first-search-client';
@@ -45,6 +47,8 @@ export type LoaderReturnType = {
   groupFinderV2: boolean;
   /** Topics that never show ✕ on a 2.0 card, from Rock's Group Topics `IsPracticeTag`. */
   practiceTags: string[];
+  /** 2.0 search screen chips: most searched known words, then the static list. */
+  popularSearches: string[];
 };
 
 type CampusCityHit = {
@@ -97,6 +101,9 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   const practiceTagsRead = groupFinderV2
     ? fetchPracticeTags()
     : Promise.resolve([...PRACTICE_TAGS]);
+  const popularSearchesRead = groupFinderV2
+    ? fetchPopularSearches()
+    : Promise.resolve([...POPULAR_GROUP_SEARCHES]);
 
   const client = createAuditedServerAlgoliaClient(
     appId,
@@ -197,5 +204,6 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     showGroupsLaunchNotify,
     groupFinderV2,
     practiceTags: await practiceTagsRead,
+    popularSearches: await popularSearchesRead,
   } satisfies LoaderReturnType);
 };
