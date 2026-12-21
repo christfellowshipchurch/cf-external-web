@@ -178,6 +178,7 @@ export const GroupSearch = () => {
     groupFinderV2,
     practiceTags,
     filterLists,
+    popularSearches,
   } = loaderData;
   const groupIndexName = algoliaIndexes.groups;
   const [searchParams, setSearchParams] = useSearchParams();
@@ -549,6 +550,7 @@ export const GroupSearch = () => {
             onOpenChange={setSearchOpen}
             query={urlState.query}
             onSearch={commitQuery}
+            popularSearches={popularSearches}
           />
         </>
       )}

@@ -146,6 +146,7 @@ describe('GroupSearch client search params', () => {
         showGroupsLaunchNotify: false,
         groupFinderV2,
         filterLists: DEFAULT_GROUP_FILTER_LISTS,
+        popularSearches: ['Prayer'],
       };
 
       const router = createMemoryRouter(
@@ -183,6 +184,7 @@ describe('GroupSearch client search params', () => {
       showGroupsLaunchNotify: false,
       groupFinderV2: true,
       filterLists: DEFAULT_GROUP_FILTER_LISTS,
+      popularSearches: ['Prayer'],
     };
     // First paint from the loader: "sprots" found Sports groups by a typo.
     mocks.loaderData.serverState = {

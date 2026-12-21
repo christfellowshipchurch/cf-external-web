@@ -1,12 +1,16 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { renderToString } from 'react-dom/server';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { POPULAR_GROUP_SEARCHES } from '../../popular-searches';
 import { readRecentGroupSearches } from '../../recent-searches';
 import { GroupSearchField } from '../group-search-field.component';
 import { GroupSearchScreen } from '../group-search-screen.component';
 
-function renderScreen(query?: string) {
+function renderScreen(
+  query?: string,
+  popularSearches: readonly string[] = POPULAR_GROUP_SEARCHES,
+) {
   const onSearch = vi.fn();
   const onOpenChange = vi.fn();
   render(
@@ -15,15 +19,24 @@ function renderScreen(query?: string) {
       onOpenChange={onOpenChange}
       query={query}
       onSearch={onSearch}
+      popularSearches={popularSearches}
     />,
   );
   return { onSearch, onOpenChange };
 }
 
 describe('GroupSearchScreen', () => {
+  const fetchMock = vi.fn();
+
   beforeEach(() => {
     vi.clearAllMocks();
     localStorage.clear();
+    fetchMock.mockResolvedValue(new Response(null, { status: 204 }));
+    vi.stubGlobal('fetch', fetchMock);
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
   });
 
   it('runs a typed search on Enter, saves it, and closes', () => {
@@ -66,6 +79,42 @@ describe('GroupSearchScreen', () => {
     expect(readRecentGroupSearches()).toEqual(['Book Club']);
   });
 
+  it('shows the popular searches it is given, in order', () => {
+    renderScreen(undefined, ['Men', 'Prayer']);
+
+    const popular = screen.getByRole('region', { name: 'Popular searches' });
+    expect(
+      within(popular)
+        .getAllByRole('button')
+        .map((button) => button.textContent),
+    ).toEqual(['Men', 'Prayer']);
+  });
+
+  it('counts a typed known word toward the popular list', () => {
+    renderScreen();
+
+    const input = screen.getByRole('searchbox', { name: 'Search groups' });
+    fireEvent.change(input, { target: { value: 'guys' } });
+    fireEvent.submit(input);
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock.mock.calls[0][1].body).toBe(
+      JSON.stringify({ term: 'Men' }),
+    );
+  });
+
+  it('does not count a typed name or a chip tap', () => {
+    renderScreen();
+
+    const input = screen.getByRole('searchbox', { name: 'Search groups' });
+    fireEvent.change(input, { target: { value: 'marcus' } });
+    fireEvent.submit(input);
+    const popular = screen.getByRole('region', { name: 'Popular searches' });
+    fireEvent.click(within(popular).getByRole('button', { name: 'Prayer' }));
+
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it('never reads browser storage during a server render', () => {
     const getItem = vi
       .spyOn(window.Storage.prototype, 'getItem')
@@ -80,6 +129,7 @@ describe('GroupSearchScreen', () => {
           onOpenChange={vi.fn()}
           query='marcus'
           onSearch={vi.fn()}
+          popularSearches={POPULAR_GROUP_SEARCHES}
         />,
       ),
     ).not.toThrow();

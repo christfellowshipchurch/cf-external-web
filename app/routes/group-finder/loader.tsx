@@ -12,12 +12,14 @@ import {
   parseGroupFinderUrlState,
 } from './group-finder-url-state';
 import { fetchGroupFilterLists } from './group-filter-lists.server';
+import { fetchPopularSearches } from './popular-searches.server';
 import { fetchPracticeTags } from './practice-tags.server';
 import { PRACTICE_TAGS } from './v2/group-card-tags';
 import {
   DEFAULT_GROUP_FILTER_LISTS,
   type GroupFilterLists,
 } from './v2/group-filter-options';
+import { POPULAR_GROUP_SEARCHES } from './v2/popular-searches';
 import { readRememberedGroupFinderLang } from './v2/remembered-lang';
 import { withSoftGroupFilters } from './v2/soft-filter-search-client';
 import { withSpanishGroupsFirst } from './v2/spanish-first-search-client';
@@ -51,6 +53,8 @@ export type LoaderReturnType = {
   practiceTags: string[];
   /** 2.0 Interests and "Meet people who are" lists, from Rock's defined types. */
   filterLists: GroupFilterLists;
+  /** 2.0 search screen chips: most searched known words, then the static list. */
+  popularSearches: string[];
 };
 
 type CampusCityHit = {
@@ -107,6 +111,9 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     ? fetchGroupFilterLists()
     : Promise.resolve(DEFAULT_GROUP_FILTER_LISTS);
   const remindMeFormRead = isGroupsRemindMeFormOn();
+  const popularSearchesRead = groupFinderV2
+    ? fetchPopularSearches()
+    : Promise.resolve([...POPULAR_GROUP_SEARCHES]);
 
   const client = createAuditedServerAlgoliaClient(
     appId,
@@ -194,5 +201,6 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     groupFinderV2,
     practiceTags: await practiceTagsRead,
     filterLists: await filterListsRead,
+    popularSearches: await popularSearchesRead,
   } satisfies LoaderReturnType);
 };

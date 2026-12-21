@@ -26,9 +26,13 @@ vi.mock('../practice-tags.server', () => ({ fetchPracticeTags }));
 const fetchGroupFilterLists = vi.hoisted(() => vi.fn());
 vi.mock('../group-filter-lists.server', () => ({ fetchGroupFilterLists }));
 
+const fetchPopularSearches = vi.hoisted(() => vi.fn());
+vi.mock('../popular-searches.server', () => ({ fetchPopularSearches }));
+
 import { loader } from '../loader';
 import { PRACTICE_TAGS } from '../v2/group-card-tags';
 import { DEFAULT_GROUP_FILTER_LISTS } from '../v2/group-filter-options';
+import { POPULAR_GROUP_SEARCHES } from '../v2/popular-searches';
 
 function load(path: string, cookie?: string) {
   const request = new Request(`https://example.com${path}`, {
@@ -118,6 +122,7 @@ describe('group finder loader: practice tags (CFDP-4634)', () => {
     };
     flag.on = true;
     fetchPracticeTags.mockResolvedValue(['Sports']);
+    fetchPopularSearches.mockResolvedValue(['Men', 'Prayer']);
   });
 
   afterAll(() => {
@@ -134,6 +139,18 @@ describe('group finder loader: practice tags (CFDP-4634)', () => {
     const data = await (await load('/group-finder')).json();
     expect(fetchPracticeTags).not.toHaveBeenCalled();
     expect(data.practiceTags).toEqual([...PRACTICE_TAGS]);
+  });
+
+  it('returns the popular searches read from Redis, even when Algolia is down', async () => {
+    const data = await (await load('/group-finder')).json();
+    expect(data.popularSearches).toEqual(['Men', 'Prayer']);
+  });
+
+  it('skips Redis and returns the static chips with GROUP_FINDER_V2 off', async () => {
+    flag.on = false;
+    const data = await (await load('/group-finder')).json();
+    expect(fetchPopularSearches).not.toHaveBeenCalled();
+    expect(data.popularSearches).toEqual([...POPULAR_GROUP_SEARCHES]);
   });
 });
 
