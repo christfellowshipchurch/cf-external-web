@@ -122,19 +122,20 @@
       <div class="panel-body">
         <p>The <strong>"I want to meet people who are"</strong> filter buttons.</p>
         <table class="table table-condensed">
-          <thead><tr><th>Value</th><th>Button label</th><th>Spanish</th></tr></thead>
+          <thead><tr><th>English Label</th><th>Spanish Label</th></tr></thead>
           <tbody>
           {% for option in peopleWhoType.DefinedValues %}{% if option.IsActive %}
+            {% assign englishLabel = option | Attribute:'FilterLabel' %}
+            {% if englishLabel == '' %}{% assign englishLabel = option.Value %}{% endif %}
             <tr>
-              <td>{{ option.Value }}</td>
-              <td>{{ option | Attribute:'FilterLabel' }}</td>
+              <td>{{ englishLabel }}</td>
               <td>{{ option | Attribute:'SpanishLabel' }}</td>
             </tr>
           {% endif %}{% endfor %}
           </tbody>
         </table>
         <ul class="small text-muted py-4">
-          <li><strong>Filter Label</strong>: the button text, e.g. <em>Parent</em> for <em>Parents</em>. Blank uses the value.</li>
+          <li><strong>English Label</strong>: the button text. When you edit an option it's the <strong>Filter Label</strong> field; blank uses the option's Value.</li>
           <li><strong>Spanish Label</strong>: the button text when the finder is in Spanish.</li>
           <li>Untick <strong>Active</strong> to take an option off the website.</li>
         </ul>
