@@ -20,9 +20,11 @@ export const ListCard = ({ resource }: { resource: CollectionItem }) => (
         loading='lazy'
       />
       <div className='flex flex-col px-4 py-3 md:px-6 md:py-4 text-left'>
-        <h3 className='font-bold text-lg text-text-primary line-clamp-2 sm:line-clamp-1'>
-          {resource.name}
-        </h3>
+        {!resource.hideCardTitle && (
+          <h3 className='font-bold text-lg text-text-primary line-clamp-2 sm:line-clamp-1'>
+            {resource.name}
+          </h3>
+        )}
         <p className='text-sm text-text-secondary mt-1 line-clamp-1'>
           {resource.summary}
         </p>
