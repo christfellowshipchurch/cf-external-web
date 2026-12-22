@@ -59,6 +59,17 @@ export const MEETING_FREQUENCY_OPTIONS: GroupFilterOption[] = [
   { value: 'Monthly', label: 'Monthly' },
 ];
 
+/**
+ * Time of day (`meetingTimeOfDay`, CFDP-4623). George's sync sets it from the
+ * meeting time: Morning before noon, Afternoon noon to 4:59 PM, Evening from
+ * 5 PM. Records with no time read `unknown`, which has no tile.
+ */
+export const MEETING_TIME_OF_DAY_OPTIONS: GroupFilterOption[] = [
+  { value: 'Morning', label: 'Morning' },
+  { value: 'Afternoon', label: 'Afternoon' },
+  { value: 'Evening', label: 'Evening' },
+];
+
 /** Interests (`topics`) in Figma's three bands, using only the tags Rock has today. */
 export const TOPIC_BANDS: { title: string; options: GroupFilterOption[] }[] = [
   {
@@ -94,6 +105,7 @@ const CHIP_ATTRIBUTES: { attribute: string; options: GroupFilterOption[] }[] = [
   { attribute: 'adultsOnly', options: CHILD_CARE_OPTIONS },
   { attribute: 'meetingDay', options: MEETING_DAY_OPTIONS },
   { attribute: 'meetingFrequency', options: MEETING_FREQUENCY_OPTIONS },
+  { attribute: 'meetingTimeOfDay', options: MEETING_TIME_OF_DAY_OPTIONS },
   { attribute: 'topics', options: TOPIC_BANDS.flatMap((band) => band.options) },
 ];
 

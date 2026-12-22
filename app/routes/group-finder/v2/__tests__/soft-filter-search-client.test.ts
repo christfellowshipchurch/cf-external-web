@@ -88,6 +88,28 @@ describe('withSoftGroupFilters', () => {
     ]);
   });
 
+  it('ranks a time-of-day pick instead of hiding groups at other times', async () => {
+    const client = createClient(() => 5);
+
+    await withSoftGroupFilters(client).search([
+      mainRequest({
+        facetFilters: [
+          ['meetingTimeOfDay:Morning', 'meetingTimeOfDay:Evening'],
+        ],
+      }),
+    ]);
+
+    const sent = client.search.mock.calls[0][0];
+    expect(sent[0].params.optionalFilters).toEqual([
+      'meetingTimeOfDay:Morning',
+      'meetingTimeOfDay:Evening',
+    ]);
+    // A group has one time, so the exact count keeps the OR.
+    expect(sent[1].params.facetFilters).toEqual([
+      ['meetingTimeOfDay:Morning', 'meetingTimeOfDay:Evening'],
+    ]);
+  });
+
   it('drops the picks from facet count queries', async () => {
     const client = createClient(() => 10);
 

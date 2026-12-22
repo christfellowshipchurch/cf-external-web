@@ -17,6 +17,12 @@ export const GROUP_FINDER_FACET_ATTRIBUTES = [
   'language',
 ] as const;
 
+/** Groups Finder 2.0 facets: the list above plus time of day (CFDP-4623). */
+export const GROUP_FINDER_V2_FACET_ATTRIBUTES = [
+  ...GROUP_FINDER_FACET_ATTRIBUTES,
+  'meetingTimeOfDay',
+] as const;
+
 function refinementListToFacetFilters(
   refinementList: Record<string, string[]> | undefined,
 ): string[][] | undefined {

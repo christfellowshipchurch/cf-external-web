@@ -96,6 +96,28 @@ describe('/group-finder Algolia request count', () => {
     }
   });
 
+  // CFDP-4623: time of day is a 2.0 facet; the current finder never asks for it.
+  it.each([
+    { groupFinderV2: false, asked: false },
+    { groupFinderV2: true, asked: true },
+  ])(
+    'asks for the time of day facet only when 2.0 is on ($groupFinderV2)',
+    async ({ groupFinderV2, asked }) => {
+      const server = createSearchClient();
+      await getGroupFinderServerState({
+        searchClient: server.client,
+        indexName: INDEX_NAME,
+        minMaxAgeValues: [],
+        urlState: {},
+        groupFinderV2,
+      });
+
+      const sent = JSON.stringify(server.search.mock.calls[0]?.[0]);
+      expect(sent).toContain('meetingFrequency');
+      expect(sent.includes('meetingTimeOfDay')).toBe(asked);
+    },
+  );
+
   it.each([
     {
       flag: 'off',
