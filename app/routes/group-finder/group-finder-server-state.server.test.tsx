@@ -96,6 +96,28 @@ describe('/group-finder Algolia request count', () => {
     }
   });
 
+  // CFDP-4623: time of day is a 2.0 facet; the current finder never asks for it.
+  it.each([
+    { groupFinderV2: false, asked: false },
+    { groupFinderV2: true, asked: true },
+  ])(
+    'asks for the time of day facet only when 2.0 is on ($groupFinderV2)',
+    async ({ groupFinderV2, asked }) => {
+      const server = createSearchClient();
+      await getGroupFinderServerState({
+        searchClient: server.client,
+        indexName: INDEX_NAME,
+        minMaxAgeValues: [],
+        urlState: {},
+        groupFinderV2,
+      });
+
+      const sent = JSON.stringify(server.search.mock.calls[0]?.[0]);
+      expect(sent).toContain('meetingFrequency');
+      expect(sent.includes('meetingTimeOfDay')).toBe(asked);
+    },
+  );
+
   it.each([
     {
       flag: 'off',
@@ -151,11 +173,11 @@ describe('/group-finder Algolia request count', () => {
   // 2.0's "Show more groups" grows the list from the first page, so a link
   // with a page shows the first page, not only that page's groups.
   it.each([
-    { flag: 'off', groupFinderV2: false, page: 2 },
-    { flag: 'on', groupFinderV2: true, page: 0 },
+    { flag: 'off', groupFinderV2: false, page: 2, hitsPerPage: 12 },
+    { flag: 'on', groupFinderV2: true, page: 0, hitsPerPage: 24 },
   ])(
-    'a linked page 3 asks for Algolia page $page with the flag $flag',
-    async ({ groupFinderV2, page }) => {
+    'a linked page 3 asks for Algolia page $page of $hitsPerPage with the flag $flag',
+    async ({ groupFinderV2, page, hitsPerPage }) => {
       const server = createSearchClient();
       await getGroupFinderServerState({
         searchClient: server.client,
@@ -169,6 +191,7 @@ describe('/group-finder Algolia request count', () => {
         params: Record<string, unknown>;
       };
       expect(main.params.page ?? 0).toBe(page);
+      expect(main.params.hitsPerPage).toBe(hitsPerPage);
     },
   );
 });

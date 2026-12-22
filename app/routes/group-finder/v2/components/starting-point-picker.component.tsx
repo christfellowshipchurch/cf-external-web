@@ -2,10 +2,7 @@
 import * as Dialog from '@radix-ui/react-dialog';
 import { useEffect, useRef, useState } from 'react';
 
-import {
-  getCurrentPositionFromUserGesture,
-  getGeolocationUserMessage,
-} from '~/lib/browser-geolocation';
+import { getCurrentPositionFromUserGesture } from '~/lib/browser-geolocation';
 import { cn } from '~/lib/utils';
 import { Icon } from '~/primitives/icon/icon';
 import {
@@ -17,6 +14,7 @@ import {
   type PlaceSuggestion,
   type StartingPoint,
 } from '../place-search';
+import { getGroupFinderGeolocationMessage } from '../geolocation-message';
 import { useGroupFinderCopy } from '../group-finder-copy';
 import { StartingPointMap } from './starting-point-map.component';
 
@@ -151,18 +149,7 @@ export function StartingPointPicker({
       },
       (geoError) => {
         setBusy(false);
-        const messages = t.geolocation;
-        setError(
-          messages
-            ? geoError.code === geoError.PERMISSION_DENIED
-              ? messages.denied
-              : geoError.code === geoError.POSITION_UNAVAILABLE
-                ? messages.unavailable
-                : geoError.code === geoError.TIMEOUT
-                  ? messages.timeout
-                  : messages.other
-            : getGeolocationUserMessage(geoError),
-        );
+        setError(getGroupFinderGeolocationMessage(geoError, t.geolocation));
       },
     );
   };

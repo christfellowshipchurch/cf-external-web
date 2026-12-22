@@ -1,5 +1,5 @@
 import type { GroupFinderUrlState } from '../group-finder-url-state';
-import { formatCampusLabel } from './components/group-hit-v2.component';
+import { formatCampusLabel } from './group-campuses';
 import { GROUP_FINDER_COPY, type GroupFinderCopy } from './group-finder-copy';
 import { isNoLimitRadius, getGroupFinderRadius } from './hard-search-params';
 
@@ -66,6 +66,17 @@ export const MEETING_FREQUENCY_OPTIONS: GroupFilterOption[] = [
   { value: 'Monthly', label: 'Monthly' },
 ];
 
+/**
+ * Time of day (`meetingTimeOfDay`, CFDP-4623). George's sync sets it from the
+ * meeting time: Morning before noon, Afternoon noon to 4:59 PM, Evening from
+ * 5 PM. Records with no time read `unknown`, which has no tile.
+ */
+export const MEETING_TIME_OF_DAY_OPTIONS: GroupFilterOption[] = [
+  { value: 'Morning', label: 'Morning' },
+  { value: 'Afternoon', label: 'Afternoon' },
+  { value: 'Evening', label: 'Evening' },
+];
+
 export type TopicBand = { title: string; options: GroupFilterOption[] };
 
 /**
@@ -120,6 +131,7 @@ const chipAttributes = (
   { attribute: 'adultsOnly', options: CHILD_CARE_OPTIONS },
   { attribute: 'meetingDay', options: MEETING_DAY_OPTIONS },
   { attribute: 'meetingFrequency', options: MEETING_FREQUENCY_OPTIONS },
+  { attribute: 'meetingTimeOfDay', options: MEETING_TIME_OF_DAY_OPTIONS },
   {
     attribute: 'topics',
     options: lists.topicBands.flatMap((band) => band.options),

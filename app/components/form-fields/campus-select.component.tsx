@@ -4,7 +4,11 @@ import { useFetcher } from 'react-router';
 import { cn } from '~/lib/utils';
 import Icon from '~/primitives/icon';
 import type { GroupFinderNotifyLoaderData } from '~/routes/group-finder-notify/loader';
-import { formatCampusLabel } from '~/routes/group-finder/v2/components/group-hit-v2.component';
+import {
+  campusListLabel,
+  campusListNote,
+  compareCampuses,
+} from '~/routes/group-finder/v2/group-campuses';
 
 import { formInputClass } from './form-field.component';
 
@@ -22,12 +26,14 @@ type CampusSelectProps = Omit<
   presetOption?: { value: string; name: string };
   invalid?: boolean;
   placeholder?: string;
+  /** A last option for people with no campus yet, such as I'm interested's (CFDP-4691). */
+  noCampusOption?: { value: string; label: string };
 };
 
 /**
- * The active campuses as a select, labelled the Groups Finder 2.0 way
- * ("Stuart Campus") and sorted by that label. Loads the list once when it
- * mounts. `presetOption` stays an option whether or not the list has it.
+ * The active campuses as a select, named, noted and ordered like the Filters
+ * campus list (`group-campuses.ts`): "Jupiter Campus · Indiantown Rd",
+ * alphabetical, online last. Loads the list once when it mounts. `presetOption` stays an option whether or not the list has it.
  * Use it inside `FormField` with `icon`.
  */
 export function CampusSelect({
@@ -36,6 +42,7 @@ export function CampusSelect({
   presetOption,
   invalid = false,
   placeholder = 'Choose a campus',
+  noCampusOption,
   className,
   ...selectProps
 }: CampusSelectProps) {
@@ -60,9 +67,7 @@ export function CampusSelect({
   }
   const options = [...byValue]
     .map(([optionValue, name]) => ({ value: optionValue, name }))
-    .sort((a, b) =>
-      formatCampusLabel(a.name).localeCompare(formatCampusLabel(b.name)),
-    );
+    .sort((a, b) => compareCampuses(a.name, b.name));
 
   // The browser's own arrow hugs the edge, so draw the Figma chevron, inset
   // like the field's left icon. Both sit in FormField's positioned box; a
@@ -81,9 +86,14 @@ export function CampusSelect({
         <option value=''>{placeholder}</option>
         {options.map((option) => (
           <option key={option.value} value={option.value}>
-            {formatCampusLabel(option.name)}
+            {[campusListLabel(option.name), campusListNote(option.name)]
+              .filter(Boolean)
+              .join(' · ')}
           </option>
         ))}
+        {noCampusOption ? (
+          <option value={noCampusOption.value}>{noCampusOption.label}</option>
+        ) : null}
       </select>
       <Icon
         name='chevronDown'

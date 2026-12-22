@@ -9,6 +9,7 @@ import {
 import {
   INTEREST_NOTE_MAX_LENGTH,
   isContactPreference,
+  NO_CAMPUS,
 } from '~/routes/group-single/v2/interest-form';
 import { FORM_ERROR_MESSAGE, logFormError } from '~/lib/.server/form-error';
 
@@ -58,7 +59,10 @@ export const action = async ({ request }: ActionFunctionArgs) => {
       phoneNumber,
     });
 
-    await updateRockPersonCampusForSignup(personId, campus);
+    // "I don't have one yet" (CFDP-4691) keeps whatever campus Rock has.
+    if (campus !== NO_CAMPUS) {
+      await updateRockPersonCampusForSignup(personId, campus);
+    }
     if (signupTarget === 'group') {
       await launchGroupSignupWorkflow(groupId, personId, {
         contactPreference: isContactPreference(contactPreference)

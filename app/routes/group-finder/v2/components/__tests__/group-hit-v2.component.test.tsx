@@ -8,12 +8,12 @@ import {
   GroupFinderCopyContext,
 } from '../../group-finder-copy';
 import {
-  formatCampusLabel,
   formatDistanceMiles,
   formatGroupCardSchedule,
   GroupHitV2,
   groupCardThemesFor,
 } from '../group-hit-v2.component';
+import { formatCampusLabel } from '../../group-campuses';
 
 function createGroupHit(overrides: Partial<GroupType> = {}): GroupType {
   return {
@@ -136,17 +136,36 @@ describe('GroupHitV2', () => {
     expect(screen.getByText('Palm Beach Gardens Campus')).toBeInTheDocument();
   });
 
-  // Pills use short names that fit on one line (CFDP-4647).
   it.each([
-    ['Christ Fellowship Español Royal Palm Beach', 'CFE Royal Palm'],
-    ['Christ Fellowship Español Palm Beach Gardens', 'CFE Palm Beach Gardens'],
+    [
+      'Christ Fellowship Español Royal Palm Beach',
+      'Español Royal Palm Beach Campus',
+    ],
+    [
+      'Christ Fellowship Español Palm Beach Gardens',
+      'Español Palm Beach Gardens Campus',
+    ],
     ['Online (CF Everywhere)', 'CF Online'],
+    ['Christ Fellowship Online', 'CF Online'],
   ])('labels the %s campus "%s"', (campusName, label) => {
     renderGroupHit(
       createGroupHit({ campusName, meetingLocation: 'Stuart, FL' }),
     );
     expect(screen.getByText(label)).toBeInTheDocument();
   });
+
+  it.each([
+    ['Jupiter', 'Jupiter'],
+    ['Christ Fellowship Español Royal Palm Beach', 'Español Royal Palm Beach'],
+  ])(
+    'names the %s campus as "%s" on the location line without a city',
+    (campusName, place) => {
+      renderGroupHit(
+        createGroupHit({ campusName, meetingLocation: '', _geoloc: null }),
+      );
+      expect(screen.getByText(place)).toBeInTheDocument();
+    },
+  );
 
   it('shows up to three leader photos, then nothing more', () => {
     renderGroupHit(
@@ -343,11 +362,81 @@ describe('GroupHitV2 member range (CFDP-4608)', () => {
     );
     expect(card('Group 103')).toHaveTextContent('20+ members');
     expect(card('Group 102')).toHaveTextContent(
-      /New group\s*just getting started/,
+      'New group · just getting started',
     );
     expect(card('Group 102')).not.toHaveTextContent(/members/);
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(fetchMock).toHaveBeenCalledWith('/api/group-sizes?ids=101,102,103');
+  });
+
+  it("shows the index's range without asking Rock (CFDP-4663)", async () => {
+    render(
+      <MemoryRouter>
+        <GroupHitV2
+          hit={createGroupHit({
+            groupId: 301,
+            title: 'Group 301',
+            memberSizeRange: '13-20',
+          })}
+        />
+        <GroupHitV2
+          hit={createGroupHit({
+            objectID: '302',
+            groupId: 302,
+            title: 'Group 302',
+            memberSizeRange: 'new',
+          })}
+        />
+      </MemoryRouter>,
+    );
+
+    const card = (title: string) =>
+      screen.getByRole('heading', { name: title }).closest('a')!;
+    expect(card('Group 301')).toHaveTextContent('13–20 members');
+    expect(card('Group 302')).toHaveTextContent(
+      'New group · just getting started',
+    );
+    expect(screen.queryByTestId('group-size-loading')).toBeNull();
+    // Reads go out on the next tick, so wait one before checking.
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('asks Rock only for hits with no range or an unknown one', async () => {
+    fetchMock.mockResolvedValue(
+      Response.json({ sizes: { 401: 'under-8', 403: '20-plus' } }),
+    );
+    const hits = [
+      createGroupHit({ groupId: 401, title: 'Group 401' }),
+      createGroupHit({
+        groupId: 402,
+        title: 'Group 402',
+        memberSizeRange: '8-12',
+      }),
+      // Display text, as the index held before CFDP-4652's codes, isn't a range.
+      createGroupHit({
+        groupId: 403,
+        title: 'Group 403',
+        memberSizeRange: '21 or more',
+      } as unknown as Partial<GroupType>),
+    ];
+    render(
+      <MemoryRouter>
+        {hits.map((hit) => (
+          <GroupHitV2 key={hit.groupId} hit={hit} />
+        ))}
+      </MemoryRouter>,
+    );
+
+    const card = (title: string) =>
+      screen.getByRole('heading', { name: title }).closest('a')!;
+    expect(card('Group 402')).toHaveTextContent('8–12 members');
+    await waitFor(() =>
+      expect(card('Group 401')).toHaveTextContent('Under 8 members'),
+    );
+    expect(card('Group 403')).toHaveTextContent('20+ members');
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock).toHaveBeenCalledWith('/api/group-sizes?ids=401,403');
   });
 
   it('shows no range when the read fails', async () => {

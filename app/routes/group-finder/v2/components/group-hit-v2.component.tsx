@@ -4,6 +4,11 @@ import { cn, withRockGetImageSizing } from '~/lib/utils';
 import Icon from '~/primitives/icon';
 import type { GroupType } from '../../types';
 import {
+  campusListLabel,
+  formatCampusLabel,
+  isEspanolCampus,
+} from '../group-campuses';
+import {
   type GroupCardTagFilters,
   type GroupCardTagState,
   getGroupCardTags,
@@ -83,7 +88,7 @@ const THEME_CLASSES: Record<
     photoBorder: string;
     /** Search match note ("Led by …"); the Figma's light-blue on dark. */
     matchNote: string;
-    /** New group badge background, so it stands out from the card. */
+    /** New group badge fill and text. */
     newBadge: string;
   }
 > = {
@@ -101,13 +106,13 @@ const THEME_CLASSES: Record<
   sky: {
     card: 'bg-[#a9ddf3]',
     heading: 'text-[#0b2e44]',
-    body: 'text-[#1e3d50]',
-    accent: 'text-[#005f80] border-[#005f80]',
+    body: 'text-[#2c4a5c]',
+    accent: 'text-[#007da3] border-[#007da3]',
     tag: 'text-[#0b2e44] border-[#0b2e44]',
     missingTag: 'text-[#4f6878] border-[#6f8999]',
     photoBorder: 'border-white',
     matchNote: 'text-[#005f80]',
-    newBadge: 'bg-[#ddf3fa]',
+    newBadge: 'bg-white',
   },
   dark: {
     card: 'bg-[#0b3a52]',
@@ -118,7 +123,7 @@ const THEME_CLASSES: Record<
     missingTag: 'text-[#a9c3d1] border-[#8fa9b8]',
     photoBorder: 'border-[#f3eee3]',
     matchNote: 'text-[#8fd8f2]',
-    newBadge: 'bg-[#ddf3fa]',
+    newBadge: 'bg-[#1d5a78] text-white',
   },
   gray: {
     card: 'bg-[#f1f3f4]',
@@ -129,7 +134,7 @@ const THEME_CLASSES: Record<
     missingTag: 'text-[#5d7383] border-[#7d93a3]',
     photoBorder: 'border-white',
     matchNote: 'text-[#007da3]',
-    newBadge: 'bg-[#ddf3fa]',
+    newBadge: 'bg-white',
   },
 };
 
@@ -138,48 +143,6 @@ function tagStateLabel(state: GroupCardTagState, copy: GroupFinderCopy) {
   if (state === 'match') return copy.card.matchesFilter;
   if (state === 'missing') return copy.card.missesFilter;
   return '';
-}
-
-/**
- * Campus label for Groups Finder 2.0 (Austin's Figma note: always say
- * "Campus"): "Port St. Lucie" -> "Port St. Lucie Campus", "Online" and
- * the groups index's "Online (CF Everywhere)" -> "Christ Fellowship Online".
- * `short`, for pills and the campus list, uses shorter names that fit on one
- * line: "CFE Royal Palm", "CFE Palm Beach Gardens" and "CF Online".
- */
-/** "Online" or the index's "Online (CF Everywhere)". */
-export function isOnlineCampus(campusName: string | null | undefined): boolean {
-  return /^online\b/i.test(campusName?.trim() ?? '');
-}
-
-export function formatCampusLabel(
-  campusName: string,
-  { short = false }: { short?: boolean } = {},
-): string {
-  const name = campusName?.trim() ?? '';
-  if (isOnlineCampus(name)) {
-    return short ? 'CF Online' : 'Christ Fellowship Online';
-  }
-  if (short && name.includes('Español')) {
-    return SHORT_CAMPUS_LABELS[name] ?? formatGroupHitCampusName(name);
-  }
-  if (!name || /\bcampus\b|\bonline\b/i.test(name)) return name;
-  return `${name} Campus`;
-}
-
-/** Short Español campus names (Leo, Dec 11; design can revisit). */
-const SHORT_CAMPUS_LABELS: Record<string, string> = {
-  'Christ Fellowship Español Royal Palm Beach': 'CFE Royal Palm',
-  'Christ Fellowship Español Palm Beach Gardens': 'CFE Palm Beach Gardens',
-};
-
-/** Spanish campuses use a long "Christ Fellowship Español …" label; shorten to "CFE …" on cards. */
-function formatGroupHitCampusName(campusName: string): string {
-  const marker = 'Español';
-  const i = campusName.indexOf(marker);
-  if (i === -1) return campusName;
-  const afterMarker = campusName.slice(i + marker.length).trim();
-  return afterMarker ? `CFE ${afterMarker}` : 'CFE';
 }
 
 /**
@@ -193,8 +156,10 @@ function groupHitCityLabel(
 ): string {
   const meetingCity = (hit.meetingLocation || '').split(',')[0]?.trim();
   if (meetingCity) return meetingCity;
+  const campusName = hit.campusName || '';
   return (
-    campusCityByName[hit.campusName] ?? formatGroupHitCampusName(hit.campusName)
+    campusCityByName[campusName] ??
+    (isEspanolCampus(campusName) ? campusListLabel(campusName) : campusName)
   );
 }
 
@@ -369,41 +334,33 @@ function PhotoCollage({
   );
 }
 
-/**
- * Spec 4's New group badge, shown instead of a member range for 0–5 members.
- * `stacked` puts it on two lines for cards, which are too narrow for one.
- */
-export function NewGroupBadge({
-  stacked = false,
-  className,
-}: {
-  stacked?: boolean;
-  className?: string;
-}) {
+/** Spec 4's New group badge, shown instead of a member range for 0–5 members. */
+export function NewGroupBadge({ className }: { className?: string }) {
   const copy = useGroupFinderCopy();
   return (
     <span
       className={cn(
-        'flex w-fit items-start gap-1.5 bg-[#ddf3fa] py-2 pl-3 pr-3.5 text-sm font-bold leading-[1.2] text-[#0b2e44]',
-        stacked ? 'rounded-[14px]' : 'rounded-full',
+        'flex w-fit items-center gap-1.5 rounded-full bg-[#ddf3fa] py-2 pl-3 pr-3.5 text-sm font-bold leading-[1.2] text-[#0b2e44]',
         className,
       )}
     >
       <span
         aria-hidden
-        className='mt-[0.3em] size-2 shrink-0 rounded-full bg-ocean'
+        className='size-[0.55em] shrink-0 rounded-full bg-ocean'
       />
-      {stacked ? (
-        <span className='flex flex-col'>
-          <span>{copy.card.newGroup}</span>
-          <span className='font-medium'>{copy.card.justStarting}</span>
-        </span>
-      ) : (
-        `${copy.card.newGroup} · ${copy.card.justStarting}`
-      )}
+      {`${copy.card.newGroup} · ${copy.card.justStarting}`}
     </span>
   );
 }
+
+/**
+ * Card badge type: 13px, shrinking so the one line fits beside the arrow. The
+ * divisor is the badge's width in ems, so re-measure it if the copy changes.
+ */
+const NEW_BADGE_CARD_SIZE: Record<GroupFinderCopy['lang'], string> = {
+  en: 'text-[length:min(13px,calc((100cqi+8px)/16.8))]',
+  es: 'text-[length:min(13px,calc((100cqi+8px)/18))]',
+};
 
 export function GroupHitV2({
   hit,
@@ -494,7 +451,8 @@ export function GroupHitV2({
       : [],
   );
   const campusLabel = formatCampusLabel(hit.campusName || '', { short: true });
-  const groupSize = useGroupSize(hit.groupId);
+  const groupSize = useGroupSize(hit.groupId, hit.memberSizeRange);
+  const groupSizeLoading = groupSize === undefined && !!hit.groupId;
 
   return (
     <Link
@@ -518,12 +476,12 @@ export function GroupHitV2({
             size={18}
             color='currentColor'
           />
-          <p className='text-[17px] font-extrabold leading-[1.3]'>
+          <p className='text-base font-extrabold leading-[1.3]'>
             {locationLabel}
           </p>
         </div>
         {schedule && (
-          <p className={cn('text-base font-medium leading-[1.3]', styles.body)}>
+          <p className={cn('text-[15px] leading-[1.3]', styles.body)}>
             {schedule}
           </p>
         )}
@@ -535,7 +493,7 @@ export function GroupHitV2({
       <div className='flex flex-col gap-1.5'>
         <h3
           className={cn(
-            'text-[30px] font-extrabold leading-[1.05] tracking-[-0.3px] line-clamp-3 break-words',
+            'text-[27px] font-extrabold leading-[1.05] tracking-[-0.3px] line-clamp-3 break-words md:text-[24px]',
             styles.heading,
           )}
         >
@@ -592,12 +550,15 @@ export function GroupHitV2({
       </div>
 
       {/* Footer: campus pill (people icon = campus community), member range, open arrow */}
-      <div className='flex flex-col items-start gap-2.5 self-end pr-12'>
+      <div className='@container flex flex-col items-start gap-2.5 self-end pr-12'>
         {campusLabel && (
           <span
             className={cn(
-              'flex items-center gap-[7px] rounded-full border-[1.5px] py-1.5 pl-2.5 pr-3.5 text-[15px] font-bold leading-[1.3]',
+              'flex items-center gap-[7px] rounded-full border-[1.5px] py-1.5 pl-2.5 pr-3.5 text-sm font-bold leading-[1.3]',
               styles.accent,
+              // Above the size line, long names can run over the arrow; the
+              // margin keeps the two apart.
+              (groupSize || groupSizeLoading) && '-mr-12 mb-1.5',
             )}
           >
             <Icon name='usersSolid' size={18} color='currentColor' />
@@ -605,7 +566,13 @@ export function GroupHitV2({
           </span>
         )}
         {groupSize === 'new' ? (
-          <NewGroupBadge stacked className={styles.newBadge} />
+          <NewGroupBadge
+            className={cn(
+              '-mr-2 gap-[0.4em] whitespace-nowrap px-[0.65em] py-[0.5em]',
+              NEW_BADGE_CARD_SIZE[copy.lang],
+              styles.newBadge,
+            )}
+          />
         ) : groupSize ? (
           <p
             className={cn(
@@ -615,7 +582,7 @@ export function GroupHitV2({
           >
             {copy.card.sizes[groupSize]}
           </p>
-        ) : groupSize === undefined && hit.groupId ? (
+        ) : groupSizeLoading ? (
           // Holds the range's line while it loads, so the card doesn't jump.
           <span
             aria-hidden

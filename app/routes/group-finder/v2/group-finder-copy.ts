@@ -55,6 +55,10 @@ const ES_VALUE_LABELS: Record<string, string> = {
   Weekly: 'Semanal',
   'Bi-Weekly': 'Dos veces al mes',
   Monthly: 'Mensual',
+  // Time of day
+  Morning: 'Mañana',
+  Afternoon: 'Tarde',
+  Evening: 'Noche',
   // Interests
   'Bible Study': 'Estudio bíblico',
   Prayer: 'Oración',
@@ -153,8 +157,12 @@ const en = {
   noResults: {
     forQuery: (query: string) => `No groups match “${query}”`,
     forFilters: 'No groups match your filters',
+    checkSpelling:
+      'Check the spelling, or try a topic like Sports, Friendship, or Bible Study.',
     tryAnother: 'Try another word, or adjust your filters.',
-    letUsHelp: 'Let us help you find one',
+    letUsHelp: 'We can help you look',
+    letUsHelpBody:
+      'Tell us what you’re hoping for and a real person will follow up.',
     team: 'Our groups team',
     replies: 'Usually replies within a day',
     talkToTeam: 'Talk to our team',
@@ -209,12 +217,16 @@ const en = {
     agePlaceholder: 'Age',
     childCare: 'Child care',
     schedule: 'Schedule',
-    scheduleSubtitle: 'Day and rhythm.',
+    scheduleSubtitle: 'Day, rhythm, and time of day.',
     meetingDay: 'Meeting day',
     howOften: 'How often',
+    timeOfDay: 'Time of day',
     interests: 'Interests',
     interestsSubtitle: 'What you’d like to do together.',
     showGroups: 'Show groups',
+    showGroupCount: (count: number) =>
+      `Show ${count.toLocaleString()} ${count === 1 ? 'group' : 'groups'}`,
+    seeClosestMatch: 'See closest match',
   },
   chips: {
     onlineOnly: 'Online only',
@@ -245,6 +257,19 @@ const en = {
     saving: 'Saving your starting point',
     distance: 'Distance',
     addToLimit: 'Add your location to limit groups by distance.',
+  },
+  /** First-visit location pop-up. */
+  locationPrompt: {
+    title: 'See groups closest to you',
+    body: 'Share your location and we’ll show how far each group is from you. You can also pick a city instead.',
+    finding: 'Finding you…',
+    chooseCity: 'Choose a city',
+    blockedTitle: 'Location is off',
+    blockedBody:
+      'Your browser is blocking location for this site. You can still choose a starting point.',
+    turnOn:
+      'To turn it on: click the icon to the left of the web address, find Location, and choose Allow. Then reload the page.',
+    chooseStartingPoint: 'Choose a starting point',
   },
   picker: {
     title: 'Starting point',
@@ -421,9 +446,12 @@ const en = {
     email: 'Email',
     emailPlaceholder: 'name@email.com',
     contactLegend: 'How should they reach you?',
-    contactOptions: { Text: 'Text me', Email: 'Email me' },
-    campus: 'Campus',
-    campusPlaceholder: 'Choose a campus',
+    // Labels only; Rock still gets `Text` or `Email` (CFDP-4691).
+    contactOptions: { Text: 'Call or text', Email: 'Email' },
+    campus: 'Your home campus',
+    campusHint: 'The Christ Fellowship campus you usually attend.',
+    campusPlaceholder: 'Choose your campus',
+    noCampus: 'I don’t have one yet',
     otherCampus: (campus: string) =>
       `This group is part of ${campus}. You can still join it.`,
     note: 'Anything you’d like them to know?',
@@ -529,8 +557,12 @@ const es: GroupFinderCopy = {
   noResults: {
     forQuery: (query) => `Ningún grupo coincide con “${query}”`,
     forFilters: 'Ningún grupo coincide con tus filtros',
+    checkSpelling:
+      'Revisa la ortografía o prueba un tema como Deportes, Amistad o Estudio bíblico.',
     tryAnother: 'Prueba otra palabra o ajusta tus filtros.',
-    letUsHelp: 'Te ayudamos a encontrar uno',
+    letUsHelp: 'Te ayudamos a buscar',
+    letUsHelpBody:
+      'Cuéntanos qué esperas encontrar y una persona real te dará seguimiento.',
     team: 'Nuestro equipo de grupos',
     replies: 'Suele responder en un día',
     talkToTeam: 'Habla con nuestro equipo',
@@ -584,12 +616,16 @@ const es: GroupFinderCopy = {
     agePlaceholder: 'Edad',
     childCare: 'Cuidado de niños',
     schedule: 'Horario',
-    scheduleSubtitle: 'Día y frecuencia.',
+    scheduleSubtitle: 'Día, frecuencia y hora del día.',
     meetingDay: 'Día de reunión',
     howOften: 'Con qué frecuencia',
+    timeOfDay: 'Hora del día',
     interests: 'Intereses',
     interestsSubtitle: 'Lo que te gustaría hacer juntos.',
     showGroups: 'Ver grupos',
+    showGroupCount: (count) =>
+      `Ver ${count.toLocaleString()} ${count === 1 ? 'grupo' : 'grupos'}`,
+    seeClosestMatch: 'Ver lo más parecido',
   },
   chips: {
     onlineOnly: 'Solo en línea',
@@ -621,6 +657,18 @@ const es: GroupFinderCopy = {
     saving: 'Guardando tu punto de partida',
     distance: 'Distancia',
     addToLimit: 'Agrega tu ubicación para limitar los grupos por distancia.',
+  },
+  locationPrompt: {
+    title: 'Encuentra los grupos más cercanos',
+    body: 'Comparte tu ubicación y te mostraremos a qué distancia está cada grupo. También puedes elegir una ciudad.',
+    finding: 'Buscando tu ubicación…',
+    chooseCity: 'Elegir una ciudad',
+    blockedTitle: 'La ubicación está desactivada',
+    blockedBody:
+      'Tu navegador está bloqueando la ubicación para este sitio. Aún puedes elegir un punto de partida.',
+    turnOn:
+      'Para activarla: haz clic en el ícono a la izquierda de la dirección web, busca Ubicación y elige Permitir. Luego recarga la página.',
+    chooseStartingPoint: 'Elegir un punto de partida',
   },
   picker: {
     title: 'Punto de partida',
@@ -805,9 +853,11 @@ const es: GroupFinderCopy = {
     email: 'Correo electrónico',
     emailPlaceholder: 'nombre@correo.com',
     contactLegend: '¿Cómo prefieres que te contacten?',
-    contactOptions: { Text: 'Por mensaje', Email: 'Por correo' },
-    campus: 'Campus',
-    campusPlaceholder: 'Elige un campus',
+    contactOptions: { Text: 'Llamada o mensaje', Email: 'Correo' },
+    campus: 'Tu campus',
+    campusHint: 'El campus de Christ Fellowship al que sueles asistir.',
+    campusPlaceholder: 'Elige tu campus',
+    noCampus: 'Todavía no tengo uno',
     otherCampus: (campus) =>
       `Este grupo es parte de ${campus}. Aun así puedes unirte.`,
     note: '¿Algo que quieras que sepan?',

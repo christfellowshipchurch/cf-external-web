@@ -7,7 +7,8 @@ import {
 } from '../group-finder-url-state';
 
 const METERS_PER_MILE = 1609.344;
-const NO_LIMIT_RADIUS = GROUP_FINDER_RADIUS_STOPS.at(-1);
+/** The "50+ mi" stop. */
+export const NO_LIMIT_RADIUS = GROUP_FINDER_RADIUS_STOPS[3];
 
 /** `meetingType` values Algolia uses for groups that meet by video. */
 const ONLINE_MEETING_TYPES = ['Virtual', 'Online'];
