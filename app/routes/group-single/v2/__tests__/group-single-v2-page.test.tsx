@@ -471,6 +471,80 @@ describe('GroupSingleV2Content', () => {
     ).not.toBeInTheDocument();
   });
 
+  describe('the group page against the design (CFDP-4690)', () => {
+    const renderGroup = (
+      overrides: Partial<GroupType> = {},
+      nextMeetingDate: string | null = '2026-12-08',
+    ) =>
+      renderWithRouter(
+        <GroupSingleV2Content
+          hit={createGroup(overrides)}
+          nextMeetingDate={nextMeetingDate}
+          formStartedAt={0}
+        />,
+      );
+
+    it.each([
+      ['Weekly', 'Then every Tuesday'],
+      ['Bi-Weekly', 'Then every other Tuesday'],
+      ['Monthly', 'Then once a month'],
+    ] as const)('says how a %s group repeats', (meetingFrequency, line) => {
+      renderGroup({ meetingFrequency });
+      expect(screen.getByText(line)).toBeInTheDocument();
+    });
+
+    it('names the day of the next meeting, even when the group’s day field is out of date', () => {
+      renderGroup({ meetingDay: 'Tuesday' }, '2026-12-10');
+      expect(screen.getByText('Thursday, Dec 10 · 6 PM')).toBeInTheDocument();
+      expect(screen.getByText('Then every Thursday')).toBeInTheDocument();
+    });
+
+    it('does not promise more meetings after the last one', () => {
+      renderWithRouter(
+        <GroupSingleV2Content
+          hit={createGroup()}
+          nextMeetingDate='2026-12-08'
+          isLastMeeting
+          formStartedAt={0}
+        />,
+      );
+      expect(screen.getByText('Tuesday, Dec 8 · 6 PM')).toBeInTheDocument();
+      expect(screen.queryByText(/^Then /)).not.toBeInTheDocument();
+    });
+
+    it('does not say "Then" for a one-time group, or with no next date', () => {
+      renderGroup({
+        meetingFrequency: 'Once' as GroupType['meetingFrequency'],
+      });
+      renderGroup({}, null);
+      expect(screen.queryByText(/^Then /)).not.toBeInTheDocument();
+    });
+
+    it('says "Anyone", like the filter, for a group open to all', () => {
+      renderGroup({ groupFor: 'Anyone' as GroupType['groupFor'] });
+      expect(screen.getByText('Anyone')).toBeInTheDocument();
+      expect(screen.queryByText('Everyone')).not.toBeInTheDocument();
+    });
+
+    it('shows initials for a leader with no photo, beside one who has a photo', () => {
+      renderGroup({
+        leaders: [
+          { id: 1, firstName: 'Nina', lastName: 'Alvarez', photo: null },
+          {
+            id: 2,
+            firstName: 'Jo',
+            lastName: 'Bennett',
+            photo: { sources: [{ uri: '/jo.jpg' }] },
+          },
+        ] as GroupType['leaders'],
+      });
+      // Under the title and in Meet your leaders.
+      expect(screen.getAllByText('NA')).toHaveLength(2);
+      expect(screen.queryByText('JB')).not.toBeInTheDocument();
+      expect(screen.getByRole('img', { name: 'Jo' })).toBeInTheDocument();
+    });
+  });
+
   describe('share (CFDP-4606)', () => {
     const matchMedia = window.matchMedia;
     afterEach(() => {
@@ -502,6 +576,64 @@ describe('GroupSingleV2Content', () => {
       expect(nativeShare).not.toHaveBeenCalled();
       expect(await navigator.clipboard.readText()).toBe(bareUrl);
       expect(screen.getByRole('status')).toHaveTextContent('Link copied');
+    });
+
+    it('copies from "Share this group" in the meeting card too', async () => {
+      const user = userEvent.setup();
+      renderWithRouter(
+        <GroupSingleV2Content
+          hit={createGroup()}
+          nextMeetingDate={null}
+          formStartedAt={0}
+        />,
+        { route },
+      );
+
+      await user.click(
+        screen.getByRole('button', { name: 'Share this group' }),
+      );
+
+      expect(await navigator.clipboard.readText()).toBe(bareUrl);
+      expect(screen.getByRole('status')).toHaveTextContent('Link copied');
+    });
+
+    describe('when the browser blocks the clipboard', () => {
+      const prompt = vi.fn();
+      const clickShare = async (oldCopyWorks: boolean) => {
+        const user = userEvent.setup();
+        vi.spyOn(navigator.clipboard, 'writeText').mockRejectedValue(
+          new window.DOMException('', 'NotAllowedError'),
+        );
+        document.execCommand = vi.fn(() => oldCopyWorks);
+        vi.stubGlobal('prompt', prompt);
+        renderWithRouter(
+          <GroupSingleV2Content
+            hit={createGroup()}
+            nextMeetingDate={null}
+            formStartedAt={0}
+          />,
+          { route },
+        );
+        await user.click(screen.getAllByRole('button', { name: 'Share' })[0]);
+      };
+      afterEach(() => {
+        vi.unstubAllGlobals();
+        vi.restoreAllMocks();
+        Reflect.deleteProperty(document, 'execCommand');
+      });
+
+      it('copies the older way and still says so', async () => {
+        await clickShare(true);
+        expect(document.execCommand).toHaveBeenCalledWith('copy');
+        expect(screen.getByRole('status')).toHaveTextContent('Link copied');
+        expect(prompt).not.toHaveBeenCalled();
+      });
+
+      it('shows the link to copy by hand when nothing can copy it', async () => {
+        await clickShare(false);
+        expect(prompt).toHaveBeenCalledWith('Copy this link', bareUrl);
+        expect(screen.queryByRole('status')).not.toBeInTheDocument();
+      });
     });
 
     it('opens the native share sheet with the bare detail link on a phone', async () => {
@@ -595,10 +727,11 @@ describe('GroupSingleV2Content', () => {
         />,
       );
 
-    it('shows the range in the quick facts and the sticky bar', async () => {
+    it('shows the range in the quick facts, the meeting card and the sticky bar', async () => {
       renderSized('8-12');
 
-      expect(screen.getAllByText('8–12 members')).toHaveLength(1);
+      expect(screen.getAllByText('8–12 members')).toHaveLength(2);
+      expect(screen.getByText('Women · ages 25–60')).toBeInTheDocument();
       expect(
         await screen.findByText('8–12 members · Stuart'),
       ).toBeInTheDocument();
@@ -618,6 +751,8 @@ describe('GroupSingleV2Content', () => {
         ),
       ).toBeInTheDocument();
       expect(await screen.findByText('New group · Stuart')).toBeInTheDocument();
+      expect(screen.getByText('New group')).toBeInTheDocument();
+      expect(screen.getByText('Women · ages 25–60')).toBeInTheDocument();
       expect(screen.queryByText(/members/)).toBeNull();
     });
 
@@ -821,6 +956,11 @@ describe('GroupSingleV2Content', () => {
         0,
       );
       expect(screen.getByText('martes, 8 de dic · 6 PM')).toBeInTheDocument();
+      expect(screen.getByText('Luego, todos los martes')).toBeInTheDocument();
+      expect(screen.getByText('Mujeres · edades 25–60')).toBeInTheDocument();
+      expect(
+        screen.getByRole('button', { name: 'Compartir este grupo' }),
+      ).toBeInTheDocument();
       expect(
         screen.getByText(
           'Se reúne en una casa. Nina & Jo comparten la dirección cuando te conectes.',
