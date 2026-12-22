@@ -362,7 +362,7 @@ describe('GroupHitV2 member range (CFDP-4608)', () => {
     );
     expect(card('Group 103')).toHaveTextContent('20+ members');
     expect(card('Group 102')).toHaveTextContent(
-      /New group\s*just getting started/,
+      'New group · just getting started',
     );
     expect(card('Group 102')).not.toHaveTextContent(/members/);
     expect(fetchMock).toHaveBeenCalledTimes(1);

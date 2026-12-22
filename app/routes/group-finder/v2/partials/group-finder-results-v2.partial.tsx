@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 
 import { cn } from '~/lib/utils';
-import { GROUP_FINDER_LOADER_HITS_PER_PAGE } from '../../components/build-group-finder-algolia-search';
+import { GROUP_FINDER_V2_HITS_PER_PAGE } from '../../components/build-group-finder-algolia-search';
 import type { LoaderReturnType } from '../../loader';
 import type { GroupType } from '../../types';
 import type { GroupCardTagFilters } from '../group-card-tags';
@@ -137,7 +137,7 @@ export function GroupFinderResultsV2({
             >
               {Array.from(
                 {
-                  length: groupHits.length || GROUP_FINDER_LOADER_HITS_PER_PAGE,
+                  length: groupHits.length || GROUP_FINDER_V2_HITS_PER_PAGE,
                 },
                 (_, i) => (
                   <GroupHitSkeleton key={i} />
