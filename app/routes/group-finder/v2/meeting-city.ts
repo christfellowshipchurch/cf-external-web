@@ -1,4 +1,4 @@
-const PORT_ST_LUCIE = /^port\s+(?:saint|st)\b\.?\s*lucie$/i;
+const PORT_ST_LUCIE = /^port\s+(?:saint|st)\b\.?\s*lucie\b/i;
 
 /**
  * City people read, from a group's `meetingLocation` ("City, FL 33458").
@@ -9,5 +9,5 @@ export function formatMeetingCity(
   meetingLocation: string | null | undefined,
 ): string {
   const city = (meetingLocation ?? '').split(',')[0].trim();
-  return PORT_ST_LUCIE.test(city) ? 'Port St. Lucie' : city;
+  return city.replace(PORT_ST_LUCIE, 'Port St. Lucie');
 }

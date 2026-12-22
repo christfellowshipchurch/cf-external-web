@@ -14,6 +14,12 @@ describe('formatMeetingCity', () => {
     expect(formatMeetingCity(meetingLocation)).toBe('Port St. Lucie');
   });
 
+  it('keeps what was typed after the city', () => {
+    expect(formatMeetingCity('Port Saint Lucie/ tradition area, FL')).toBe(
+      'Port St. Lucie/ tradition area',
+    );
+  });
+
   it.each([
     ['Jupiter, FL 33458', 'Jupiter'],
     ['Fort Pierce', 'Fort Pierce'],
