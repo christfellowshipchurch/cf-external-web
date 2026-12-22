@@ -219,6 +219,9 @@ const en = {
     interests: 'Interests',
     interestsSubtitle: 'What you’d like to do together.',
     showGroups: 'Show groups',
+    showGroupCount: (count: number) =>
+      `Show ${count.toLocaleString()} ${count === 1 ? 'group' : 'groups'}`,
+    seeClosestMatch: 'See closest match',
   },
   chips: {
     onlineOnly: 'Online only',
@@ -594,6 +597,9 @@ const es: GroupFinderCopy = {
     interests: 'Intereses',
     interestsSubtitle: 'Lo que te gustaría hacer juntos.',
     showGroups: 'Ver grupos',
+    showGroupCount: (count) =>
+      `Ver ${count.toLocaleString()} ${count === 1 ? 'grupo' : 'grupos'}`,
+    seeClosestMatch: 'Ver lo más parecido',
   },
   chips: {
     onlineOnly: 'Solo en línea',

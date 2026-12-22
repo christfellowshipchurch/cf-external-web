@@ -41,17 +41,33 @@ describe('GroupFinderCampusControl', () => {
     renderControl();
 
     await user.click(screen.getByRole('button', { name: /Stuart Campus/ }));
-    await user.click(screen.getByRole('button', { name: 'Jupiter Campus' }));
+    await user.click(screen.getByRole('button', { name: /^Jupiter Campus/ }));
 
     expect(refine.mock.calls).toEqual([['Stuart'], ['Jupiter']]);
 
-    // Español campuses use the short name in the list too.
     refine.mockClear();
     await user.click(screen.getByRole('button', { name: /Stuart Campus/ }));
-    await user.click(screen.getByRole('button', { name: 'CFE Royal Palm' }));
+    await user.click(
+      screen.getByRole('button', { name: 'Español Royal Palm Beach' }),
+    );
     expect(refine).toHaveBeenLastCalledWith(
       'Christ Fellowship Español Royal Palm Beach',
     );
+  });
+
+  it('lists campuses A–Z with online last, notes and the Español tag', async () => {
+    const user = userEvent.setup();
+    renderControl();
+    await user.click(screen.getByRole('button', { name: /Stuart Campus/ }));
+
+    expect(
+      screen.getAllByRole('listitem').map((item) => item.textContent),
+    ).toEqual([
+      'Español Royal Palm BeachEspañol',
+      'Jupiter CampusIndiantown Rd',
+      'Stuart CampusYour campus',
+      'Christ Fellowship OnlineMeets by video · any location',
+    ]);
   });
 
   it('finds the online campus by its label or its raw name', async () => {
@@ -71,7 +87,7 @@ describe('GroupFinderCampusControl', () => {
       screen.getByRole('button', { name: /^Christ Fellowship Online/ }),
     ).toBeInTheDocument();
     expect(
-      screen.queryByRole('button', { name: 'Jupiter Campus' }),
+      screen.queryByRole('button', { name: /^Jupiter Campus/ }),
     ).not.toBeInTheDocument();
   });
 });

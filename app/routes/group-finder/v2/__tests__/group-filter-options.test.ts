@@ -96,7 +96,10 @@ describe('getAppliedFilterChips', () => {
   it.each([
     ['Palm Beach Gardens', 'Palm Beach Gardens Campus'],
     ['Online (CF Everywhere)', 'CF Online'],
-    ['Christ Fellowship Español Royal Palm Beach', 'CFE Royal Palm'],
+    [
+      'Christ Fellowship Español Royal Palm Beach',
+      'Español Royal Palm Beach Campus',
+    ],
   ])('labels the %s campus chip "%s"', (campusName, label) => {
     const state = fromUrl(`campusName=${encodeURIComponent(campusName)}`);
     expect(getAppliedFilterChips(state).map((c) => c.label)).toEqual([label]);
