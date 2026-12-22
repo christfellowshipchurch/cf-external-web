@@ -265,16 +265,20 @@ export function getAudienceLine(
     .join(' · ');
 }
 
-/** "Then every Tuesday", for under the next meeting's date. */
+/**
+ * "Then every Tuesday", for under the next meeting's date. The weekday comes
+ * from that date, since the group's own day field can disagree with its schedule.
+ */
 export function formatRepeats(
-  hit: Pick<GroupType, 'meetingDay' | 'meetingFrequency'>,
+  nextMeetingDate: string,
+  frequency: GroupType['meetingFrequency'],
   copy: GroupFinderCopy = GROUP_FINDER_COPY.en,
 ): string {
-  const day = hit.meetingDay?.trim() ?? '';
-  return copy.detail.repeats(
-    WEEKDAYS.includes(day) ? day : '',
-    hit.meetingFrequency,
-  );
+  const day = new Intl.DateTimeFormat('en-US', {
+    weekday: 'long',
+    timeZone: 'UTC',
+  }).format(new Date(nextMeetingDate));
+  return copy.detail.repeats(day, frequency);
 }
 
 /** "NA" from Nina Alvarez, for a leader with no photo. */

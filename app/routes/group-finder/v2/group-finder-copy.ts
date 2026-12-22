@@ -403,13 +403,13 @@ const en = {
     /** Null keeps the shared English FAQ (`faqData`). */
     faq: null as null | { question: string; answer: string }[],
     nextMeeting: 'Next meeting',
-    /** Under the next meeting's date; '' when there is nothing to say. `day` may be ''. */
+    /** Under the next meeting's date; '' when there is nothing to say. */
     repeats: (day: string, frequency: string): string => {
       switch (frequency) {
         case 'Weekly':
-          return `Then every ${day || 'week'}`;
+          return `Then every ${day}`;
         case 'Bi-Weekly':
-          return `Then every other ${day || 'week'}`;
+          return `Then every other ${day}`;
         case 'Monthly':
           return 'Then once a month';
         case 'Daily':
@@ -828,9 +828,7 @@ const es: GroupFinderCopy = {
     repeats: (day, frequency) => {
       switch (frequency) {
         case 'Weekly':
-          return day
-            ? `Luego, todos los ${(ES_DAY_PLURALS[day] ?? ES_VALUE_LABELS[day] ?? day).toLowerCase()}`
-            : 'Luego, cada semana';
+          return `Luego, todos los ${(ES_DAY_PLURALS[day] ?? ES_VALUE_LABELS[day] ?? day).toLowerCase()}`;
         case 'Bi-Weekly':
           return 'Luego, cada dos semanas';
         case 'Monthly':

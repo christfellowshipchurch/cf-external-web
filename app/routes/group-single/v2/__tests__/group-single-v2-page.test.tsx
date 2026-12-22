@@ -493,6 +493,25 @@ describe('GroupSingleV2Content', () => {
       expect(screen.getByText(line)).toBeInTheDocument();
     });
 
+    it('names the day of the next meeting, even when the group’s day field is out of date', () => {
+      renderGroup({ meetingDay: 'Tuesday' }, '2026-12-10');
+      expect(screen.getByText('Thursday, Dec 10 · 6 PM')).toBeInTheDocument();
+      expect(screen.getByText('Then every Thursday')).toBeInTheDocument();
+    });
+
+    it('does not promise more meetings after the last one', () => {
+      renderWithRouter(
+        <GroupSingleV2Content
+          hit={createGroup()}
+          nextMeetingDate='2026-12-08'
+          isLastMeeting
+          formStartedAt={0}
+        />,
+      );
+      expect(screen.getByText('Tuesday, Dec 8 · 6 PM')).toBeInTheDocument();
+      expect(screen.queryByText(/^Then /)).not.toBeInTheDocument();
+    });
+
     it('does not say "Then" for a one-time group, or with no next date', () => {
       renderGroup({
         meetingFrequency: 'Once' as GroupType['meetingFrequency'],

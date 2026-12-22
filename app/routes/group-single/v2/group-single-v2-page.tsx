@@ -369,12 +369,15 @@ function NoLocationPanel({ hit }: { hit: GroupType }) {
 export function GroupSingleV2Content({
   hit,
   nextMeetingDate,
+  isLastMeeting = false,
   groupSize = null,
   areaMap = null,
   formStartedAt,
 }: {
   hit: GroupType;
   nextMeetingDate: string | null;
+  /** The schedule ends on `nextMeetingDate`. */
+  isLastMeeting?: boolean;
   /** Member range; null hides it (read failed or unknown). */
   groupSize?: GroupSize | null;
   areaMap?: GroupAreaMap | null;
@@ -423,7 +426,9 @@ export function GroupSingleV2Content({
   const showWhere = online || noLocation || !!area || !!campusLabel;
   const whenTile = tiles.find((t) => t.key === 'when');
   const whenDetail = nextMeetingDate
-    ? formatRepeats(hit, copy)
+    ? isLastMeeting
+      ? ''
+      : formatRepeats(nextMeetingDate, hit.meetingFrequency, copy)
     : whenTile?.detail;
   const hasFaces = leaders.length > 0;
   // The route reuses this component across groups, so remember which one was sent.
@@ -1008,8 +1013,14 @@ export function GroupSingleV2Page({
 }: {
   loaderData: LoaderReturnType;
 }) {
-  const { group, nextMeetingDate, groupSize, areaMap, formStartedAt } =
-    loaderData;
+  const {
+    group,
+    nextMeetingDate,
+    isLastMeeting,
+    groupSize,
+    areaMap,
+    formStartedAt,
+  } = loaderData;
   // `?lang=es` shows the page's own text in Spanish, like the finder
   // (CFDP-4667). Group content from Rock stays as entered.
   const [searchParams] = useSearchParams();
@@ -1021,6 +1032,7 @@ export function GroupSingleV2Page({
         <GroupSingleV2Content
           hit={group}
           nextMeetingDate={nextMeetingDate}
+          isLastMeeting={isLastMeeting}
           groupSize={groupSize}
           areaMap={areaMap}
           formStartedAt={formStartedAt}
