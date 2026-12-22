@@ -90,12 +90,15 @@ vi.mock('react-instantsearch', async () => {
 
 import { NavbarVisibilityProvider } from '~/providers/navbar-visibility-context';
 
+import { LOCATION_PROMPT_SEEN_KEY } from '../../v2/location-prompt-seen';
 import { GroupSearch } from '../group-search.partial';
 
 describe('GroupSearch client search params', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     localStorage.clear();
+    // Not a first visit, so the location pop-up doesn't cover the page.
+    localStorage.setItem(LOCATION_PROMPT_SEEN_KEY, 'true');
     // The 2.0 header constructs one with `new`.
     vi.stubGlobal(
       'IntersectionObserver',
@@ -243,4 +246,69 @@ describe('GroupSearch client search params', () => {
     await waitFor(() => expect(lastConfigure().query).toBe('sprots'));
     expect(lastConfigure()).not.toHaveProperty('typoTolerance');
   });
+
+  it.each([
+    { flag: 'on', groupFinderV2: true },
+    { flag: 'off', groupFinderV2: false },
+  ])(
+    'offers location on the first visit only with the flag on ($flag)',
+    async ({ groupFinderV2 }) => {
+      localStorage.clear();
+      vi.stubGlobal('navigator', {
+        ...navigator,
+        userAgent: navigator.userAgent,
+        geolocation: {
+          getCurrentPosition: (
+            ok: (position: {
+              coords: { latitude: number; longitude: number };
+            }) => void,
+          ) => ok({ coords: { latitude: 26.9, longitude: -80.1 } }),
+        },
+      });
+      mocks.loaderData = {
+        ALGOLIA_APP_ID: 'app',
+        ALGOLIA_SEARCH_API_KEY: 'key',
+        algoliaIndexes: { groups: 'test_groups', locations: 'test_locations' },
+        serverState: { initialResults: {} },
+        minMaxAgeValues: [],
+        campusCityByName: {},
+        campusGeoByName: {},
+        googleMapsBrowserKey: null,
+        showGroupsLaunchNotify: false,
+        groupFinderV2,
+        popularSearches: ['Prayer'],
+      };
+      const router = createMemoryRouter(
+        [
+          {
+            path: '/group-finder',
+            element: (
+              <NavbarVisibilityProvider>
+                <GroupSearch />
+              </NavbarVisibilityProvider>
+            ),
+          },
+        ],
+        { initialEntries: ['/group-finder'] },
+      );
+      render(<RouterProvider router={router} />);
+      await waitFor(() => expect(mocks.configure).toHaveBeenCalled());
+
+      if (!groupFinderV2) {
+        expect(screen.queryByText('See groups closest to you')).toBeNull();
+        return;
+      }
+      fireEvent.click(
+        await screen.findByRole('button', { name: 'Use my location' }),
+      );
+      // The search gets the location, which is what puts miles on the cards.
+      await waitFor(() =>
+        expect(mocks.configure.mock.calls.at(-1)![0].aroundLatLng).toBe(
+          '26.9, -80.1',
+        ),
+      );
+      // Showing distances must not hide groups past the 10-mile default.
+      expect(mocks.configure.mock.calls.at(-1)![0].aroundRadius).toBe('all');
+    },
+  );
 });
