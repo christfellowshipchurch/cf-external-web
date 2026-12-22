@@ -165,7 +165,8 @@ export function TalkToTeamForm({
 
   return (
     <section className={cn('md:bg-[#e6f4fa]', FORM_INK)}>
-      <div className='md:content-padding md:py-16 lg:py-20'>
+      {/* content-padding's desktop margins; it has no md: variant, and phones go edge to edge. */}
+      <div className='md:px-12 md:py-16 lg:px-[4.5rem] lg:py-20'>
         <div className='mx-auto grid max-w-screen-content md:grid-cols-[1fr_minmax(0,560px)] md:gap-12 lg:gap-20'>
           <div className='content-padding flex flex-col gap-4 bg-[#e6f4fa] pb-8 pt-5 md:bg-transparent md:px-0 md:pt-0'>
             <Link
@@ -271,14 +272,21 @@ export function TalkToTeamForm({
               </FormField>
               <FormField
                 id='talk-hopingFor'
-                label='What are you hoping for?'
+                label={
+                  <>
+                    What are you hoping for?{' '}
+                    <span className={cn('text-sm font-normal', FORM_MUTED)}>
+                      Optional
+                    </span>
+                  </>
+                }
                 error={errors.hopingFor}
               >
                 <textarea
                   {...fieldProps('hopingFor')}
                   rows={4}
                   maxLength={HOPING_FOR_MAX_LENGTH}
-                  placeholder='Like a Bible study near me on Tuesday nights'
+                  placeholder='For example: a Bible study on Tuesday or Thursday nights'
                   className={cn(
                     formInputClass(!!errors.hopingFor),
                     'h-auto min-h-[120px] resize-y py-3 leading-[1.4]',
