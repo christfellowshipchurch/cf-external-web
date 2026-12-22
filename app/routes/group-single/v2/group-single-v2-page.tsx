@@ -289,7 +289,7 @@ function LeaderFaces({ hit, size }: { hit: GroupType; size: 48 | 72 }) {
           src={leaderPhotoUrl(leader.photo?.sources?.[0]?.uri, size * 3)}
           alt={leader.firstName || leader.lastName}
           initials={getLeaderInitials(leader)}
-          style={{ width: size, height: size, fontSize: size / 3 }}
+          style={{ width: size, height: size, fontSize: size * 0.28 }}
           className={cn(
             'rounded-full border-[3px] border-white',
             i > 0 && '-ml-3.5',
