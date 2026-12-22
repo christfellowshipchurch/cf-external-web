@@ -1,6 +1,8 @@
-import type { ShouldRevalidateFunction } from 'react-router';
+import { useLoaderData, type ShouldRevalidateFunction } from 'react-router';
 
 import { ClassFinderPage } from './finder/class-finder';
+import type { LoaderReturnType } from './finder/loader';
+import { ClassFinderV2Page } from './v2/class-finder-v2';
 
 export { loader } from './finder/loader';
 export { meta } from './meta';
@@ -22,4 +24,8 @@ export const shouldRevalidate: ShouldRevalidateFunction = ({
   return defaultShouldRevalidate;
 };
 
-export default ClassFinderPage;
+// Groups Finder 2.0 flag (GROUP_FINDER_V2): the current page stays the default.
+export default function ClassFinderRoute() {
+  const { groupFinderV2 } = useLoaderData<LoaderReturnType>();
+  return groupFinderV2 ? <ClassFinderV2Page /> : <ClassFinderPage />;
+}

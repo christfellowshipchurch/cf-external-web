@@ -3,6 +3,7 @@ import type { LoaderFunctionArgs } from 'react-router';
 import { AuthenticationError } from '~/lib/.server/error-types';
 import { createAuditedServerAlgoliaClient } from '~/lib/.server/algolia-request-audit.server';
 import { getServerAlgoliaIndexes } from '~/lib/.server/algolia-indexes.server';
+import { isGroupFinderV2Enabled } from '~/lib/.server/feature-flags';
 import { fetchDefinedValues } from '~/lib/.server/rock-defined-values';
 import { createImageUrlFromGuid } from '~/lib/utils';
 import type { AlgoliaIndexMap } from '~/lib/algolia-indexes';
@@ -31,6 +32,8 @@ export type LoaderReturnType = {
    * shows the ones with no Algolia hit (`interest-only-class-cards.ts`).
    */
   interestOnlyHits: ClassHitType[];
+  /** Groups Finder 2.0 flag; renders the new class pages when true. */
+  groupFinderV2: boolean;
 };
 
 /** Rock Classes Defined Type (387) id used to source "I'm Interested" classes. */
@@ -122,5 +125,6 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     serverState,
     rockCoverImagesByPath,
     interestOnlyHits,
+    groupFinderV2: isGroupFinderV2Enabled(),
   } satisfies LoaderReturnType);
 };

@@ -6,6 +6,7 @@ Groups Finder 2.0 (epic CFDP-4594) ships to `main` behind one flag, so each Tier
 
 - The flag is the `GROUP_FINDER_V2` env var, read by `isGroupFinderV2Enabled()` in `app/lib/.server/feature-flags.ts`.
 - Loaders pass it to components as `groupFinderV2: boolean`. Today that's the finder (`group-finder/loader.tsx`) and the group detail page (`group-single/loader.tsx`). The About groups page (`groups/loader.ts`, CFDP-4607) has no old page, so with the flag off its loader sends `/groups` to `/group-finder` with a 302, which replaces the 301 that used to be in `vercel.json`.
+- The class finder (`class-finder/finder/loader.tsx`) and class page (`class-finder/class-single/loader.tsx`) use the same flag for the Classes and Workshops redesign (CFDP-4693), so they launch and roll back with Groups Finder 2.0. Their new pages are `class-finder/v2/class-finder-v2.tsx` and `class-finder/class-single/v2/class-single-v2-page.tsx`. The redesign tickets should get a class's next session, formats, languages and workshop details from `class-finder/v2/class-facts.ts`.
 - Components never read `process.env`. Each Tier 1 ticket renders its new UI only when `groupFinderV2` is true, and leaves the current UI unchanged when it is false.
 
 | `GROUP_FINDER_V2`        | Result                                                                                                                                                                                      |
@@ -56,13 +57,13 @@ The domain is assigned to the branch in Vercel (Project → Domains → Git bran
 
 1. Set `GROUP_FINDER_V2=true` and `GOOGLE_MAPS_BROWSER_API_KEY` for Production on Vercel.
 2. Redeploy production. Env changes only apply to new deploys.
-3. Check `/group-finder` and a group detail page.
+3. Check `/group-finder`, a group detail page, `/class-finder` and a class page.
 
 No cache invalidation is needed: the flag is read on every request and isn't cached. Algolia and Rock data the finder reads are unaffected.
 
 ## Rollback
 
-Set `GROUP_FINDER_V2=false` (or delete it) for Production on Vercel and redeploy. The old finder renders again.
+Set `GROUP_FINDER_V2=false` (or delete it) for Production on Vercel and redeploy. The old finder and class pages render again.
 
 ## After launch
 
