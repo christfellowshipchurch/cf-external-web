@@ -307,6 +307,8 @@ describe('GroupSearch client search params', () => {
           '26.9, -80.1',
         ),
       );
+      // Showing distances must not hide groups past the 10-mile default.
+      expect(mocks.configure.mock.calls.at(-1)![0].aroundRadius).toBe('all');
     },
   );
 });

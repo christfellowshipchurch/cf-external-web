@@ -75,6 +75,7 @@ import {
   buildGroupFinderV2HardParams,
   getGroupFinderRadius,
   isNoLimitRadius,
+  NO_LIMIT_RADIUS,
 } from '../v2/hard-search-params';
 import { GroupFinderDistanceControl } from '../v2/components/distance-control.component';
 import { LocationPrompt } from '../v2/components/location-prompt.component';
@@ -382,13 +383,10 @@ export const GroupSearch = () => {
           label: urlState.place ?? copy.distance.yourLocation,
         }
       : null;
-  const setStartingPoint = (point: StartingPoint | null) =>
-    updateV2UrlState({
-      lat: point?.lat,
-      lng: point?.lng,
-      place: point?.label,
-    });
   const radius = getGroupFinderRadius(urlState);
+  // The location pop-up only promises distances, so it doesn't bring in the
+  // default limit, which could hide every group. A radius in the URL stays.
+  const promptRadius = urlState.radius ?? NO_LIMIT_RADIUS;
   const onlineOnly = Boolean(urlState.onlineOnly);
   const campusOnly = Boolean(urlState.campusOnly);
 
@@ -437,7 +435,13 @@ export const GroupSearch = () => {
             startingPoint={startingPoint}
             radius={radius}
             onlineOnly={onlineOnly}
-            onStartingPointChange={setStartingPoint}
+            onStartingPointChange={(point) =>
+              updateV2UrlState({
+                lat: point?.lat,
+                lng: point?.lng,
+                place: point?.label,
+              })
+            }
             onRadiusChange={(next) => updateV2UrlState({ radius: next })}
             onOnlineOnlyChange={(next) =>
               updateV2UrlState({ onlineOnly: next || undefined })
@@ -553,9 +557,16 @@ export const GroupSearch = () => {
           <LocationPrompt
             apiKey={googleMapsBrowserKey}
             startingPoint={startingPoint}
-            radiusMiles={isNoLimitRadius(radius) ? null : radius}
+            radiusMiles={isNoLimitRadius(promptRadius) ? null : promptRadius}
             onlineOnly={onlineOnly}
-            onStartingPointChange={setStartingPoint}
+            onStartingPointChange={(point) =>
+              updateV2UrlState({
+                lat: point.lat,
+                lng: point.lng,
+                place: point.label,
+                radius: promptRadius,
+              })
+            }
           />
         </>
       )}
