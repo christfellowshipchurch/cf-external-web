@@ -4,7 +4,7 @@ import { useFetcher } from 'react-router';
 import { cn } from '~/lib/utils';
 import Icon from '~/primitives/icon';
 import type { GroupFinderNotifyLoaderData } from '~/routes/group-finder-notify/loader';
-import { formatCampusLabel } from '~/routes/group-finder/v2/components/group-hit-v2.component';
+import { formatCampusLabel } from '~/routes/group-finder/v2/group-campuses';
 
 import { formInputClass } from './form-field.component';
 

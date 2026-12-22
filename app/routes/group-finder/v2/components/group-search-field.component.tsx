@@ -13,37 +13,41 @@ export function GroupSearchField({
   query,
   onOpen,
   onClear,
-  variant = 'bar',
+  variant = 'row',
+  autoFocus = false,
 }: {
   query: string | undefined;
   onOpen: () => void;
   /** Shown as an ✕ while a search is on. */
   onClear?: () => void;
   /**
-   * `hero`: the larger field in the desktop page header. `row`: the
-   * full-width field that replaces the desktop title while a search is on.
+   * `hero`: the larger field in the desktop page header. `row`: the field in
+   * the search header (`GroupSearchHeader`) while a search is on.
    */
-  variant?: 'bar' | 'hero' | 'row';
+  variant?: 'hero' | 'row';
+  /** Takes focus when it appears, as when the desktop search screen closes. */
+  autoFocus?: boolean;
 }) {
   const copy = useGroupFinderCopy();
   const current = query?.trim();
   const openButtonRef = useRef<HTMLButtonElement>(null);
-  const isHero = variant !== 'bar';
 
   return (
     <div
       className={cn(
         'flex items-center rounded-full border-[1.5px] border-[#D9E2E8] bg-white focus-within:border-ocean',
         variant === 'hero' && 'h-14 w-[360px] shrink-0 px-[18px] lg:w-[480px]',
-        variant === 'row' && 'h-[52px] min-w-0 flex-1 px-[18px]',
-        variant === 'bar' && 'h-12 w-full shrink-0 px-4',
+        variant === 'row' &&
+          'h-[52px] min-w-0 flex-1 pl-4 pr-3.5 max-[390px]:h-11 max-[390px]:px-3',
       )}
     >
       <button
         ref={openButtonRef}
         type='button'
         onClick={onOpen}
-        aria-haspopup='dialog'
+        autoFocus={autoFocus}
+        // The desktop field opens the search screen in the page (CFDP-4689).
+        aria-haspopup={variant === 'row' ? 'dialog' : undefined}
         aria-label={
           current ? copy.searchField.current(current) : copy.header.searchGroups
         }
@@ -51,17 +55,17 @@ export function GroupSearchField({
       >
         <Icon
           name='searchAlt'
-          size={isHero ? 22 : 18}
+          size={variant === 'hero' ? 22 : 20}
           className='shrink-0 text-text-primary'
         />
         <span
           className={cn(
             'truncate text-base',
-            current ? 'text-text-primary' : 'text-[#9AA3AB]',
+            current ? 'font-semibold text-text-primary' : 'text-[#9AA3AB]',
           )}
         >
           {current ||
-            (isHero
+            (variant === 'hero'
               ? copy.searchField.placeholderHero
               : copy.searchField.placeholder)}
         </span>

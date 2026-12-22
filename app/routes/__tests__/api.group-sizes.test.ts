@@ -50,12 +50,20 @@ describe('group sizes route (CFDP-4608)', () => {
     ['a negative id', '?ids=-4'],
     [
       'more than one page of ids',
-      `?ids=${Array.from({ length: 13 }, (_, i) => i + 1).join(',')}`,
+      `?ids=${Array.from({ length: 25 }, (_, i) => i + 1).join(',')}`,
     ],
   ])('rejects %s without reading Rock', async (_label, query) => {
     const res = await run(query);
     expect(res.status).toBe(400);
     expect(mockFetchGroupSizes).not.toHaveBeenCalled();
+  });
+
+  it('takes a full page of 24 cards in one read', async () => {
+    mockFetchGroupSizes.mockResolvedValue({});
+    const ids = Array.from({ length: 24 }, (_, i) => i + 1);
+    const res = await run(`?ids=${ids.join(',')}`);
+    expect(res.status).toBe(200);
+    expect(mockFetchGroupSizes).toHaveBeenCalledWith(ids, { publicOnly: true });
   });
 
   it('answers 502 when Rock fails, so the cards hide the range', async () => {

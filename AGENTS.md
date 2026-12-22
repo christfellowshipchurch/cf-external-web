@@ -84,6 +84,7 @@ It deploys to Vercel. `react-router.config.ts` adds the Vercel preset when `VERC
 - Rock CMS HTML is sanitised with `sanitizeCmsHtml` (`app/lib/sanitize.ts`, DOMPurify) before render. `pnpm-workspace.yaml` pins `jsdom` to 26.1.0 because newer jsdom crashes on Vercel.
 - `/rock-page` embeds allow-listed Rock pages directly in an iframe (`validate-rock-url.ts`: HTTPS, `rock.christfellowship.church` only). There is no server-side Rock proxy: it served any Rock URL as HTML on our origin, so it was removed.
 - Algolia index names come from `getAlgoliaIndexes` (`app/lib/algolia-indexes.ts`): `{env}_webv3_{name}`, env from `ALGOLIA_INDEX_ENV`. `ALGOLIA_APP_ID` and `ALGOLIA_SEARCH_API_KEY` are the only env values meant for the browser.
+- Group finder search synonyms: `docs/architecture/group-search-synonyms.json` is the approved list. The popular-search counter also knows count-only words (`COUNT_ONLY_WORDS` in `group-finder/v2/popular-searches.ts`) that deviate from it on purpose and never change results; read "Count-only terms" in `group-search-synonyms.md` before changing either.
 - Tests: Vitest with jsdom for everything (`vitest.setup.ts`), next to the code or in `__tests__/`. Render router components with `renderWithRouter` from `app/test-utils/render.tsx`.
 
 ## Don't

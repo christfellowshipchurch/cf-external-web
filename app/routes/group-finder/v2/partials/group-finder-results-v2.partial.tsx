@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 
 import { cn } from '~/lib/utils';
-import { GROUP_FINDER_LOADER_HITS_PER_PAGE } from '../../components/build-group-finder-algolia-search';
+import { GROUP_FINDER_V2_HITS_PER_PAGE } from '../../components/build-group-finder-algolia-search';
 import type { LoaderReturnType } from '../../loader';
 import type { GroupType } from '../../types';
 import type { GroupCardTagFilters } from '../group-card-tags';
@@ -100,7 +100,13 @@ export function GroupFinderResultsV2({
           {view === 'error' ? (
             <GroupFinderLoadError onRetry={retry} />
           ) : view === 'empty' ? (
+            // The message leads; a related group, if any, comes after the
+            // help card (CFDP-4689).
             <div className='flex flex-col gap-10'>
+              <GroupFinderNoResults
+                query={query}
+                onAdjustFilters={onAdjustFilters}
+              />
               {query?.trim() && searchClosestMatchHits.length > 0 && (
                 <section aria-labelledby='group-search-closest-match'>
                   <h2
@@ -124,10 +130,6 @@ export function GroupFinderResultsV2({
                   </div>
                 </section>
               )}
-              <GroupFinderNoResults
-                query={query}
-                onAdjustFilters={onAdjustFilters}
-              />
             </div>
           ) : view === 'skeleton' ? (
             <div
@@ -137,7 +139,7 @@ export function GroupFinderResultsV2({
             >
               {Array.from(
                 {
-                  length: groupHits.length || GROUP_FINDER_LOADER_HITS_PER_PAGE,
+                  length: groupHits.length || GROUP_FINDER_V2_HITS_PER_PAGE,
                 },
                 (_, i) => (
                   <GroupHitSkeleton key={i} />
