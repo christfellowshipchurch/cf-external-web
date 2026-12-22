@@ -5,6 +5,7 @@ import { algoliasearch } from 'algoliasearch';
 
 import { AuthenticationError } from '~/lib/.server/error-types';
 import { getServerAlgoliaIndexes } from '~/lib/.server/algolia-indexes.server';
+import { isGroupFinderV2Enabled } from '~/lib/.server/feature-flags';
 import type { RockContentChannelItem } from '~/lib/types/rock-types';
 import { createImageUrlFromGuid } from '~/lib/utils';
 import type { GroupType } from '~/routes/group-finder/types';
@@ -44,6 +45,8 @@ export type LoaderReturnType = {
   isInterestEnabled: boolean;
   /** Rock Defined Value GUID for this class — passed as `classPreference` member attribute on sign-up. */
   classDefinedValueGuid: string;
+  /** Groups Finder 2.0 flag; renders the new class pages when true. */
+  groupFinderV2: boolean;
 };
 
 /**
@@ -263,5 +266,6 @@ export async function loader({ params, request }: LoaderFunctionArgs) {
     heroCoverImageUri,
     isInterestEnabled,
     classDefinedValueGuid,
+    groupFinderV2: isGroupFinderV2Enabled(),
   };
 }

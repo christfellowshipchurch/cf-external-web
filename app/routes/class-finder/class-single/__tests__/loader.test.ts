@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { loader } from '../loader';
 
 vi.mock('~/lib/.server/rock-defined-values', () => ({
@@ -175,4 +175,25 @@ describe('class-single loader — hero fields (Rock-first, Algolia fallback)', (
     expect(result.heroSummary).toBe('');
     expect(result.heroCoverImageUri).toBe('');
   });
+});
+
+describe('class-single loader — GROUP_FINDER_V2 flag', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it.each([
+    ['true', true],
+    ['false', false],
+  ])(
+    'returns groupFinderV2 for GROUP_FINDER_V2=%s',
+    async (value, expected) => {
+      vi.stubEnv('GROUP_FINDER_V2', value);
+      mockFetchClass.mockResolvedValueOnce([]);
+
+      const result = await loader(makeParams('some-class'));
+
+      expect(result.groupFinderV2).toBe(expected);
+    },
+  );
 });
