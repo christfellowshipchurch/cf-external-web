@@ -1,6 +1,10 @@
 import * as Dialog from '@radix-ui/react-dialog';
 import type { ReactNode } from 'react';
-import { useInstantSearch, useRefinementList } from 'react-instantsearch';
+import {
+  useInstantSearch,
+  useRefinementList,
+  useStats,
+} from 'react-instantsearch';
 
 import { cn } from '~/lib/utils';
 import { Icon } from '~/primitives/icon/icon';
@@ -17,6 +21,7 @@ import {
   type GroupFilterOption,
 } from '../group-filter-options';
 import { useGroupFinderCopy } from '../group-finder-copy';
+import type { SoftFilterResultFields } from '../soft-filter-search-client';
 
 /**
  * Groups Finder 2.0 "Group filters": a full-screen sheet on mobile and a
@@ -186,18 +191,31 @@ export function GroupFiltersPanel({
 }
 
 /**
- * No count: 2.0 picks rank groups instead of removing them, so a count would
- * grow as people pick more and read as the opposite of filtering.
+ * Closes the panel. Shows the same count as the results behind it: every
+ * group listed, including ones that meet only some picks.
  */
 function ShowGroupsButton({ onClick }: { onClick: () => void }) {
-  const copy = useGroupFinderCopy();
+  const t = useGroupFinderCopy().filtersPanel;
+  const { nbHits } = useStats();
+  const { results, status } = useInstantSearch();
+  const { closestMatch } = (results ?? {}) as SoftFilterResultFields;
+  // Until a first search answers, 0 hits means "not known yet".
+  const isUnknown =
+    status === 'error' ||
+    !results ||
+    (results as { __isArtificial?: boolean }).__isArtificial;
+  const label = isUnknown
+    ? t.showGroups
+    : closestMatch || nbHits === 0
+      ? t.seeClosestMatch
+      : t.showGroupCount(nbHits);
   return (
     <button
       type='button'
       onClick={onClick}
       className='flex min-h-14 w-full items-center justify-center gap-2 rounded-xl bg-ocean px-6 text-lg font-bold text-white transition-colors hover:bg-navy'
     >
-      {copy.filtersPanel.showGroups}
+      {label}
       <Icon name='arrowRight' size={20} />
     </button>
   );

@@ -4,6 +4,11 @@ import { cn, withRockGetImageSizing } from '~/lib/utils';
 import Icon from '~/primitives/icon';
 import type { GroupType } from '../../types';
 import {
+  campusListLabel,
+  formatCampusLabel,
+  isEspanolCampus,
+} from '../group-campuses';
+import {
   type GroupCardTagFilters,
   type GroupCardTagState,
   getGroupCardTags,
@@ -141,48 +146,6 @@ function tagStateLabel(state: GroupCardTagState, copy: GroupFinderCopy) {
 }
 
 /**
- * Campus label for Groups Finder 2.0 (Austin's Figma note: always say
- * "Campus"): "Port St. Lucie" -> "Port St. Lucie Campus", "Online" and
- * the groups index's "Online (CF Everywhere)" -> "Christ Fellowship Online".
- * `short`, for pills and the campus list, uses shorter names that fit on one
- * line: "CFE Royal Palm", "CFE Palm Beach Gardens" and "CF Online".
- */
-/** "Online" or the index's "Online (CF Everywhere)". */
-export function isOnlineCampus(campusName: string | null | undefined): boolean {
-  return /^online\b/i.test(campusName?.trim() ?? '');
-}
-
-export function formatCampusLabel(
-  campusName: string,
-  { short = false }: { short?: boolean } = {},
-): string {
-  const name = campusName?.trim() ?? '';
-  if (isOnlineCampus(name)) {
-    return short ? 'CF Online' : 'Christ Fellowship Online';
-  }
-  if (short && name.includes('Español')) {
-    return SHORT_CAMPUS_LABELS[name] ?? formatGroupHitCampusName(name);
-  }
-  if (!name || /\bcampus\b|\bonline\b/i.test(name)) return name;
-  return `${name} Campus`;
-}
-
-/** Short Español campus names (Leo, Dec 11; design can revisit). */
-const SHORT_CAMPUS_LABELS: Record<string, string> = {
-  'Christ Fellowship Español Royal Palm Beach': 'CFE Royal Palm',
-  'Christ Fellowship Español Palm Beach Gardens': 'CFE Palm Beach Gardens',
-};
-
-/** Spanish campuses use a long "Christ Fellowship Español …" label; shorten to "CFE …" on cards. */
-function formatGroupHitCampusName(campusName: string): string {
-  const marker = 'Español';
-  const i = campusName.indexOf(marker);
-  if (i === -1) return campusName;
-  const afterMarker = campusName.slice(i + marker.length).trim();
-  return afterMarker ? `CFE ${afterMarker}` : 'CFE';
-}
-
-/**
  * City for the location line: the group's own meeting city when set
  * (`meetingLocation` is "City, FL 33458"), else the campus city, else the
  * campus name itself.
@@ -193,8 +156,10 @@ function groupHitCityLabel(
 ): string {
   const meetingCity = (hit.meetingLocation || '').split(',')[0]?.trim();
   if (meetingCity) return meetingCity;
+  const campusName = hit.campusName || '';
   return (
-    campusCityByName[hit.campusName] ?? formatGroupHitCampusName(hit.campusName)
+    campusCityByName[campusName] ??
+    (isEspanolCampus(campusName) ? campusListLabel(campusName) : campusName)
   );
 }
 
@@ -495,6 +460,7 @@ export function GroupHitV2({
   );
   const campusLabel = formatCampusLabel(hit.campusName || '', { short: true });
   const groupSize = useGroupSize(hit.groupId);
+  const groupSizeLoading = groupSize === undefined && !!hit.groupId;
 
   return (
     <Link
@@ -598,6 +564,9 @@ export function GroupHitV2({
             className={cn(
               'flex items-center gap-[7px] rounded-full border-[1.5px] py-1.5 pl-2.5 pr-3.5 text-[15px] font-bold leading-[1.3]',
               styles.accent,
+              // Above the size line, long names can run over the arrow; the
+              // margin keeps the two apart.
+              (groupSize || groupSizeLoading) && '-mr-12 mb-1.5',
             )}
           >
             <Icon name='usersSolid' size={18} color='currentColor' />
@@ -615,7 +584,7 @@ export function GroupHitV2({
           >
             {copy.card.sizes[groupSize]}
           </p>
-        ) : groupSize === undefined && hit.groupId ? (
+        ) : groupSizeLoading ? (
           // Holds the range's line while it loads, so the card doesn't jump.
           <span
             aria-hidden
