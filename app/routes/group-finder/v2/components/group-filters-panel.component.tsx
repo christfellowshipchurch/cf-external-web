@@ -15,6 +15,7 @@ import {
   LANGUAGE_OPTIONS,
   MEETING_DAY_OPTIONS,
   MEETING_FREQUENCY_OPTIONS,
+  MEETING_TIME_OF_DAY_OPTIONS,
   PEOPLE_WHO_ARE_OPTIONS,
   TOPIC_BANDS,
   type AppliedFilterChip,
@@ -166,6 +167,13 @@ export function GroupFiltersPanel({
                 <TileGroup
                   attribute='meetingFrequency'
                   options={MEETING_FREQUENCY_OPTIONS}
+                />
+              </FacetField>
+              <FacetField label={t.timeOfDay}>
+                <TileGroup
+                  attribute='meetingTimeOfDay'
+                  options={MEETING_TIME_OF_DAY_OPTIONS}
+                  optionIcons={TIME_OF_DAY_ICONS}
                 />
               </FacetField>
             </FilterSection>
@@ -340,12 +348,22 @@ function TopicBand({
   );
 }
 
+/** Figma's icon above each Time of day tile (3599-1918). */
+const TIME_OF_DAY_ICONS: Record<string, keyof typeof icons> = {
+  Morning: 'sunrise',
+  Afternoon: 'sun',
+  Evening: 'moon',
+};
+
 function TileGroup({
   attribute,
   options,
+  optionIcons,
 }: {
   attribute: string;
   options: GroupFilterOption[];
+  /** Icon per option value, shown above its label. */
+  optionIcons?: Record<string, keyof typeof icons>;
 }) {
   const copy = useGroupFinderCopy();
   const { isOn, toggle, shown } = useFacetToggle(attribute);
@@ -360,8 +378,13 @@ function TileGroup({
           className={cn(
             optionButton,
             'min-h-12 rounded-xl px-2 py-2 text-sm font-bold',
+            optionIcons &&
+              'flex min-h-[76px] flex-col items-center justify-center gap-1.5',
           )}
         >
+          {optionIcons?.[option.value] && (
+            <Icon name={optionIcons[option.value]} size={22} />
+          )}
           {copy.optionLabel(option)}
         </button>
       ))}

@@ -1,3 +1,5 @@
+import type { GroupSize } from './v2/group-size';
+
 // Image source structure
 export interface ImageSource {
   sources: {
@@ -101,6 +103,12 @@ export interface GroupType {
   /** Topic tags from Algolia (array of strings). */
   topics: string[];
   minMaxAge: string;
+  /**
+   * Member range from the groups sync (CFDP-4652). Missing on records not yet
+   * reindexed; the card checks the value and reads Rock when it's missing or
+   * unknown.
+   */
+  memberSizeRange?: GroupSize;
   _geoloc: { lat: number | ''; lng: number | '' } | null;
   /** Present when getRankingInfo is true and aroundLatLng is set; distance in meters from search point. */
   _rankingInfo?: {
