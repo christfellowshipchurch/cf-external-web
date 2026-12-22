@@ -53,19 +53,24 @@ function subscribe(listener: () => void) {
 }
 
 /**
- * A card's member range: undefined while loading (and on the server), null
- * when there's none to show.
+ * A card's member range: the hit's `memberSizeRange` when it's a known range
+ * (CFDP-4663). Otherwise it's read from `/api/group-sizes`: undefined while
+ * loading (and on the server), null when there's none to show.
  */
 export function useGroupSize(
   groupId: number | undefined,
+  memberSizeRange?: unknown,
 ): GroupSize | null | undefined {
-  const id = Number.isInteger(groupId) && groupId! > 0 ? groupId! : null;
+  const indexed = isGroupSize(memberSizeRange) ? memberSizeRange : null;
+  const id =
+    !indexed && Number.isInteger(groupId) && groupId! > 0 ? groupId! : null;
   useEffect(() => {
     if (id != null) request(id);
   }, [id]);
-  return useSyncExternalStore(
+  const fetched = useSyncExternalStore(
     subscribe,
     () => (id == null ? null : sizes.get(id)),
     () => undefined,
   );
+  return indexed ?? fetched;
 }

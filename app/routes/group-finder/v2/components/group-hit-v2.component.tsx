@@ -452,7 +452,7 @@ export function GroupHitV2({
       : [],
   );
   const campusLabel = formatCampusLabel(hit.campusName || '', { short: true });
-  const groupSize = useGroupSize(hit.groupId);
+  const groupSize = useGroupSize(hit.groupId, hit.memberSizeRange);
   const groupSizeLoading = groupSize === undefined && !!hit.groupId;
 
   return (
