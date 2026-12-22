@@ -1,0 +1,142 @@
+{% comment %}
+  Groups and Classes Dashboard 2.0 (Rock page 6214), HTML Content block in the Main zone.
+  Source of truth is Rock; this copy is kept in cf-external-web for review and history.
+  See docs/architecture/group-finder-dashboard.md.
+{% endcomment %}
+{% assign remind = 12986 | FromCache:'DefinedValue' %}
+{% assign showFrom = remind | Attribute:'ShowFrom','RawValue' %}
+{% assign showUntil = remind | Attribute:'ShowUntil','RawValue' %}
+{% assign remindState = 'off' %}
+{% if remind.IsActive %}
+  {% assign remindState = 'on' %}
+  {% if showFrom != '' %}
+    {% assign minutesSinceStart = showFrom | DateDiff:'Now','m' %}
+    {% if minutesSinceStart < 0 %}{% assign remindState = 'scheduled' %}{% endif %}
+  {% endif %}
+  {% if showUntil != '' %}
+    {% assign minutesUntilEnd = 'Now' | DateDiff:showUntil,'m' %}
+    {% if minutesUntilEnd < 0 %}{% assign remindState = 'ended' %}{% endif %}
+  {% endif %}
+{% endif %}
+{% assign topicType = 629 | FromCache:'DefinedType' %}
+{% assign peopleWhoType = 626 | FromCache:'DefinedType' %}
+
+{% comment %}
+  RockNextGen hides icons inside .panel-title, so each box's icon sits beside the title in .gf-icon.
+{% endcomment %}
+<style>
+  .gf-icon { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; width: 36px; height: 36px; margin-right: 12px; border-radius: 8px; background: var(--color-primary-soft); color: var(--color-primary); font-size: 17px; }
+</style>
+
+<h2 class="my-4 text-xxl">Group Finder</h2>
+
+<h3 class="mt-6 text-lg text-muted">Filter Settings</h3>
+<div class="row">
+  <div class="col-md-6">
+    <div class="panel panel-block">
+      <div class="panel-heading"><span class="gf-icon"><i class="fa fa-tags"></i></span><h3 class="panel-title">Interests (Group Topics)</h3></div>
+      <div class="panel-body">
+        <p>The <strong>Interests</strong> filter buttons and the topic tags on group cards.</p>
+        <table class="table table-condensed">
+          <thead><tr><th>Topic</th><th>Topic category</th><th>Practice tag</th><th>Spanish</th></tr></thead>
+          <tbody>
+          {% for topic in topicType.DefinedValues %}{% if topic.IsActive %}
+            {% assign band = topic | Attribute:'TopicCategory' %}
+            <tr>
+              <td>{{ topic.Value }}</td>
+              <td>{% if band != '' %}{{ band }}{% else %}<span class="text-muted">Not on the filter</span>{% endif %}</td>
+              <td>{{ topic | Attribute:'IsPracticeTag' }}</td>
+              <td>{{ topic | Attribute:'SpanishLabel' }}</td>
+            </tr>
+          {% endif %}{% endfor %}
+          </tbody>
+        </table>
+        <ul class="small text-muted py-4">
+          <li><strong>Topic Category</strong>: the group of buttons the topic shows under. Blank keeps it off the Interests filter; it still shows as a tag on group cards.</li>
+          <li><strong>Practice Tag</strong>: Yes means the tag never shows crossed out (&#10005;) on a group card when someone's search didn't include it.</li>
+          <li><strong>Spanish Label</strong>: how the topic reads when the finder is in Spanish.</li>
+          <li>Untick <strong>Active</strong> to take a topic off the website. A new or renamed topic finds groups after the next groups sync to website search.</li>
+        </ul>
+        <a href="/page/2638?definedTypeId=629" class="btn btn-primary"><i class="fa fa-pencil"></i> Edit Interests</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-6">
+    <div class="panel panel-block">
+      <div class="panel-heading"><span class="gf-icon"><i class="fa fa-user-friends"></i></span><h3 class="panel-title">I want to meet people who are</h3></div>
+      <div class="panel-body">
+        <p>The <strong>"I want to meet people who are"</strong> filter buttons.</p>
+        <table class="table table-condensed">
+          <thead><tr><th>English Label</th><th>Spanish Label</th></tr></thead>
+          <tbody>
+          {% for option in peopleWhoType.DefinedValues %}{% if option.IsActive %}
+            {% assign englishLabel = option | Attribute:'FilterLabel' %}
+            {% if englishLabel == '' %}{% assign englishLabel = option.Value %}{% endif %}
+            <tr>
+              <td>{{ englishLabel }}</td>
+              <td>{{ option | Attribute:'SpanishLabel' }}</td>
+            </tr>
+          {% endif %}{% endfor %}
+          </tbody>
+        </table>
+        <ul class="small text-muted py-4">
+          <li><strong>English Label</strong>: the button text. When you edit an option it's the <strong>Filter Label</strong> field; blank uses the option's Value.</li>
+          <li><strong>Spanish Label</strong>: the button text when the finder is in Spanish.</li>
+          <li>Untick <strong>Active</strong> to take an option off the website.</li>
+        </ul>
+        <a href="/page/2638?definedTypeId=626" class="btn btn-primary"><i class="fa fa-pencil"></i> Edit Meet People Who</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<h3 class="mt-6 text-lg text-muted">Other Settings</h3>
+<div class="row">
+  <div class="col-md-6">
+    <div class="panel panel-block">
+      <div class="panel-heading"><span class="gf-icon"><i class="fa fa-bell"></i></span><h3 class="panel-title">Remind Me form</h3></div>
+      <div class="panel-body">
+        <p>
+          Status:
+          {% case remindState %}
+            {% when 'on' %}<span class="label label-success">On</span>{% if showUntil != '' %} until {{ showUntil | Date:'MMM d, yyyy h:mm tt' }}{% endif %}
+            {% when 'scheduled' %}<span class="label label-info">Scheduled</span> shows from {{ showFrom | Date:'MMM d, yyyy h:mm tt' }}
+            {% when 'ended' %}<span class="label label-warning">Off</span> its Show Until date passed ({{ showUntil | Date:'MMM d, yyyy' }}). Untick Active or set new dates.
+            {% else %}<span class="label label-default">Off</span>
+          {% endcase %}
+        </p>
+        <p>
+          When it's on, the Group Finder shows <em>"More groups available at our next launch."</em> with a
+          <strong>Remind me</strong> button, and the About Groups page offers the same reminder. People who sign up
+          are added to their campus's <strong>Semester Launch Interest</strong> group.
+        </p>
+        <p class="text-muted small">
+          To turn it on, open the list, click <strong>Remind Me Form</strong> and tick <strong>Active</strong>.
+          <strong>Show From</strong> and <strong>Show Until</strong> are optional: leave them blank to control it with Active alone.
+        </p>
+        <a href="/page/2638?definedTypeId=657" class="btn btn-primary"><i class="fa fa-pencil"></i> Edit Remind Me form</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-6">
+    <div class="panel panel-block">
+      <div class="panel-heading"><span class="gf-icon"><i class="fa fa-list"></i></span><h3 class="panel-title">Other lists leaders pick from</h3></div>
+      <div class="panel-body">
+        <p>
+          These lists set what group leaders and staff can pick on a group in Rock. The website's buttons for them
+          are fixed, so ask the Digital team before adding or renaming a value.
+        </p>
+        <a href="/page/2638?definedTypeId=625" class="btn btn-default">A group for (People Group Type)</a>
+        <a href="/page/2638?definedTypeId=628" class="btn btn-default">Meeting Location Type</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="alert alert-info">
+  Change what the website's Group Finder shows. Click a button to open a list, click a row to edit it,
+  and drag rows by the <i class="fa fa-bars"></i> handle to change their order on the website.
+  Changes reach the website within about 5 minutes.
+</div>

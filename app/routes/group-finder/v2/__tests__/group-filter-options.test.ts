@@ -6,6 +6,7 @@ import {
   type GroupFinderUrlState,
 } from '../../group-finder-url-state';
 import { getAppliedFilterChips } from '../group-filter-options';
+import { GROUP_FINDER_COPY } from '../group-finder-copy';
 
 const fromUrl = (search: string) =>
   parseGroupFinderUrlState(new URLSearchParams(search));
@@ -104,10 +105,54 @@ describe('getAppliedFilterChips', () => {
     expect(getAppliedFilterChips(state).map((c) => c.label)).toEqual([label]);
   });
 
+  it('lists time of day after how often, in Spanish too, and a shared link keeps it', () => {
+    const search =
+      'meetingFrequency=Weekly&meetingTimeOfDay=Evening&meetingTimeOfDay=Morning&topics=Prayer';
+    const state = fromUrl(search);
+    expect(getAppliedFilterChips(state).map((c) => c.label)).toEqual([
+      'Weekly',
+      'Evening',
+      'Morning',
+      'Prayer',
+    ]);
+    expect(
+      getAppliedFilterChips(state, GROUP_FINDER_COPY.es).map((c) => c.label),
+    ).toEqual(['Semanal', 'Noche', 'Mañana', 'Oración']);
+    expect(groupFinderUrlStateToParams(state).toString()).toBe(
+      'topics=Prayer&meetingFrequency=Weekly&meetingTimeOfDay=Evening&meetingTimeOfDay=Morning',
+    );
+    expect(removeChip(state, 'Evening')).toBe(
+      'topics=Prayer&meetingFrequency=Weekly&meetingTimeOfDay=Morning',
+    );
+  });
+
   it('removing the distance clears the starting point and radius together', () => {
     const state = fromUrl(
       'lat=26.8&lng=-80.1&place=Jupiter&radius=25&groupFor=Men',
     );
     expect(removeChip(state, 'Within 25 mi of Jupiter')).toBe('groupFor=Men');
+  });
+
+  it('labels Rock list values, with the Spanish label from Rock in Spanish', () => {
+    const lists = {
+      peopleWhoAre: [{ value: 'Widowed', label: 'Widow', labelEs: 'Viudos' }],
+      topicBands: [
+        {
+          title: 'Life & support',
+          options: [{ value: 'Grief', label: 'Grief' }],
+        },
+      ],
+    };
+    const state = fromUrl('peopleWhoAre=Widowed&topics=Grief&topics=Prayer');
+    expect(
+      getAppliedFilterChips(state, GROUP_FINDER_COPY.en, lists).map(
+        (c) => c.label,
+      ),
+    ).toEqual(['Widow', 'Grief', 'Prayer']);
+    expect(
+      getAppliedFilterChips(state, GROUP_FINDER_COPY.es, lists).map(
+        (c) => c.label,
+      ),
+    ).toEqual(['Viudos', 'Grief', 'Oración']);
   });
 });

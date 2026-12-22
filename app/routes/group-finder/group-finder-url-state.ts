@@ -63,6 +63,8 @@ const REFINEMENT_LIST_ATTRIBUTES = [
   'meetingFrequency',
   'adultsOnly',
   'language',
+  // Groups Finder 2.0 only; the current finder has no widget for it, so ignores it.
+  'meetingTimeOfDay',
 ] as const;
 
 const {

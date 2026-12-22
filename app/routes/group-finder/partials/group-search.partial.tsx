@@ -70,6 +70,7 @@ import {
   buildMinMaxAgeFilter,
   GROUP_FINDER_FACET_ATTRIBUTES,
   GROUP_FINDER_LOADER_HITS_PER_PAGE,
+  GROUP_FINDER_V2_FACET_ATTRIBUTES,
   GROUP_FINDER_V2_HITS_PER_PAGE,
 } from '../components/build-group-finder-algolia-search';
 import {
@@ -184,6 +185,7 @@ export const GroupSearch = () => {
     showGroupsLaunchNotify,
     groupFinderV2,
     practiceTags,
+    filterLists,
     popularSearches,
   } = loaderData;
   const groupIndexName = algoliaIndexes.groups;
@@ -429,12 +431,15 @@ export const GroupSearch = () => {
       age: ageInput.trim().length >= 2 ? ageInput : undefined,
     },
     copy,
+    filterLists,
   );
   const removeFilterChip = ({ key }: AppliedFilterChip) => {
     // Rebuild from the latest URL, so two quick removals don't put back what
     // the first one removed.
     const chip = getAppliedFilterChips(
       parseGroupFinderUrlState(searchParamsRef.current),
+      copy,
+      filterLists,
     ).find((c) => c.key === key);
     if (key === 'age') setAgeInput('');
     else if (chip) updateV2UrlState(chip.remove);
@@ -670,7 +675,10 @@ export const GroupSearch = () => {
                 exactMatchOnly={searchExactly}
                 spanish={spanish}
               />
-              {GROUP_FINDER_FACET_ATTRIBUTES.map((attribute) => (
+              {(groupFinderV2
+                ? GROUP_FINDER_V2_FACET_ATTRIBUTES
+                : GROUP_FINDER_FACET_ATTRIBUTES
+              ).map((attribute) => (
                 <GroupFinderRefinementCollector
                   key={attribute}
                   attribute={attribute}
@@ -697,6 +705,7 @@ export const GroupSearch = () => {
                     campusControl={v2Controls.campus}
                     ageInput={ageInput}
                     setAgeInput={setAgeInput}
+                    filterLists={filterLists}
                   />
                 </>
               ) : (

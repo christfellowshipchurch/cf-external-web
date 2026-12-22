@@ -1,10 +1,8 @@
 import { TTL } from '~/lib/.server/fetch-rock-data';
 import { fetchDefinedValues } from '~/lib/.server/rock-defined-values';
+import { DefinedTypeIds } from '~/lib/rock-config';
 
 import { PRACTICE_TAGS } from './v2/group-card-tags';
-
-/** Group Topics: the `GroupTopic` values on group type 31 "Groups - Adult". */
-const GROUP_TOPICS_DEFINED_TYPE_ID = 629;
 
 type GroupTopicValue = {
   value?: string;
@@ -19,11 +17,12 @@ type GroupTopicValue = {
 export async function fetchPracticeTags(): Promise<string[]> {
   try {
     const topics = await fetchDefinedValues<GroupTopicValue>({
-      definedTypeId: GROUP_TOPICS_DEFINED_TYPE_ID,
+      definedTypeId: DefinedTypeIds.groupTopics,
       activeOnly: true,
       fields: ['Value'],
       attributes: 'simple',
-      ttl: TTL.LONG,
+      // Short, so a change on the Groups and Classes Dashboard 2.0 shows within minutes.
+      ttl: TTL.SHORT,
     });
     const flagged = topics.filter(
       (topic) => topic.attributeValues?.isPracticeTag !== undefined,

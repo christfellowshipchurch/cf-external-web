@@ -354,12 +354,13 @@ export function NewGroupBadge({ className }: { className?: string }) {
 }
 
 /**
- * Card badge type: 13px, shrinking so the one line fits beside the arrow. The
- * divisor is the badge's width in ems, so re-measure it if the copy changes.
+ * Card badge type: 13px, shrinking to no less than 11px so the one line fits
+ * the card's width (CFDP-4687). The divisor is the badge's width in ems, so
+ * re-measure it if the copy changes.
  */
 const NEW_BADGE_CARD_SIZE: Record<GroupFinderCopy['lang'], string> = {
-  en: 'text-[length:min(13px,calc((100cqi+8px)/16.8))]',
-  es: 'text-[length:min(13px,calc((100cqi+8px)/18))]',
+  en: 'text-[length:clamp(11px,calc(100cqi/16.8),13px)]',
+  es: 'text-[length:clamp(11px,calc(100cqi/18),13px)]',
 };
 
 export function GroupHitV2({
@@ -451,7 +452,7 @@ export function GroupHitV2({
       : [],
   );
   const campusLabel = formatCampusLabel(hit.campusName || '', { short: true });
-  const groupSize = useGroupSize(hit.groupId);
+  const groupSize = useGroupSize(hit.groupId, hit.memberSizeRange);
   const groupSizeLoading = groupSize === undefined && !!hit.groupId;
 
   return (
@@ -549,47 +550,64 @@ export function GroupHitV2({
         ))}
       </div>
 
-      {/* Footer: campus pill (people icon = campus community), member range, open arrow */}
-      <div className='@container flex flex-col items-start gap-2.5 self-end pr-12'>
-        {campusLabel && (
-          <span
-            className={cn(
-              'flex items-center gap-[7px] rounded-full border-[1.5px] py-1.5 pl-2.5 pr-3.5 text-sm font-bold leading-[1.3]',
-              styles.accent,
-              // Above the size line, long names can run over the arrow; the
-              // margin keeps the two apart.
-              (groupSize || groupSizeLoading) && '-mr-12 mb-1.5',
-            )}
-          >
-            <Icon name='usersSolid' size={18} color='currentColor' />
-            {campusLabel}
-          </span>
+      {/*
+        Footer: New group pill, campus pill (people icon = campus community),
+        then the member range beside the open arrow. Both pills get the card's
+        full width: the New group pill stays on one line at 11px or more, and
+        fewer campus names wrap (CFDP-4687).
+      */}
+      <div className='flex flex-col items-start gap-2.5 self-end'>
+        {groupSize === 'new' && (
+          <div className='@container w-full'>
+            <NewGroupBadge
+              className={cn(
+                'gap-[0.4em] whitespace-nowrap px-[0.65em] py-[0.5em]',
+                NEW_BADGE_CARD_SIZE[copy.lang],
+                styles.newBadge,
+              )}
+            />
+          </div>
         )}
-        {groupSize === 'new' ? (
-          <NewGroupBadge
-            className={cn(
-              '-mr-2 gap-[0.4em] whitespace-nowrap px-[0.65em] py-[0.5em]',
-              NEW_BADGE_CARD_SIZE[copy.lang],
-              styles.newBadge,
-            )}
-          />
-        ) : groupSize ? (
-          <p
-            className={cn(
-              'text-lg font-extrabold leading-[1.3]',
-              styles.heading,
-            )}
-          >
-            {copy.card.sizes[groupSize]}
-          </p>
-        ) : groupSizeLoading ? (
-          // Holds the range's line while it loads, so the card doesn't jump.
-          <span
-            aria-hidden
-            data-testid='group-size-loading'
-            className='h-[23px]'
-          />
-        ) : null}
+        <div
+          className={cn(
+            'flex flex-col items-start gap-2.5 pr-12',
+            // Keeps the arrow below the pill when there's no campus.
+            groupSize === 'new' && 'min-h-9',
+          )}
+        >
+          {campusLabel && (
+            <span
+              className={cn(
+                'flex items-center gap-[7px] rounded-full border-[1.5px] py-1.5 pl-2.5 pr-3.5 text-sm font-bold leading-[1.3]',
+                styles.accent,
+                // Above the size line, long names can run over the arrow; the
+                // margin keeps the two apart.
+                (groupSize || groupSizeLoading) && '-mr-12 mb-1.5',
+              )}
+            >
+              <Icon name='usersSolid' size={18} color='currentColor' />
+              {campusLabel}
+            </span>
+          )}
+          {groupSize && groupSize !== 'new' ? (
+            <p
+              className={cn(
+                'text-lg font-extrabold leading-[1.3]',
+                styles.heading,
+              )}
+            >
+              {copy.card.sizes[groupSize]}
+            </p>
+          ) : groupSize === 'new' || groupSizeLoading ? (
+            // Holds the range's line for the arrow on a new group's card, and
+            // while the range loads, so the card doesn't jump.
+            <span
+              aria-hidden
+              data-testid={groupSizeLoading ? 'group-size-loading' : undefined}
+              className='h-[23px]'
+            />
+          ) : null}
+        </div>
       </div>
       <span
         aria-hidden

@@ -27,6 +27,7 @@ import {
   useGroupFinderCopy,
 } from '~/routes/group-finder/v2/group-finder-copy';
 import type { GroupSize } from '~/routes/group-finder/v2/group-size';
+import { TeamAvatars } from '~/routes/groups/partials/need-a-hand.partial';
 
 import { GroupFAQV2 } from './components/group-faq-v2.component';
 import { GroupInterestSent } from './components/group-interest-sent.component';
@@ -46,6 +47,8 @@ import {
   formatLeaderNames,
   formatMeetingDate,
   formatMeetingTime,
+  formatRepeats,
+  getAudienceLine,
   getCampusPagePath,
   getGlanceTiles,
   getGroupArea,
@@ -53,6 +56,7 @@ import {
   getGroupDetailTags,
   getGroupDistanceMiles,
   getGroupPrivacyNote,
+  getLeaderInitials,
   isOnlineCampus,
   isOnlineGroup,
   type GlanceTile,
@@ -155,22 +159,25 @@ function MobileStickyBar({ children }: { children: ReactNode }) {
 }
 
 /**
- * A leader's photo, or a person icon when there is no photo or it fails to
+ * A leader's photo, or their initials when there is no photo or it fails to
  * load. A photo can fail before hydration, when `onError` isn't attached yet,
  * so the effect also checks for an image that already finished broken.
  */
 function LeaderPhoto({
   src,
   alt,
+  initials,
   className,
+  initialsClassName = className,
   style,
-  iconSize,
 }: {
   src: string;
   alt: string;
+  initials: string;
   className?: string;
+  /** Replaces `className` when the initials show. */
+  initialsClassName?: string;
   style?: React.CSSProperties;
-  iconSize: number;
 }) {
   const ref = useRef<HTMLImageElement>(null);
   const [failed, setFailed] = useState(false);
@@ -187,11 +194,11 @@ function LeaderPhoto({
         aria-hidden={alt ? undefined : true}
         style={style}
         className={cn(
-          'flex shrink-0 items-center justify-center bg-[#ddf3fa] text-[#0092bc]',
-          className,
+          'flex shrink-0 items-center justify-center bg-[#ddf3fa] font-extrabold text-[#005f80]',
+          initialsClassName,
         )}
       >
-        <Icon name='user' size={iconSize} color='currentColor' />
+        {initials}
       </span>
     );
   }
@@ -267,24 +274,22 @@ function AreaMap({ map }: { map: GroupAreaMap }) {
   );
 }
 
+function getNamedLeaders(hit: GroupType) {
+  return (hit.leaders ?? []).filter((l) => l.firstName || l.lastName);
+}
+
 function LeaderFaces({ hit, size }: { hit: GroupType; size: 48 | 72 }) {
-  const photos = (hit.leaders ?? [])
-    .map((leader) => ({
-      name: leader.firstName,
-      src: leaderPhotoUrl(leader.photo?.sources?.[0]?.uri, size * 3),
-    }))
-    .filter((p) => p.src)
-    .slice(0, 3);
-  if (!photos.length) return null;
+  const leaders = getNamedLeaders(hit).slice(0, 3);
+  if (!leaders.length) return null;
   return (
     <div className='flex shrink-0'>
-      {photos.map((photo, i) => (
+      {leaders.map((leader, i) => (
         <LeaderPhoto
-          key={`${photo.src}-${i}`}
-          src={photo.src}
-          alt={photo.name}
-          iconSize={size / 2}
-          style={{ width: size, height: size }}
+          key={`${leader.id}-${i}`}
+          src={leaderPhotoUrl(leader.photo?.sources?.[0]?.uri, size * 3)}
+          alt={leader.firstName || leader.lastName}
+          initials={getLeaderInitials(leader)}
+          style={{ width: size, height: size, fontSize: size * 0.28 }}
           className={cn(
             'rounded-full border-[3px] border-white',
             i > 0 && '-ml-3.5',
@@ -364,12 +369,15 @@ function NoLocationPanel({ hit }: { hit: GroupType }) {
 export function GroupSingleV2Content({
   hit,
   nextMeetingDate,
+  isLastMeeting = false,
   groupSize = null,
   areaMap = null,
   formStartedAt,
 }: {
   hit: GroupType;
   nextMeetingDate: string | null;
+  /** The schedule ends on `nextMeetingDate`. */
+  isLastMeeting?: boolean;
   /** Member range; null hides it (read failed or unknown). */
   groupSize?: GroupSize | null;
   areaMap?: GroupAreaMap | null;
@@ -385,7 +393,7 @@ export function GroupSingleV2Content({
   const groupId = String(hit.groupId ?? hit.objectID);
   const online = isOnlineGroup(hit);
   const cover = hit.coverImage?.sources?.[0]?.uri ?? '';
-  const leaders = (hit.leaders ?? []).filter((l) => l.firstName || l.lastName);
+  const leaders = getNamedLeaders(hit);
   const leaderNames = formatLeaderNames(leaders);
   // How many leaders `leaderNames` names, for the form's Spanish verbs.
   const namedLeaderCount = leaders.filter((l) => l.firstName?.trim()).length;
@@ -417,7 +425,12 @@ export function GroupSingleV2Content({
       typeof hit._geoloc?.lng !== 'number');
   const showWhere = online || noLocation || !!area || !!campusLabel;
   const whenTile = tiles.find((t) => t.key === 'when');
-  const hasFaces = (hit.leaders ?? []).some((l) => l.photo?.sources?.[0]?.uri);
+  const whenDetail = nextMeetingDate
+    ? isLastMeeting
+      ? ''
+      : formatRepeats(nextMeetingDate, hit.meetingFrequency, copy)
+    : whenTile?.detail;
+  const hasFaces = leaders.length > 0;
   // The route reuses this component across groups, so remember which one was sent.
   const [sentTo, setSentTo] = useState<
     (InterestSent & { groupId: string }) | null
@@ -579,7 +592,13 @@ export function GroupSingleV2Content({
               {isNewGroup ? (
                 <div className='flex items-center gap-3.5 rounded-[18px] bg-[#0b3a52] p-4 md:p-5'>
                   <span className='flex size-11 shrink-0 items-center justify-center rounded-full bg-[#1d5a78] text-[#8fd8f2]'>
-                    <Icon name='star' size={22} color='currentColor' />
+                    {/* The star sits up and left in its viewBox. */}
+                    <Icon
+                      name='star'
+                      size={22}
+                      color='currentColor'
+                      className='translate-x-px translate-y-0.5'
+                    />
                   </span>
                   <div className='flex flex-col gap-0.5'>
                     <p className='text-[17px] font-extrabold leading-[1.25] text-white'>
@@ -782,13 +801,12 @@ export function GroupSingleV2Content({
                         <LeaderPhoto
                           src={src}
                           alt=''
-                          iconSize={32}
+                          initials={getLeaderInitials(leader)}
                           className={cn(
-                            'size-14 rounded-full md:h-[140px] md:w-[120px] md:rounded-[18px]',
-                            src &&
-                              'md:border-[1.5px] md:border-white md:shadow-[0_6px_14px_rgba(0,26,46,0.2)]',
-                            src && (i % 2 ? 'md:-rotate-2' : 'md:rotate-2'),
+                            'size-14 rounded-full md:h-[140px] md:w-[120px] md:rounded-[18px] md:border-[1.5px] md:border-white md:shadow-[0_6px_14px_rgba(0,26,46,0.2)]',
+                            i % 2 ? 'md:-rotate-2' : 'md:rotate-2',
                           )}
+                          initialsClassName='size-14 rounded-full text-lg md:size-[120px] md:text-4xl'
                         />
                         <p className='text-lg md:text-[22px] font-extrabold leading-[1.25]'>
                           {leader.firstName} {leader.lastName}
@@ -871,10 +889,9 @@ export function GroupSingleV2Content({
                       </p>
                     </>
                   )}
-                  {whenTile?.detail ? (
+                  {whenDetail ? (
                     <p className={cn('text-[15px] font-medium', MUTED)}>
-                      {nextMeetingDate ? `${whenTile.title} · ` : ''}
-                      {whenTile.detail}
+                      {whenDetail}
                     </p>
                   ) : null}
                   <div className='mt-[14px] h-px bg-[#d9e2e8]' />
@@ -906,6 +923,13 @@ export function GroupSingleV2Content({
                       body: copy.detail.campusBelongsTo,
                     }
                   : null,
+                isNewGroup || sizeRange
+                  ? {
+                      icon: 'group' as IconName,
+                      title: sizeRange ?? copy.card.newGroup,
+                      body: getAudienceLine(hit, copy),
+                    }
+                  : null,
               ]
                 .filter(
                   (
@@ -927,16 +951,27 @@ export function GroupSingleV2Content({
                   </div>
                 ))}
               {interestButton('h-[58px] w-full text-lg')}
+              <button
+                type='button'
+                onClick={() => void share()}
+                className='flex h-[54px] items-center justify-center gap-2 rounded-xl border-[1.5px] border-[#0092bc] text-lg font-bold text-[#0092bc] hover:bg-[#f3f6f9]'
+              >
+                <Icon name='shareArrow' size={20} color='currentColor' />
+                {copied ? copy.detail.linkCopied : copy.interestSent.share}
+              </button>
               <p className='text-center text-[13px] font-medium text-[#7a8791]'>
                 {copy.detail.noSignInNeeded(leaderNames, leaders.length)}
               </p>
               <a
                 href='mailto:groups@christfellowship.church'
-                className='flex flex-col rounded-2xl bg-[#f3f6f9] px-4 py-3.5 text-sm font-bold leading-[1.4] hover:bg-[#e6f4fa]'
+                className='flex items-center gap-3 rounded-2xl bg-[#f3f6f9] px-4 py-3.5 text-sm font-bold leading-[1.4] hover:bg-[#e6f4fa]'
               >
-                <span>{copy.detail.questionsFirst}</span>
-                <span className='text-[#0092bc]'>
-                  {copy.detail.talkToGroupsTeam}
+                <TeamAvatars small />
+                <span className='flex flex-col'>
+                  <span>{copy.detail.questionsFirst}</span>
+                  <span className='text-[#0092bc]'>
+                    {copy.detail.talkToGroupsTeam}
+                  </span>
                 </span>
               </a>
             </div>
@@ -947,7 +982,7 @@ export function GroupSingleV2Content({
       <RelatedGroupsPartial
         topics={hit.topics}
         language={hit.language}
-        currentGroupName={hit.title}
+        currentGroup={hit}
         title={copy.detail.youMightAlsoLike}
         HitComponent={GroupHitV2}
       />
@@ -978,8 +1013,14 @@ export function GroupSingleV2Page({
 }: {
   loaderData: LoaderReturnType;
 }) {
-  const { group, nextMeetingDate, groupSize, areaMap, formStartedAt } =
-    loaderData;
+  const {
+    group,
+    nextMeetingDate,
+    isLastMeeting,
+    groupSize,
+    areaMap,
+    formStartedAt,
+  } = loaderData;
   // `?lang=es` shows the page's own text in Spanish, like the finder
   // (CFDP-4667). Group content from Rock stays as entered.
   const [searchParams] = useSearchParams();
@@ -991,6 +1032,7 @@ export function GroupSingleV2Page({
         <GroupSingleV2Content
           hit={group}
           nextMeetingDate={nextMeetingDate}
+          isLastMeeting={isLastMeeting}
           groupSize={groupSize}
           areaMap={areaMap}
           formStartedAt={formStartedAt}
