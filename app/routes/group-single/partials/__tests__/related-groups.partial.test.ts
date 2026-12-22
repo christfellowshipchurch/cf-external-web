@@ -37,7 +37,7 @@ describe('buildRelatedGroupsSearch', () => {
   it('matches any shared topic, audience or campus in the same language, ranked in that order', () => {
     expect(buildRelatedGroupsSearch(group)).toEqual({
       filters:
-        '(topics:"Sports" OR topics:"Friendship" OR groupFor:"Men" OR campusName:"Stuart") AND language:"English"',
+        '(topics:"Sports" OR topics:"Friendship" OR groupFor:"Men" OR campusName:"Stuart") AND language:"English" AND NOT groupFor:"Women"',
       optionalFilters: [
         'topics:Sports<score=3>',
         'topics:Friendship<score=3>',
@@ -59,7 +59,16 @@ describe('buildRelatedGroupsSearch', () => {
   it('keeps Watch Party groups to other Watch Party groups', () => {
     expect(
       buildRelatedGroupsSearch({ ...group, topics: ['Watch Party'] }).filters,
-    ).toBe('topics:"Watch Party"');
+    ).toBe('topics:"Watch Party" AND NOT groupFor:"Women"');
+  });
+
+  it("keeps men's and women's groups out of each other's suggestions", () => {
+    const filtersFor = (groupFor: string) =>
+      buildRelatedGroupsSearch({ ...group, groupFor } as typeof group).filters;
+    expect(filtersFor('Men')).toContain('AND NOT groupFor:"Women"');
+    expect(filtersFor('Women')).toContain('AND NOT groupFor:"Men"');
+    expect(filtersFor('Couples')).not.toContain('NOT');
+    expect(filtersFor('Anyone')).not.toContain('NOT');
   });
 
   it('filters on language alone, or nothing, when the group shares nothing', () => {

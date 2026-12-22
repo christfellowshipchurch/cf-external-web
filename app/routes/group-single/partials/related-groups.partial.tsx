@@ -50,6 +50,7 @@ export function buildRelatedGroupsFilters(
  * Groups Finder 2.0 search: groups that share a topic, the audience or the
  * campus, in the same language, with the most in common first. Watch Party
  * groups still match only each other. "Anyone" is not something to share.
+ * Men's and women's groups never suggest each other.
  */
 export function buildRelatedGroupsSearch(
   group: Pick<GroupType, 'topics' | 'language' | 'groupFor' | 'campusName'>,
@@ -66,16 +67,20 @@ export function buildRelatedGroupsSearch(
   const quote = (attribute: string, value: string) =>
     `${attribute}:"${escapeAlgoliaFilterString(value)}"`;
   const anyShared = shared.map(([name, value]) => quote(name, value));
+  const matches = topics.includes(WATCH_PARTY_TOPIC)
+    ? [quote('topics', WATCH_PARTY_TOPIC)]
+    : [
+        anyShared.length && `(${anyShared.join(' OR ')})`,
+        group.language && quote('language', group.language),
+      ];
+  const notFor =
+    groupFor === 'Men' ? 'Women' : groupFor === 'Women' ? 'Men' : null;
 
   return {
-    filters: topics.includes(WATCH_PARTY_TOPIC)
-      ? quote('topics', WATCH_PARTY_TOPIC)
-      : [
-          anyShared.length && `(${anyShared.join(' OR ')})`,
-          group.language && quote('language', group.language),
-        ]
-          .filter(Boolean)
-          .join(' AND ') || undefined,
+    filters:
+      [...matches, notFor && `NOT ${quote('groupFor', notFor)}`]
+        .filter(Boolean)
+        .join(' AND ') || undefined,
     optionalFilters: shared.map(
       ([name, value, score]) => `${name}:${value}<score=${score}>`,
     ),
