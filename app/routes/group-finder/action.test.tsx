@@ -91,6 +91,16 @@ describe('group finder action', () => {
     expect(mockLaunchClassSignupWorkflow).not.toHaveBeenCalled();
   });
 
+  it('signs up "I don’t have one yet" without changing the Rock campus (CFDP-4691)', async () => {
+    const response = (await action({
+      request: createRequest('none'),
+    } as ActionFunctionArgs)) as Response;
+
+    expect(response.status).toBe(200);
+    expect(mockUpdateRockPersonCampusForSignup).not.toHaveBeenCalled();
+    expect(mockLaunchGroupSignupWorkflow).toHaveBeenCalledOnce();
+  });
+
   it.each(['Text', 'Email'])(
     'passes the %s choice and the trimmed note to the group workflow',
     async (contactPreference) => {

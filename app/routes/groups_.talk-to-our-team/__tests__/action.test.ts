@@ -90,12 +90,18 @@ describe('Talk to our team action', () => {
     expect(launchedBody()).not.toHaveProperty('SearchContext');
   });
 
+  it('launches without Comments when the optional note is blank (CFDP-4691)', async () => {
+    const { status } = await send({ hopingFor: '   ' });
+
+    expect(status).toBe(200);
+    expect(launchedBody()).not.toHaveProperty('Comments');
+  });
+
   it.each([
     ['no last name, so Rock could not match a person', { lastName: ' ' }],
     ['a campus name instead of its Guid', { campus: 'Stuart' }],
     ['a contact that is neither a phone nor an email', { contact: 'jordan' }],
     ['a 9-digit phone number', { contact: '561 555 014' }],
-    ['no hoping-for answer', { hopingFor: '' }],
     [
       'an email longer than 254 characters',
       { contact: `${'a'.repeat(250)}@x.com` },

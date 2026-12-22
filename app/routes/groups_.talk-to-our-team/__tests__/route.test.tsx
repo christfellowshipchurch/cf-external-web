@@ -65,7 +65,7 @@ describe('Talk to our team page', () => {
     await user.click(
       screen.getByRole('button', { name: /Send to our groups team/ }),
     );
-    expect(screen.getByText('Fix 5 things before sending')).toBeInTheDocument();
+    expect(screen.getByText('Fix 4 things before sending')).toBeInTheDocument();
     expect(screen.getByLabelText('First name')).toHaveFocus();
     expect(
       screen.getByText('Add the rest of your email, like name@email.com.'),
@@ -80,7 +80,7 @@ describe('Talk to our team page', () => {
       await screen.findByRole('option', { name: 'Stuart Campus' }),
     );
     await user.type(
-      screen.getByLabelText('What are you hoping for?'),
+      screen.getByLabelText(/What are you hoping for\?/),
       'Something on Tuesdays',
     );
     // A Send before hydration must POST, never put the fields in the URL.
@@ -133,9 +133,9 @@ describe('Talk to our team page', () => {
       screen.getByLabelText('Your campus'),
       await screen.findByRole('option', { name: 'Stuart Campus' }),
     );
-    await user.type(screen.getByLabelText('What are you hoping for?'), 'Hi');
+    await user.type(screen.getByLabelText(/What are you hoping for\?/), 'Hi');
     await user.click(screen.getByRole('button', { name: 'Remove Sports' }));
-    expect(screen.getByLabelText('What are you hoping for?')).toHaveFocus();
+    expect(screen.getByLabelText(/What are you hoping for\?/)).toHaveFocus();
     expect(
       screen.queryByText('We’ll include what you searched for'),
     ).not.toBeInTheDocument();

@@ -58,9 +58,12 @@ export const action = async ({ request }: ActionFunctionArgs) => {
     FirstName: values.firstName,
     LastName: values.lastName,
     Campus: values.campus,
-    Comments: values.hopingFor.slice(0, HOPING_FOR_MAX_LENGTH),
     LaunchSource: 'app',
   };
+  // Optional (CFDP-4691), so Rock gets no Comments when it's blank.
+  if (values.hopingFor) {
+    body.Comments = values.hopingFor.slice(0, HOPING_FOR_MAX_LENGTH);
+  }
   if (isEmailContact(values.contact)) body.EmailAddress = values.contact;
   else body.PhoneNumber = formatPhoneNumber(values.contact);
   // For the sent page; it's what the person just typed.
