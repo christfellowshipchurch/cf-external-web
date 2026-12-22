@@ -95,8 +95,8 @@ export function GroupHitSkeleton() {
     >
       {/* Where & when */}
       <div className='flex flex-col gap-2 py-0.5'>
-        <Bar className='h-[18px] w-3/5' />
-        <Bar className='h-4 w-2/5' />
+        <Bar className='h-4 w-3/5' />
+        <Bar className='h-3.5 w-2/5' />
       </div>
 
       {/* Photo collage */}
@@ -105,8 +105,8 @@ export function GroupHitSkeleton() {
         <div className='aspect-[134/138] w-[45%] max-w-[134px] rounded-[14px] bg-[#e3e7ea]' />
       </div>
 
-      {/* Title: two lines of the 30px card title */}
-      <div className='flex h-[63px] flex-col justify-around'>
+      {/* Title: two lines of the card title (27px, 24px on desktop) */}
+      <div className='flex h-[57px] md:h-[50px] flex-col justify-around'>
         <Bar className='h-6 w-4/5 rounded-lg' />
         <Bar className='h-6 w-1/2 rounded-lg' />
       </div>
@@ -127,7 +127,7 @@ export function GroupHitSkeleton() {
 
       {/* Campus pill + arrow */}
       <div className='flex items-end self-end pr-12'>
-        <Bar className='h-[34px] w-2/5' />
+        <Bar className='h-[33px] w-2/5' />
       </div>
       <div className='absolute bottom-3 right-3 size-11 rounded-full bg-[#e3e7ea]' />
     </div>

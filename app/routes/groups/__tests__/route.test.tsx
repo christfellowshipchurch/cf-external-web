@@ -111,9 +111,7 @@ describe('About groups page', () => {
     expect(
       screen.getByRole('link', { name: /Browse classes/ }),
     ).toHaveAttribute('href', '/class-finder');
-    expect(
-      screen.getByRole('link', { name: /Register a group/ }),
-    ).toHaveAttribute(
+    expect(screen.getByRole('link', { name: /Lead a group/ })).toHaveAttribute(
       'href',
       '/volunteer/church/cdae1da5-cd92-4d77-bb19-55cdb6ebad27',
     );

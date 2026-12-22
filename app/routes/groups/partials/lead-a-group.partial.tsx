@@ -16,17 +16,17 @@ export function LeadAGroup() {
             For leaders
           </p>
           <h2 className='text-2xl font-extrabold leading-[1.2] md:text-[32px]'>
-            Already lead a group?
+            Want to lead a group?
           </h2>
           <p className='text-sm leading-[1.5] text-white/90 md:text-lg'>
-            Register it so people can find it in the group finder.
+            We’ll help you start one and get it in the group finder.
           </p>
         </div>
         <Link
           to={registerGroupUrl}
           className='inline-flex h-12 w-full shrink-0 items-center justify-center gap-2 rounded-lg bg-white px-7 text-base font-bold text-navy transition-colors hover:bg-[#e6f4fa] md:h-[52px] md:w-fit'
         >
-          Register a group
+          Lead a group
           <Icon name='arrowRight' size={18} color='currentColor' />
         </Link>
       </div>

@@ -260,6 +260,15 @@ export const icons = {
       fill: 'currentColor',
     },
   ],
+  locationOff: [
+    {
+      d: 'M12 22C12 22 19.5 15.2 19.5 9.5C19.5 5.36 16.14 2 12 2C7.86 2 4.5 5.36 4.5 9.5C4.5 15.2 12 22 12 22ZM14.8 9.5C14.8 11.05 13.55 12.3 12 12.3C10.45 12.3 9.2 11.05 9.2 9.5C9.2 7.95 10.45 6.7 12 6.7C13.55 6.7 14.8 7.95 14.8 9.5ZM3.5 3.5L20.5 20.5',
+      stroke: 'currentColor',
+      strokeWidth: 1.76,
+      strokeLinecap: 'round',
+      strokeLinejoin: 'round',
+    },
+  ],
   currentLocation: [
     {
       d: 'M12 15.9998C14.2091 15.9998 16 14.2089 16 11.9998C16 9.79062 14.2091 7.99976 12 7.99976C9.79086 7.99976 8 9.79062 8 11.9998C8 14.2089 9.79086 15.9998 12 15.9998Z',
@@ -852,6 +861,18 @@ export const icons = {
     },
     {
       d: 'M13 6.99976H11V12.4138L14.293 15.7068L15.707 14.2928L13 11.5858V6.99976Z',
+    },
+  ],
+  // 文A language switch, from the Groups Finder 2.0 Figma (CFDP-4686). The
+  // globe means online, so it never stands for language.
+  translate: [
+    {
+      d: 'M5 8l6 6M4 14l6-6 2-3M2 5h12M7 2h1M22 22l-5-10-5 10M14 18h6',
+      stroke: 'currentColor',
+      strokeWidth: 2,
+      strokeLinecap: 'round',
+      strokeLinejoin: 'round',
+      fill: 'none',
     },
   ],
   twitter:

@@ -57,6 +57,13 @@ export function validateInterestField(
 }
 
 /**
+ * The campus field's "I don't have one yet" value (CFDP-4691). The signup
+ * action leaves the person's Rock campus as it is, since there's no campus
+ * to set and one Rock already has shouldn't be cleared.
+ */
+export const NO_CAMPUS = 'none';
+
+/**
  * How the person wants leaders to reach them (CFDP-4630). Phone and email stay
  * required either way, since Rock matches the person on both.
  */

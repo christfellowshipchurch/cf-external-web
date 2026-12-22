@@ -23,23 +23,29 @@ export function formInputClass(invalid: boolean, withIcon = false) {
 /** The id of a field's error line, for the control's `aria-describedby`. */
 export const formFieldErrorId = (id: string) => `${id}-error`;
 
+/** The id of a field's hint, for the control's `aria-describedby`. */
+export const formFieldHintId = (id: string) => `${id}-hint`;
+
 /**
  * A labelled field with the Groups Finder 2.0 error style: label and border
  * turn red, and the message sits under the field with an icon. `id` is the
  * control's id; give the control `aria-describedby={formFieldErrorId(id)}`
  * while it has an error. `icon` sits inside the control, which then needs
- * `formInputClass(invalid, true)`.
+ * `formInputClass(invalid, true)`. `hint` sits under the label; give the
+ * control `aria-describedby={formFieldHintId(id)}` too.
  */
 export function FormField({
   id,
   label,
   error,
   icon,
+  hint,
   children,
 }: {
   id: string;
   label: ReactNode;
   error?: string;
+  hint?: string;
   icon?: keyof typeof icons;
   children: ReactNode;
 }) {
@@ -48,6 +54,11 @@ export function FormField({
       <label htmlFor={id} className={cn('font-bold', error && FORM_ERROR)}>
         {label}
       </label>
+      {hint ? (
+        <p id={formFieldHintId(id)} className={cn('-mt-1 text-sm', FORM_MUTED)}>
+          {hint}
+        </p>
+      ) : null}
       <div className='relative'>
         {icon ? (
           <Icon

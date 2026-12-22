@@ -24,6 +24,14 @@ describe('GroupFinderNoResults', () => {
     expect(
       screen.getByRole('heading', { name: 'No groups match “hiking”' }),
     ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'Check the spelling, or try a topic like Sports, Friendship, or Bible Study.',
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: 'We can help you look' }),
+    ).toBeInTheDocument();
   });
 
   it('falls back to filter copy when only filters produced no hits', () => {

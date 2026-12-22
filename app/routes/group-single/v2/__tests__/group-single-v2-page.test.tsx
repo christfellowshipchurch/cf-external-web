@@ -2,7 +2,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { createRoutesStub, Link, useParams } from 'react-router';
 
-import { render, screen, userEvent, waitFor } from '~/test-utils/render';
+import {
+  render,
+  screen,
+  userEvent,
+  waitFor,
+  within,
+} from '~/test-utils/render';
 import type { GroupType } from '~/routes/group-finder/types';
 import {
   GROUP_FINDER_COPY,
@@ -181,27 +187,54 @@ describe('GroupSingleV2Content', () => {
     expect(screen.getByText('Kids')).toBeInTheDocument();
   });
 
-  it('keeps the group’s campus as a choice when Rock’s campus list lacks it', async () => {
+  it('prefills the campus only when the finder search filtered by one (CFDP-4691)', async () => {
     const user = userEvent.setup();
-    renderWithRouter(
+    // Filtered by Jupiter, which Rock's campus list lacks; the group is Port St. Lucie.
+    const { unmount } = renderWithRouter(
       <GroupSingleV2Content
-        hit={createGroup({ campusName: 'Jupiter' })}
+        hit={createGroup()}
         nextMeetingDate={null}
         formStartedAt={123}
       />,
+      { route: '/group-finder/GUID-1?from=campusName%3DJupiter' },
     );
-
     await user.click(
       screen.getAllByRole('button', { name: 'I’m interested' })[0],
     );
-    await user.selectOptions(
-      screen.getByLabelText('Campus'),
-      await screen.findByRole('option', { name: 'Stuart Campus' }),
-    );
-
+    expect(screen.getByLabelText('Your home campus')).toHaveValue('Jupiter');
     expect(
-      screen.getByRole('option', { name: 'Jupiter Campus' }),
+      screen.getByRole('option', { name: 'Jupiter Campus · Indiantown Rd' }),
     ).toBeInTheDocument();
+    unmount();
+
+    renderWithRouter(
+      <GroupSingleV2Content
+        hit={createGroup()}
+        nextMeetingDate={null}
+        formStartedAt={123}
+      />,
+      { route: '/group-finder/GUID-1?from=q%3Dbook' },
+    );
+    await user.click(
+      screen.getAllByRole('button', { name: 'I’m interested' })[0],
+    );
+    const campus = screen.getByLabelText('Your home campus');
+    // Wait for Rock's campus list before reading the options.
+    await screen.findByRole('option', { name: 'Stuart Campus' });
+    expect(campus).toHaveValue('');
+    expect(campus).toHaveAccessibleDescription(
+      'The Christ Fellowship campus you usually attend.',
+    );
+    expect(
+      within(campus)
+        .getAllByRole('option')
+        .map((o) => o.textContent),
+    ).toEqual([
+      'Choose your campus',
+      'Port St. Lucie Campus',
+      'Stuart Campus',
+      'I don’t have one yet',
+    ]);
   });
 
   it('checks the I’m interested form on Send, then live, and shows the sent page', async () => {
@@ -237,12 +270,15 @@ describe('GroupSingleV2Content', () => {
     ).toBeInTheDocument();
 
     await user.type(screen.getByLabelText('Phone'), '561 555 01');
-    await user.type(screen.getByLabelText('Email'), 'jordan@email');
+    await user.type(
+      screen.getByRole('textbox', { name: 'Email' }),
+      'jordan@email',
+    );
     // No errors before the first Send.
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Send to Nina & Jo' }));
-    expect(screen.getByText('Fix 4 things before sending')).toBeInTheDocument();
+    expect(screen.getByText('Fix 5 things before sending')).toBeInTheDocument();
     expect(screen.getByLabelText('First name')).toHaveFocus();
     expect(document.activeElement).toHaveAccessibleDescription(
       'Please enter your first name.',
@@ -255,20 +291,19 @@ describe('GroupSingleV2Content', () => {
 
     // After Send, each field rechecks as it changes.
     await user.type(screen.getByLabelText('First name'), 'Jordan');
-    expect(screen.getByText('Fix 3 things before sending')).toBeInTheDocument();
+    expect(screen.getByText('Fix 4 things before sending')).toBeInTheDocument();
     await user.type(screen.getByLabelText('Last name'), 'Lee');
     await user.type(screen.getByLabelText('Phone'), '42');
-    await user.type(screen.getByLabelText('Email'), '.com');
+    await user.type(screen.getByRole('textbox', { name: 'Email' }), '.com');
 
-    // People can choose their own campus; a different one gets a heads-up.
-    // Options read "… Campus" but send Rock the bare name.
-    expect(screen.getByLabelText('Campus')).toHaveValue('Port St. Lucie');
-    expect(
-      screen.getByRole('option', { name: 'Port St. Lucie Campus' }),
-    ).toBeInTheDocument();
+    // The campus starts empty without a campus filter (CFDP-4691); a campus
+    // other than the group's gets a heads-up. Options read "… Campus" but
+    // send Rock the bare name.
+    expect(screen.getByLabelText('Your home campus')).toHaveValue('');
+    expect(screen.getByText('Fix 1 thing before sending')).toBeInTheDocument();
     expect(screen.queryByText(/This group is part of/)).not.toBeInTheDocument();
     await user.selectOptions(
-      screen.getByLabelText('Campus'),
+      screen.getByLabelText('Your home campus'),
       await screen.findByRole('option', { name: 'Stuart Campus' }),
     );
     expect(
@@ -348,9 +383,16 @@ describe('GroupSingleV2Content', () => {
     await user.type(screen.getByLabelText('First name'), 'Jordan');
     await user.type(screen.getByLabelText('Last name'), 'Lee');
     await user.type(screen.getByLabelText('Phone'), '5615550142');
-    await user.type(screen.getByLabelText('Email'), 'jordan@email.com');
-    expect(screen.getByRole('radio', { name: 'Text me' })).toBeChecked();
-    await user.click(screen.getByRole('radio', { name: 'Email me' }));
+    await user.type(
+      screen.getByRole('textbox', { name: 'Email' }),
+      'jordan@email.com',
+    );
+    await user.selectOptions(
+      screen.getByLabelText('Your home campus'),
+      await screen.findByRole('option', { name: 'Stuart Campus' }),
+    );
+    expect(screen.getByRole('radio', { name: 'Call or text' })).toBeChecked();
+    await user.click(screen.getByRole('radio', { name: 'Email' }));
     await user.type(
       screen.getByLabelText(/Anything you’d like them to know\?/),
       '  Is childcare available?  ',
@@ -408,7 +450,14 @@ describe('GroupSingleV2Content', () => {
     await user.type(screen.getByLabelText('First name'), 'Jordan');
     await user.type(screen.getByLabelText('Last name'), 'Lee');
     await user.type(screen.getByLabelText('Phone'), '5615550142');
-    await user.type(screen.getByLabelText('Email'), 'jordan@email.com');
+    await user.type(
+      screen.getByRole('textbox', { name: 'Email' }),
+      'jordan@email.com',
+    );
+    await user.selectOptions(
+      screen.getByLabelText('Your home campus'),
+      await screen.findByRole('option', { name: 'Stuart Campus' }),
+    );
     await user.click(screen.getByRole('button', { name: 'Send to Nina & Jo' }));
     await screen.findByRole('heading', { name: 'You’re all set!' });
 
@@ -794,6 +843,16 @@ describe('GroupSingleV2Content', () => {
       ).toBeGreaterThan(0);
     });
 
+    it('marks the switch with the translate icon, since the globe means online (CFDP-4686)', () => {
+      renderPage(`/group-finder/GUID-1?from=${from}`);
+
+      // The phone EN | ES pill has no icon; the desktop row has one.
+      const icons = screen
+        .getAllByRole('navigation', { name: 'Language' })
+        .flatMap((nav) => [...nav.querySelectorAll('svg')]);
+      expect(icons.map((icon) => icon.id)).toEqual(['icon-translate']);
+    });
+
     it('keeps lang=es and the search on the way back to the finder', () => {
       renderPage(`/group-finder/GUID-1?from=${from}&lang=es`);
 
@@ -866,8 +925,8 @@ describe('GroupSingleV2Content', () => {
         lastName: 'Last name',
         phone: 'Phone',
         email: 'Email',
-        campus: 'Campus',
-        emailMe: 'Email me',
+        campus: 'Your home campus',
+        emailMe: 'Email',
         note: /Anything you’d like them to know\?/,
         send: 'Send to Nina & Jo',
         sent: 'You’re all set!',
@@ -878,8 +937,8 @@ describe('GroupSingleV2Content', () => {
         lastName: 'Apellido',
         phone: 'Teléfono',
         email: 'Correo electrónico',
-        campus: 'Campus',
-        emailMe: 'Por correo',
+        campus: 'Tu campus',
+        emailMe: 'Correo',
         note: /¿Algo que quieras que sepan\?/,
         send: 'Enviar a Nina & Jo',
         sent: '¡Listo!',
@@ -925,7 +984,10 @@ describe('GroupSingleV2Content', () => {
       await user.type(screen.getByLabelText(l.firstName), 'Jordan');
       await user.type(screen.getByLabelText(l.lastName), 'Lee');
       await user.type(screen.getByLabelText(l.phone), '561 555 0142');
-      await user.type(screen.getByLabelText(l.email), 'jordan@email.com');
+      await user.type(
+        screen.getByRole('textbox', { name: l.email }),
+        'jordan@email.com',
+      );
       await user.selectOptions(
         screen.getByLabelText(l.campus),
         await screen.findByRole('option', { name: 'Stuart Campus' }),
@@ -1046,7 +1108,11 @@ describe('GroupSingleV2Content', () => {
         screen.getByLabelText('Correo electrónico'),
         'jordan@email.com',
       );
-      await user.click(screen.getByRole('radio', { name: 'Por correo' }));
+      await user.selectOptions(
+        screen.getByLabelText('Tu campus'),
+        await screen.findByRole('option', { name: 'Stuart Campus' }),
+      );
+      await user.click(screen.getByRole('radio', { name: 'Correo' }));
       await user.click(screen.getByRole('button', { name: 'Enviar' }));
 
       await screen.findByRole('heading', { name: '¡Listo!' });
@@ -1100,14 +1166,16 @@ describe('GroupSingleV2Content', () => {
           name: '¿Cómo prefieres que te contacten?',
         }),
       ).toBeInTheDocument();
-      expect(screen.getByRole('radio', { name: 'Por mensaje' })).toBeChecked();
+      expect(
+        screen.getByRole('radio', { name: 'Llamada o mensaje' }),
+      ).toBeChecked();
 
       await user.type(screen.getByLabelText('Teléfono'), '561 555 01');
       await user.click(
         screen.getByRole('button', { name: 'Enviar a Nina & Jo' }),
       );
       expect(
-        screen.getByText('Corrige 4 datos antes de enviar'),
+        screen.getByText('Corrige 5 datos antes de enviar'),
       ).toBeInTheDocument();
       expect(screen.getByLabelText('Nombre')).toHaveFocus();
       expect(document.activeElement).toHaveAccessibleDescription(
@@ -1128,6 +1196,10 @@ describe('GroupSingleV2Content', () => {
       await user.type(
         screen.getByLabelText('Correo electrónico'),
         'jordan@email.com',
+      );
+      await user.selectOptions(
+        screen.getByLabelText('Tu campus'),
+        await screen.findByRole('option', { name: 'Stuart Campus' }),
       );
       await user.click(
         screen.getByRole('button', { name: 'Enviar a Nina & Jo' }),
