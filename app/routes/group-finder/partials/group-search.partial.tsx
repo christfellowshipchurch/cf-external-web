@@ -70,6 +70,7 @@ import {
   buildMinMaxAgeFilter,
   GROUP_FINDER_FACET_ATTRIBUTES,
   GROUP_FINDER_LOADER_HITS_PER_PAGE,
+  GROUP_FINDER_V2_FACET_ATTRIBUTES,
   GROUP_FINDER_V2_HITS_PER_PAGE,
 } from '../components/build-group-finder-algolia-search';
 import {
@@ -670,7 +671,10 @@ export const GroupSearch = () => {
                 exactMatchOnly={searchExactly}
                 spanish={spanish}
               />
-              {GROUP_FINDER_FACET_ATTRIBUTES.map((attribute) => (
+              {(groupFinderV2
+                ? GROUP_FINDER_V2_FACET_ATTRIBUTES
+                : GROUP_FINDER_FACET_ATTRIBUTES
+              ).map((attribute) => (
                 <GroupFinderRefinementCollector
                   key={attribute}
                   attribute={attribute}

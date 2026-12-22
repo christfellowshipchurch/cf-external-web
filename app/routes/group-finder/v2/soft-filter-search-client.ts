@@ -1,4 +1,4 @@
-import { GROUP_FINDER_FACET_ATTRIBUTES } from '../components/build-group-finder-algolia-search';
+import { GROUP_FINDER_V2_FACET_ATTRIBUTES } from '../components/build-group-finder-algolia-search';
 import { GROUP_FINDER_COPY, type GroupFinderCopy } from './group-finder-copy';
 
 /**
@@ -6,7 +6,7 @@ import { GROUP_FINDER_COPY, type GroupFinderCopy } from './group-finder-copy';
  * Age stays hard: it is sent in `filters`, not `facetFilters`.
  */
 const SOFT_FILTER_ATTRIBUTES: ReadonlySet<string> = new Set(
-  GROUP_FINDER_FACET_ATTRIBUTES.filter(
+  GROUP_FINDER_V2_FACET_ATTRIBUTES.filter(
     (attribute) => attribute !== 'minMaxAge',
   ),
 );
