@@ -131,11 +131,17 @@ describe('GroupSearch client search params', () => {
         'campusName',
         'meetingLocation',
       ],
+      hitsPerPage: 24,
     },
-    { flag: 'off', groupFinderV2: false, expected: undefined },
+    {
+      flag: 'off',
+      groupFinderV2: false,
+      expected: undefined,
+      hitsPerPage: 12,
+    },
   ])(
-    'asks for match-note highlights only with the flag $flag',
-    async ({ groupFinderV2, expected }) => {
+    'asks for $hitsPerPage groups, and match-note highlights only in 2.0, with the flag $flag',
+    async ({ groupFinderV2, expected, hitsPerPage }) => {
       mocks.loaderData = {
         ALGOLIA_APP_ID: 'app',
         ALGOLIA_SEARCH_API_KEY: 'key',
@@ -169,6 +175,7 @@ describe('GroupSearch client search params', () => {
       const main = mocks.configure.mock.calls.at(-1)![0];
       expect(main.query).toBe('marcus');
       expect(main.attributesToHighlight).toEqual(expected);
+      expect(main.hitsPerPage).toBe(hitsPerPage);
     },
   );
 

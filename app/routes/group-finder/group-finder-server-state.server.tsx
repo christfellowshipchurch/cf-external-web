@@ -9,6 +9,7 @@ import {
   buildMinMaxAgeFilter,
   GROUP_FINDER_FACET_ATTRIBUTES,
   GROUP_FINDER_LOADER_HITS_PER_PAGE,
+  GROUP_FINDER_V2_HITS_PER_PAGE,
 } from './components/build-group-finder-algolia-search';
 import type { GroupFinderUrlState } from './group-finder-url-state';
 import { buildGroupFinderV2HardParams } from './v2/hard-search-params';
@@ -68,7 +69,9 @@ export function getGroupFinderServerState({
       groupFinderV2 ? { ...urlState, page: undefined } : urlState,
     ),
     configure: {
-      hitsPerPage: GROUP_FINDER_LOADER_HITS_PER_PAGE,
+      hitsPerPage: groupFinderV2
+        ? GROUP_FINDER_V2_HITS_PER_PAGE
+        : GROUP_FINDER_LOADER_HITS_PER_PAGE,
       ...geoAndFilters,
       query: urlState.query ?? '',
       aroundLatLngViaIP: false,
