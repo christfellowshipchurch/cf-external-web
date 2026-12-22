@@ -293,9 +293,11 @@ export function GroupSearchDesktopScreen({
   };
   useEffect(() => cancelPending, []);
 
-  // A search from elsewhere (the browser's Back) replaces the text.
+  // A search from elsewhere (the browser's Back) replaces the text, and
+  // whatever was still being typed no longer runs.
   useEffect(() => {
     if ((query ?? '') === sent.current) return;
+    cancelPending();
     sent.current = query ?? '';
     setDraft(query ?? '');
   }, [query]);

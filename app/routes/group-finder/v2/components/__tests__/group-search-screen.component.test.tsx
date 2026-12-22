@@ -208,7 +208,7 @@ describe('GroupSearchDesktopScreen (CFDP-4689)', () => {
   });
 
   it('keeps what was typed since when the URL catches up, but takes a search from elsewhere', () => {
-    const { rerenderWith } = renderDesktop();
+    const { rerenderWith, onQueryChange } = renderDesktop();
     const input = screen.getByRole('searchbox', { name: 'Search groups' });
 
     fireEvent.change(input, { target: { value: 'bible' } });
@@ -217,8 +217,11 @@ describe('GroupSearchDesktopScreen (CFDP-4689)', () => {
     rerenderWith('bible');
     expect(input).toHaveValue('bible s');
 
+    // "bible s" was still waiting to run; it must not undo "prayer".
     rerenderWith('prayer');
+    vi.advanceTimersByTime(300);
     expect(input).toHaveValue('prayer');
+    expect(onQueryChange).toHaveBeenCalledTimes(1);
   });
 
   it('goes back without running what was still being typed', () => {
