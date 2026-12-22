@@ -13,6 +13,7 @@ function renderScreen(
 ) {
   const onSearch = vi.fn();
   const onOpenChange = vi.fn();
+  const onOpenFilters = vi.fn();
   render(
     <GroupSearchScreen
       open
@@ -20,9 +21,11 @@ function renderScreen(
       query={query}
       onSearch={onSearch}
       popularSearches={popularSearches}
+      filterCount={2}
+      onOpenFilters={onOpenFilters}
     />,
   );
-  return { onSearch, onOpenChange };
+  return { onSearch, onOpenChange, onOpenFilters };
 }
 
 describe('GroupSearchScreen', () => {
@@ -49,6 +52,18 @@ describe('GroupSearchScreen', () => {
     expect(onSearch).toHaveBeenCalledWith('marcus');
     expect(onOpenChange).toHaveBeenCalledWith(false);
     expect(readRecentGroupSearches()).toEqual(['marcus']);
+  });
+
+  it('opens filters from the phone search header without running the search (CFDP-4686)', () => {
+    const { onSearch, onOpenFilters } = renderScreen();
+
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Search groups' }), {
+      target: { value: 'marcus' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Filters, 2 applied' }));
+
+    expect(onOpenFilters).toHaveBeenCalledOnce();
+    expect(onSearch).not.toHaveBeenCalled();
   });
 
   it('lists saved searches, which run again and can be removed', () => {
@@ -130,6 +145,8 @@ describe('GroupSearchScreen', () => {
           query='marcus'
           onSearch={vi.fn()}
           popularSearches={POPULAR_GROUP_SEARCHES}
+          filterCount={0}
+          onOpenFilters={vi.fn()}
         />,
       ),
     ).not.toThrow();

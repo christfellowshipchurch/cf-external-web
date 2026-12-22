@@ -547,6 +547,11 @@ export const GroupSearch = () => {
             query={urlState.query}
             onSearch={commitQuery}
             popularSearches={popularSearches}
+            filterCount={appliedFilterChips.length}
+            onOpenFilters={() => {
+              setSearchOpen(false);
+              setFiltersOpen(true);
+            }}
           />
         </>
       )}
@@ -613,8 +618,6 @@ export const GroupSearch = () => {
                 <>
                   <GroupFinderFiltersBar
                     query={urlState.query}
-                    onOpenSearch={() => setSearchOpen(true)}
-                    onClearSearch={() => commitQuery('')}
                     chips={appliedFilterChips}
                     onRemoveChip={removeFilterChip}
                     onClearAll={clearAllFilters}
@@ -862,7 +865,7 @@ function GroupFinderInstantSearchResultsV2({
           />
           {(softFilterResult?.spanishNbHits ?? 0) > 0 && (
             <p className='mb-4 flex items-center gap-2 rounded-xl bg-[#ddf3fa] px-3 py-2.5 text-sm font-bold leading-[1.35] text-[#0b2e44] md:mb-6'>
-              <Icon name='globe' size={16} color='currentColor' />
+              <Icon name='translate' size={16} color='currentColor' />
               {copy.results.spanishFirst}
             </p>
           )}
