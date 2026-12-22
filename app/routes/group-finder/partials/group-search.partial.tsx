@@ -70,6 +70,7 @@ import {
   buildMinMaxAgeFilter,
   GROUP_FINDER_FACET_ATTRIBUTES,
   GROUP_FINDER_LOADER_HITS_PER_PAGE,
+  GROUP_FINDER_V2_HITS_PER_PAGE,
 } from '../components/build-group-finder-algolia-search';
 import {
   buildGroupFinderV2HardParams,
@@ -649,7 +650,11 @@ export const GroupSearch = () => {
                 ageInput={ageInput}
                 coordinates={coordinates}
                 minMaxAgeValues={minMaxAgeValues}
-                hitsPerPageOverride={GROUP_FINDER_LOADER_HITS_PER_PAGE}
+                hitsPerPageOverride={
+                  groupFinderV2
+                    ? GROUP_FINDER_V2_HITS_PER_PAGE
+                    : GROUP_FINDER_LOADER_HITS_PER_PAGE
+                }
                 query={urlState.query}
                 hardParams={
                   groupFinderV2
@@ -909,7 +914,7 @@ function GroupFinderInstantSearchResultsV2({
       }
       loadingMoreCount={
         isLoadingMore
-          ? Math.min(GROUP_FINDER_LOADER_HITS_PER_PAGE, nbHits - items.length)
+          ? Math.min(GROUP_FINDER_V2_HITS_PER_PAGE, nbHits - items.length)
           : 0
       }
       header={

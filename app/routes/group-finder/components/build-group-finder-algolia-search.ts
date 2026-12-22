@@ -3,6 +3,8 @@ import { escapeAlgoliaFilterString } from '~/components/finders/finder-algolia.u
 import type { GroupFinderUrlState } from '../group-finder-url-state';
 
 export const GROUP_FINDER_LOADER_HITS_PER_PAGE = 12;
+/** Groups Finder 2.0: first load, and each "Show more groups". */
+export const GROUP_FINDER_V2_HITS_PER_PAGE = 24;
 
 export const GROUP_FINDER_FACET_ATTRIBUTES = [
   'meetingType',
