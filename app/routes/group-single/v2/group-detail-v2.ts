@@ -12,6 +12,7 @@ import {
   GROUP_FINDER_COPY,
   type GroupFinderCopy,
 } from '~/routes/group-finder/v2/group-finder-copy';
+import { formatMeetingCity } from '~/routes/group-finder/v2/meeting-city';
 import {
   type GroupLeaderHit,
   type GroupType,
@@ -78,7 +79,7 @@ export function getGroupArea(
   hit: GroupAreaHit,
 ): { kind: 'near' | 'at'; place: string } | null {
   if (isOnlineGroup(hit)) return null;
-  const city = (hit.meetingLocation ?? '').split(',')[0]?.trim();
+  const city = formatMeetingCity(hit.meetingLocation);
   if (city) return { kind: 'near', place: city };
   const campus = hit.campusName?.trim();
   if (hit.meetingLocationType === 'Church' && campus) {

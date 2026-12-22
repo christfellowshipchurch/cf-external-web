@@ -19,6 +19,7 @@ import {
   useGroupFinderCopy,
 } from '../group-finder-copy';
 import { getGroupSearchMatch } from '../group-search-match';
+import { formatMeetingCity } from '../meeting-city';
 import { useGroupSize } from '../use-group-size';
 
 const MAX_CARD_PHOTOS = 3;
@@ -154,7 +155,7 @@ function groupHitCityLabel(
   hit: GroupType,
   campusCityByName: Record<string, string>,
 ): string {
-  const meetingCity = (hit.meetingLocation || '').split(',')[0]?.trim();
+  const meetingCity = formatMeetingCity(hit.meetingLocation);
   if (meetingCity) return meetingCity;
   const campusName = hit.campusName || '';
   return (
