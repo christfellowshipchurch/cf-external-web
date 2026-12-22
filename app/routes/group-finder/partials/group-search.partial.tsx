@@ -84,7 +84,10 @@ import { GroupFinderCampusControl } from '../v2/components/campus-control.compon
 import { GroupFinderHeader } from '../v2/components/group-finder-header.component';
 import { GroupFinderFiltersBar } from '../v2/components/group-finder-filters-bar.component';
 import { GroupFiltersPanel } from '../v2/components/group-filters-panel.component';
-import { GroupSearchScreen } from '../v2/components/group-search-screen.component';
+import {
+  GroupSearchDesktopScreen,
+  GroupSearchScreen,
+} from '../v2/components/group-search-screen.component';
 import {
   type AppliedFilterChip,
   getAppliedFilterChips,
@@ -342,8 +345,12 @@ export const GroupSearch = () => {
 
   useScrollToSearchResultsOnLoad(searchParams, (params) => {
     const s = parseGroupFinderUrlState(params);
+    // The 2.0 desktop search screen sits right above its results, and
+    // scrolling would hide the box mid-typing (CFDP-4689).
+    const searchStaysInView =
+      groupFinderV2 && window.matchMedia('(min-width: 768px)').matches;
     return !!(
-      (s.query?.trim?.()?.length ?? 0) > 0 ||
+      (!searchStaysInView && (s.query?.trim?.()?.length ?? 0) > 0) ||
       (s.refinementList && Object.keys(s.refinementList ?? {}).length > 0) ||
       (s.age?.trim?.()?.length ?? 0) > 0
     );
@@ -400,6 +407,13 @@ export const GroupSearch = () => {
   const [filtersOpen, setFiltersOpen] = useState(false);
   // Groups Finder 2.0 search screen (CFDP-4600).
   const [searchOpen, setSearchOpen] = useState(false);
+  // Desktop search screen (CFDP-4689): open while a search is on, or once the
+  // visitor clicks the search field, until Back.
+  const [desktopSearchOpen, setDesktopSearchOpen] = useState(false);
+  // After Back, focus returns to the field that opened the screen.
+  const [desktopSearchClosed, setDesktopSearchClosed] = useState(false);
+  const searching = Boolean(urlState.query?.trim());
+  const showDesktopSearch = desktopSearchOpen || searching;
   // "Search instead for …" (CFDP-4627): this query runs with typo tolerance
   // off until the visitor searches for something else.
   const [exactQuery, setExactQuery] = useState<string | null>(null);
@@ -547,6 +561,30 @@ export const GroupSearch = () => {
             onOpenFilters={() => setFiltersOpen(true)}
             onOpenSearch={() => setSearchOpen(true)}
             onClearSearch={() => commitQuery('')}
+            onOpenDesktopSearch={() => setDesktopSearchOpen(true)}
+            focusSearchField={desktopSearchClosed}
+            desktopSearch={
+              showDesktopSearch && (
+                <GroupSearchDesktopScreen
+                  query={urlState.query}
+                  autoFocus={desktopSearchOpen}
+                  onQueryChange={(next) => {
+                    // Typing into a search the page loaded with keeps the
+                    // screen up even once the box is empty.
+                    setDesktopSearchOpen(true);
+                    commitQuery(next);
+                  }}
+                  onBack={() => {
+                    setDesktopSearchOpen(false);
+                    setDesktopSearchClosed(true);
+                    commitQuery('');
+                  }}
+                  popularSearches={popularSearches}
+                  filterCount={appliedFilterChips.length}
+                  onOpenFilters={() => setFiltersOpen(true)}
+                />
+              )
+            }
           />
           <GroupSearchScreen
             open={searchOpen}
@@ -554,6 +592,11 @@ export const GroupSearch = () => {
             query={urlState.query}
             onSearch={commitQuery}
             popularSearches={popularSearches}
+            filterCount={appliedFilterChips.length}
+            onOpenFilters={() => {
+              setSearchOpen(false);
+              setFiltersOpen(true);
+            }}
           />
           <LocationPrompt
             apiKey={googleMapsBrowserKey}
@@ -638,8 +681,7 @@ export const GroupSearch = () => {
                 <>
                   <GroupFinderFiltersBar
                     query={urlState.query}
-                    onOpenSearch={() => setSearchOpen(true)}
-                    onClearSearch={() => commitQuery('')}
+                    desktopSearchOpen={showDesktopSearch}
                     chips={appliedFilterChips}
                     onRemoveChip={removeFilterChip}
                     onClearAll={clearAllFilters}
@@ -709,20 +751,29 @@ export const GroupSearch = () => {
               )}
 
               {groupFinderV2 ? (
-                <GroupFinderInstantSearchResultsV2
-                  fromGroupFinderUrl={fromGroupFinderUrl}
-                  isGeoSearch={
-                    !onlineOnly &&
-                    coordinates?.lat != null &&
-                    coordinates?.lng != null
-                  }
-                  campusCityByName={campusCityByName}
-                  practiceTags={practiceTags}
-                  showGroupsLaunchNotify={showGroupsLaunchNotify}
-                  query={urlState.query}
-                  onOpenFilters={() => setFiltersOpen(true)}
-                  onSearchExactly={setExactQuery}
-                />
+                // The desktop search screen shows suggestions, not every
+                // group, until something is typed.
+                <div
+                  className={cn(
+                    'flex flex-col',
+                    desktopSearchOpen && !searching && 'md:hidden',
+                  )}
+                >
+                  <GroupFinderInstantSearchResultsV2
+                    fromGroupFinderUrl={fromGroupFinderUrl}
+                    isGeoSearch={
+                      !onlineOnly &&
+                      coordinates?.lat != null &&
+                      coordinates?.lng != null
+                    }
+                    campusCityByName={campusCityByName}
+                    practiceTags={practiceTags}
+                    showGroupsLaunchNotify={showGroupsLaunchNotify}
+                    query={urlState.query}
+                    onOpenFilters={() => setFiltersOpen(true)}
+                    onSearchExactly={setExactQuery}
+                  />
+                </div>
               ) : (
                 <GroupFinderInstantSearchResults
                   fromGroupFinderUrl={fromGroupFinderUrl}
@@ -887,7 +938,7 @@ function GroupFinderInstantSearchResultsV2({
           />
           {(softFilterResult?.spanishNbHits ?? 0) > 0 && (
             <p className='mb-4 flex items-center gap-2 rounded-xl bg-[#ddf3fa] px-3 py-2.5 text-sm font-bold leading-[1.35] text-[#0b2e44] md:mb-6'>
-              <Icon name='globe' size={16} color='currentColor' />
+              <Icon name='translate' size={16} color='currentColor' />
               {copy.results.spanishFirst}
             </p>
           )}

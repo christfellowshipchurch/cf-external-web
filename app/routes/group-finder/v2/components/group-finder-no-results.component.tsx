@@ -33,8 +33,10 @@ function GroupsTeamAvatar() {
 }
 
 /**
- * Empty state for a search or filter combo with no hits: message, an
- * "Adjust filters" jump back to the filter bar, and the Talk to our team card.
+ * Empty state for a search or filter combo with no hits (CFDP-4689, from the
+ * prototype; Figma's "Search – no results" copy is older): the message
+ * first, with "Adjust filters", then "We can help you look" with the Talk to
+ * our team card ("Search – Desktop · no results", Figma 3604-4835).
  */
 export function GroupFinderNoResults({
   query,
@@ -59,7 +61,9 @@ export function GroupFinderNoResults({
               : copy.noResults.forFilters}
           </h2>
           <p className='text-base leading-[1.45] text-[#5e6670] md:text-lg md:leading-[1.3]'>
-            {copy.noResults.tryAnother}
+            {trimmedQuery
+              ? copy.noResults.checkSpelling
+              : copy.noResults.tryAnother}
           </p>
         </div>
         <button
@@ -71,6 +75,7 @@ export function GroupFinderNoResults({
         </button>
       </div>
 
+      {/* "No-fit help" (Figma 3604-4951) with the ticket's newer copy. */}
       <div className='flex flex-col gap-3.5 rounded-[20px] bg-[#e6f4fa] px-4 pb-4 pt-6 md:px-7 md:pb-7'>
         <h3 className='text-[22px] font-extrabold leading-[1.2] text-[#0b2e44] md:text-[28px]'>
           {copy.noResults.letUsHelp}
@@ -91,7 +96,7 @@ export function GroupFinderNoResults({
             {copy.noResults.talkToTeam}
           </p>
           <p className='text-[15px] leading-[1.45] text-[#5e6670]'>
-            {copy.noResults.talkToTeamBody}
+            {copy.noResults.letUsHelpBody}
           </p>
           <TalkToOurTeamButton className='w-full md:w-fit' />
         </div>
