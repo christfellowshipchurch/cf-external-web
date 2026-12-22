@@ -158,6 +158,8 @@ const en = {
     letUsHelp: 'We can help you look',
     letUsHelpBody:
       'Tell us what you’re hoping for and a real person will follow up.',
+    team: 'Our groups team',
+    replies: 'Usually replies within a day',
     talkToTeam: 'Talk to our team',
     talkToTeamBody:
       'Tell us what you’re hoping for. A real person will reach out and help.',
@@ -551,6 +553,8 @@ const es: GroupFinderCopy = {
     letUsHelp: 'Te ayudamos a buscar',
     letUsHelpBody:
       'Cuéntanos qué esperas encontrar y una persona real te dará seguimiento.',
+    team: 'Nuestro equipo de grupos',
+    replies: 'Suele responder en un día',
     talkToTeam: 'Habla con nuestro equipo',
     talkToTeamBody:
       'Cuéntanos qué estás buscando. Una persona real se comunicará contigo para ayudarte.',

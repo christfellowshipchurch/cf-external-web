@@ -1,6 +1,7 @@
 import * as Dialog from '@radix-ui/react-dialog';
 import { useEffect, useRef, useState } from 'react';
 
+import { cn } from '~/lib/utils';
 import { Icon } from '~/primitives/icon/icon';
 import { useGroupFinderCopy } from '../group-finder-copy';
 import {
@@ -35,17 +36,31 @@ function GroupSearchInput({
   onClear,
   autoFocus = false,
   placeholder,
+  desktop = false,
 }: {
   value: string;
   onChange: (value: string) => void;
   onClear?: () => void;
   autoFocus?: boolean;
   placeholder: string;
+  /**
+   * Desktop's field ("Search – Desktop", Figma 3604-4926): a gray border
+   * that turns blue on focus, and the search in semibold. Phones always show
+   * the focused field ("Search – Mobile · focused").
+   */
+  desktop?: boolean;
 }) {
   const copy = useGroupFinderCopy();
   const inputRef = useRef<HTMLInputElement>(null);
   return (
-    <div className='flex h-[52px] min-w-0 flex-1 items-center gap-2.5 rounded-full border-2 border-ocean bg-white pl-4 pr-3.5 max-[390px]:h-11 max-[390px]:gap-2 max-[390px]:px-3'>
+    <div
+      className={cn(
+        'flex h-[52px] min-w-0 flex-1 items-center gap-2.5 rounded-full bg-white pl-4 pr-3.5 max-[390px]:h-11 max-[390px]:gap-2 max-[390px]:px-3',
+        desktop
+          ? 'border-[1.5px] border-[#D9E2E8] focus-within:border-ocean'
+          : 'border-2 border-ocean',
+      )}
+    >
       <Icon name='searchAlt' size={20} className='shrink-0 text-text-primary' />
       <input
         ref={inputRef}
@@ -58,7 +73,10 @@ function GroupSearchInput({
         aria-label={copy.header.searchGroups}
         // Under 360 px the placeholder alone shrinks; the input stays 16 px
         // so iOS doesn't zoom.
-        className='min-w-0 flex-1 text-base text-text-primary placeholder:text-[#9AA3AB] focus:outline-none max-[360px]:placeholder:text-[13px] [&::-webkit-search-cancel-button]:hidden'
+        className={cn(
+          'min-w-0 flex-1 text-base text-text-primary placeholder:text-[#9AA3AB] focus:outline-none max-[360px]:placeholder:text-[13px] [&::-webkit-search-cancel-button]:hidden',
+          desktop && 'font-semibold placeholder:font-normal',
+        )}
       />
       {onClear && value && (
         <button
@@ -70,7 +88,7 @@ function GroupSearchInput({
           aria-label={copy.searchField.clear}
           className='flex size-8 shrink-0 items-center justify-center text-text-secondary'
         >
-          <Icon name='x' size={18} color='currentColor' />
+          <Icon name='x' size={16} color='currentColor' />
         </button>
       )}
     </div>
@@ -359,6 +377,7 @@ export function GroupSearchDesktopScreen({
               onClear={() => runNow('')}
               autoFocus={autoFocus}
               placeholder={copy.searchField.placeholderHero}
+              desktop
             />
           </GroupSearchHeader>
         </form>
