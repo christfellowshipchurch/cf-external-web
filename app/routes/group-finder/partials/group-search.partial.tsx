@@ -74,8 +74,10 @@ import {
 import {
   buildGroupFinderV2HardParams,
   getGroupFinderRadius,
+  isNoLimitRadius,
 } from '../v2/hard-search-params';
 import { GroupFinderDistanceControl } from '../v2/components/distance-control.component';
+import { LocationPrompt } from '../v2/components/location-prompt.component';
 import { GroupFinderCampusControl } from '../v2/components/campus-control.component';
 import { GroupFinderHeader } from '../v2/components/group-finder-header.component';
 import { GroupFinderFiltersBar } from '../v2/components/group-finder-filters-bar.component';
@@ -380,6 +382,12 @@ export const GroupSearch = () => {
           label: urlState.place ?? copy.distance.yourLocation,
         }
       : null;
+  const setStartingPoint = (point: StartingPoint | null) =>
+    updateV2UrlState({
+      lat: point?.lat,
+      lng: point?.lng,
+      place: point?.label,
+    });
   const radius = getGroupFinderRadius(urlState);
   const onlineOnly = Boolean(urlState.onlineOnly);
   const campusOnly = Boolean(urlState.campusOnly);
@@ -429,13 +437,7 @@ export const GroupSearch = () => {
             startingPoint={startingPoint}
             radius={radius}
             onlineOnly={onlineOnly}
-            onStartingPointChange={(point) =>
-              updateV2UrlState({
-                lat: point?.lat,
-                lng: point?.lng,
-                place: point?.label,
-              })
-            }
+            onStartingPointChange={setStartingPoint}
             onRadiusChange={(next) => updateV2UrlState({ radius: next })}
             onOnlineOnlyChange={(next) =>
               updateV2UrlState({ onlineOnly: next || undefined })
@@ -547,6 +549,13 @@ export const GroupSearch = () => {
             query={urlState.query}
             onSearch={commitQuery}
             popularSearches={popularSearches}
+          />
+          <LocationPrompt
+            apiKey={googleMapsBrowserKey}
+            startingPoint={startingPoint}
+            radiusMiles={isNoLimitRadius(radius) ? null : radius}
+            onlineOnly={onlineOnly}
+            onStartingPointChange={setStartingPoint}
           />
         </>
       )}
