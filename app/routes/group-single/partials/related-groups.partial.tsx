@@ -10,6 +10,10 @@ import {
   GroupType,
   splitGroupTopics,
 } from '~/routes/group-finder/types';
+import {
+  groupCardThemesFor,
+  type GroupCardTheme,
+} from '~/routes/group-finder/v2/components/group-hit-v2.component';
 import { createSearchClient } from '~/lib/create-search-client';
 import { escapeAlgoliaFilterString } from '~/components/finders/finder-algolia.utils';
 import { CollectionItem } from '~/routes/page-builder/types';
@@ -42,16 +46,60 @@ export function buildRelatedGroupsFilters(
   );
 }
 
+/**
+ * Groups Finder 2.0 search: groups that share a topic, the audience or the
+ * campus, in the same language, with the most in common first. Watch Party
+ * groups still match only each other. "Anyone" is not something to share.
+ */
+export function buildRelatedGroupsSearch(
+  group: Pick<GroupType, 'topics' | 'language' | 'groupFor' | 'campusName'>,
+): { filters: string | undefined; optionalFilters: string[] } {
+  const topics = splitGroupTopics(group.topics);
+  const groupFor = group.groupFor?.trim();
+  const campus = group.campusName?.trim();
+  const shared: [attribute: string, value: string, score: number][] = [
+    ...topics.map((topic): [string, string, number] => ['topics', topic, 3]),
+  ];
+  if (groupFor && groupFor !== 'Anyone') shared.push(['groupFor', groupFor, 2]);
+  if (campus) shared.push(['campusName', campus, 1]);
+
+  const quote = (attribute: string, value: string) =>
+    `${attribute}:"${escapeAlgoliaFilterString(value)}"`;
+  const anyShared = shared.map(([name, value]) => quote(name, value));
+
+  return {
+    filters: topics.includes(WATCH_PARTY_TOPIC)
+      ? quote('topics', WATCH_PARTY_TOPIC)
+      : [
+          anyShared.length && `(${anyShared.join(' OR ')})`,
+          group.language && quote('language', group.language),
+        ]
+          .filter(Boolean)
+          .join(' AND ') || undefined,
+    optionalFilters: shared.map(
+      ([name, value, score]) => `${name}:${value}<score=${score}>`,
+    ),
+  };
+}
+
+const RELATED_GROUPS_COUNT = 6;
+
 // Custom component to use hits data with ResourceCarousel
-type RelatedGroupHitComponent = ComponentType<{ hit: GroupType }>;
+type RelatedGroupHitComponent = ComponentType<{
+  hit: GroupType;
+  theme?: GroupCardTheme;
+}>;
 
 function RelatedGroupsHits({
   hits,
   currentGroupName,
+  themes,
   HitComponent = GroupHit,
 }: {
   hits: GroupType[];
   currentGroupName?: string;
+  /** Card color by `objectID`. */
+  themes?: Map<string, GroupCardTheme>;
   HitComponent?: RelatedGroupHitComponent;
 }) {
   // Filter out the current group from the results
@@ -61,7 +109,8 @@ function RelatedGroupsHits({
 
   // Wrapper component to adapt resource prop to hit prop
   const HitComponentWrapper = ({ resource }: { resource: CollectionItem }) => {
-    return <HitComponent hit={resource as unknown as GroupType} />;
+    const hit = resource as unknown as GroupType;
+    return <HitComponent hit={hit} theme={themes?.get(hit.objectID)} />;
   };
 
   return (
@@ -81,6 +130,7 @@ export function RelatedGroupsPartial({
   topics,
   language,
   currentGroupName,
+  currentGroup,
   title = 'Related Groups',
   HitComponent,
 }: {
@@ -89,13 +139,37 @@ export function RelatedGroupsPartial({
   /** Current group's language; used to keep related groups in the same language. */
   language?: GroupLanguage | '';
   currentGroupName?: string;
+  /**
+   * Groups Finder 2.0: match on what this group shares (see
+   * `buildRelatedGroupsSearch`), and give each card its own color.
+   */
+  currentGroup?: GroupType;
   /** Section heading. */
   title?: string;
   /** Card for each related group; defaults to the current finder's card. */
   HitComponent?: RelatedGroupHitComponent;
 }) {
   const [hits, setHits] = useState<GroupType[]>([]);
-  const filters = buildRelatedGroupsFilters(topics, language);
+  const search = currentGroup
+    ? {
+        ...buildRelatedGroupsSearch(currentGroup),
+        // One more than we show, since the group itself may be a result.
+        hitsPerPage: RELATED_GROUPS_COUNT + 1,
+      }
+    : {
+        filters: buildRelatedGroupsFilters(topics, language),
+        hitsPerPage: RELATED_GROUPS_COUNT,
+      };
+  const relatedHits = currentGroup
+    ? hits
+        .filter(
+          (hit) =>
+            hit.objectID !== currentGroup.objectID &&
+            hit.groupGuid !== currentGroup.groupGuid,
+        )
+        .slice(0, RELATED_GROUPS_COUNT)
+    : hits;
+  const themes = groupCardThemesFor(relatedHits.map((hit) => hit.objectID));
 
   const { ALGOLIA_APP_ID, ALGOLIA_SEARCH_API_KEY, algoliaIndexes } =
     useLoaderData<LoaderReturnType>();
@@ -114,9 +188,10 @@ export function RelatedGroupsPartial({
         preserveSharedStateOnUnmount: true,
       }}
     >
-      <Configure filters={filters} hitsPerPage={6} />
+      <Configure {...search} />
       <GetHits setHits={setHits} />
-      {hits.length > 1 ? (
+      {/* Without `currentGroup`, the group itself is still one of the hits. */}
+      {relatedHits.length > (currentGroup ? 0 : 1) ? (
         <div className='mt-20 w-full flex flex-col items-center bg-linear-to-b from-white to-[#EEE] pb-24'>
           <div className='w-full flex flex-col gap-6 md:gap-12'>
             <div className='content-padding w-full'>
@@ -131,8 +206,14 @@ export function RelatedGroupsPartial({
               <div className='flex w-full min-w-0 gap-4 overflow-x-hidden mx-auto max-w-screen-content'>
                 {/* Results using ResourceCarousel */}
                 <RelatedGroupsHits
-                  hits={hits}
+                  hits={relatedHits}
                   currentGroupName={currentGroupName}
+                  themes={
+                    currentGroup &&
+                    new Map(
+                      relatedHits.map((hit, i) => [hit.objectID, themes[i]]),
+                    )
+                  }
                   HitComponent={HitComponent}
                 />
               </div>

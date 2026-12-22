@@ -212,10 +212,7 @@ export function getGlanceTiles(
     tiles.push({
       key: 'who',
       label: glance.who,
-      title:
-        !groupFor || groupFor === 'Anyone'
-          ? glance.everyone
-          : copy.valueLabel(groupFor),
+      title: copy.valueLabel(groupFor || 'Anyone'),
       detail: [ages, ...peopleWhoAre.map(copy.valueLabel)]
         .filter(Boolean)
         .join(' · '),
@@ -252,6 +249,42 @@ export function formatAgeRange(
   if (!value) return '';
   const match = value.match(/^(\d+)\s*(?:to|-|–)\s*(\d+)$/i);
   return match ? copy.detail.glance.ages(match[1], match[2]) : value;
+}
+
+/** "Women · ages 25–60", for the Next meeting card's member row. */
+export function getAudienceLine(
+  hit: Pick<GroupType, 'groupFor' | 'minMaxAge'>,
+  copy: GroupFinderCopy = GROUP_FINDER_COPY.en,
+): string {
+  const ages = formatAgeRange(hit.minMaxAge, copy);
+  return [
+    copy.valueLabel(hit.groupFor?.trim() || 'Anyone'),
+    ages.charAt(0).toLowerCase() + ages.slice(1),
+  ]
+    .filter(Boolean)
+    .join(' · ');
+}
+
+/** "Then every Tuesday", for under the next meeting's date. */
+export function formatRepeats(
+  hit: Pick<GroupType, 'meetingDay' | 'meetingFrequency'>,
+  copy: GroupFinderCopy = GROUP_FINDER_COPY.en,
+): string {
+  const day = hit.meetingDay?.trim() ?? '';
+  return copy.detail.repeats(
+    WEEKDAYS.includes(day) ? day : '',
+    hit.meetingFrequency,
+  );
+}
+
+/** "NA" from Nina Alvarez, for a leader with no photo. */
+export function getLeaderInitials(
+  leader: Pick<GroupLeaderHit, 'firstName' | 'lastName'>,
+): string {
+  return [leader.firstName, leader.lastName]
+    .map((name) => [...(name?.trim() ?? '')][0] ?? '')
+    .join('')
+    .toUpperCase();
 }
 
 /** "Tuesday, Dec 2" from `2026-12-02`; read as a calendar date, not a moment. */
