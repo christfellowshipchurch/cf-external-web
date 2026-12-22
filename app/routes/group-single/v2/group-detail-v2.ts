@@ -1,11 +1,13 @@
 import { RockCampuses } from '~/lib/rock-config';
 import {
-  formatCampusLabel,
-  isOnlineCampus,
   formatDistanceMiles,
   formatGroupCardSchedule,
   roundMiles,
 } from '~/routes/group-finder/v2/components/group-hit-v2.component';
+import {
+  formatCampusLabel,
+  isOnlineCampus,
+} from '~/routes/group-finder/v2/group-campuses';
 import {
   GROUP_FINDER_COPY,
   type GroupFinderCopy,
