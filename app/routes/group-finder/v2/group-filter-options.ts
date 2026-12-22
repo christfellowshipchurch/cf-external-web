@@ -1,5 +1,5 @@
 import type { GroupFinderUrlState } from '../group-finder-url-state';
-import { formatCampusLabel } from './components/group-hit-v2.component';
+import { formatCampusLabel } from './group-campuses';
 import { GROUP_FINDER_COPY, type GroupFinderCopy } from './group-finder-copy';
 import { isNoLimitRadius, getGroupFinderRadius } from './hard-search-params';
 

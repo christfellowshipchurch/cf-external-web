@@ -8,12 +8,12 @@ import {
   GroupFinderCopyContext,
 } from '../../group-finder-copy';
 import {
-  formatCampusLabel,
   formatDistanceMiles,
   formatGroupCardSchedule,
   GroupHitV2,
   groupCardThemesFor,
 } from '../group-hit-v2.component';
+import { formatCampusLabel } from '../../group-campuses';
 
 function createGroupHit(overrides: Partial<GroupType> = {}): GroupType {
   return {
@@ -136,17 +136,36 @@ describe('GroupHitV2', () => {
     expect(screen.getByText('Palm Beach Gardens Campus')).toBeInTheDocument();
   });
 
-  // Pills use short names that fit on one line (CFDP-4647).
   it.each([
-    ['Christ Fellowship Español Royal Palm Beach', 'CFE Royal Palm'],
-    ['Christ Fellowship Español Palm Beach Gardens', 'CFE Palm Beach Gardens'],
+    [
+      'Christ Fellowship Español Royal Palm Beach',
+      'Español Royal Palm Beach Campus',
+    ],
+    [
+      'Christ Fellowship Español Palm Beach Gardens',
+      'Español Palm Beach Gardens Campus',
+    ],
     ['Online (CF Everywhere)', 'CF Online'],
+    ['Christ Fellowship Online', 'CF Online'],
   ])('labels the %s campus "%s"', (campusName, label) => {
     renderGroupHit(
       createGroupHit({ campusName, meetingLocation: 'Stuart, FL' }),
     );
     expect(screen.getByText(label)).toBeInTheDocument();
   });
+
+  it.each([
+    ['Jupiter', 'Jupiter'],
+    ['Christ Fellowship Español Royal Palm Beach', 'Español Royal Palm Beach'],
+  ])(
+    'names the %s campus as "%s" on the location line without a city',
+    (campusName, place) => {
+      renderGroupHit(
+        createGroupHit({ campusName, meetingLocation: '', _geoloc: null }),
+      );
+      expect(screen.getByText(place)).toBeInTheDocument();
+    },
+  );
 
   it('shows up to three leader photos, then nothing more', () => {
     renderGroupHit(

@@ -4,12 +4,16 @@ import { useRefinementList } from 'react-instantsearch';
 import { cn } from '~/lib/utils';
 import { Icon } from '~/primitives/icon/icon';
 
+import {
+  campusListLabel,
+  campusListNote,
+  compareCampuses,
+  isEspanolCampus,
+  isOnlineCampus,
+} from '../group-campuses';
 import { useGroupFinderCopy } from '../group-finder-copy';
-import { formatCampusLabel } from './group-hit-v2.component';
 
 type LatLng = { lat: number; lng: number };
-
-const ONLINE_CAMPUS_PATTERN = /online|everywhere/i;
 
 /** Straight-line miles between two points (haversine). */
 export function milesBetween(a: LatLng, b: LatLng): number {
@@ -20,13 +24,6 @@ export function milesBetween(a: LatLng, b: LatLng): number {
     Math.sin(dLat / 2) ** 2 +
     Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.sin(dLng / 2) ** 2;
   return 3958.8 * 2 * Math.asin(Math.sqrt(h));
-}
-
-/** Short Español names, but the online campus keeps its full name here. */
-function campusListLabel(value: string) {
-  return formatCampusLabel(value, {
-    short: !ONLINE_CAMPUS_PATTERN.test(value),
-  });
 }
 
 function roundMiles(miles: number) {
@@ -72,7 +69,7 @@ export function GroupFinderCampusControl({
       ...Object.keys(campusGeoByName),
     ]);
     const rows = [...names].map((value) => {
-      const isOnline = ONLINE_CAMPUS_PATTERN.test(value);
+      const isOnline = isOnlineCampus(value);
       const geo = campusGeoByName[value];
       const miles =
         !isOnline && geo && startingPoint
@@ -85,7 +82,7 @@ export function GroupFinderCampusControl({
       (a, b) =>
         Number(a.isOnline) - Number(b.isOnline) ||
         (a.miles ?? Infinity) - (b.miles ?? Infinity) ||
-        a.label.localeCompare(b.label),
+        compareCampuses(a.value, b.value),
     );
   }, [items, campusGeoByName, startingPoint]);
 
@@ -109,20 +106,21 @@ export function GroupFinderCampusControl({
 
   return (
     <div className='flex w-full min-w-0 flex-col gap-2'>
-      <div className='flex flex-col rounded-xl bg-navy text-white'>
+      {/* "Your campus" card: picked campus, opens the list below */}
+      <div className='flex flex-col gap-3 rounded-[18px] bg-[#0B3A52] p-4 text-white'>
         <button
           type='button'
           aria-expanded={listOpen}
           aria-controls={listId}
           onClick={() => setListOpen((open) => !open)}
-          className='flex w-full flex-col gap-1 px-4 pb-3 pt-3 text-left'
+          className='flex w-full flex-col gap-1.5 text-left'
         >
-          <span className='text-xs font-bold uppercase tracking-wider text-white/70'>
+          <span className='text-[11px] font-extrabold uppercase leading-[1.3] tracking-wider text-[#8FD8F2]'>
             {copy.campus.yourCampus}
           </span>
           <span className='flex w-full items-center gap-2'>
             <Icon name='church' size={20} className='shrink-0' />
-            <span className='min-w-0 flex-1 truncate text-lg font-bold'>
+            <span className='min-w-0 flex-1 text-[21px] font-extrabold leading-[1.2]'>
               {selected ? campusListLabel(selected) : copy.campus.choose}
             </span>
             <Icon
@@ -132,8 +130,11 @@ export function GroupFinderCampusControl({
             />
           </span>
         </button>
-        <div className='mx-4 flex items-center justify-between gap-3 border-t border-white/20 py-3'>
-          <label htmlFor={switchId} className='text-sm'>
+        <div className='flex items-center justify-between gap-3 border-t border-[#2A5C76] pt-3'>
+          <label
+            htmlFor={switchId}
+            className='text-[15px] font-semibold leading-[1.3]'
+          >
             {copy.campus.onlyThisCampus}
           </label>
           <button
@@ -156,8 +157,10 @@ export function GroupFinderCampusControl({
             />
           </button>
         </div>
+        <p className='text-[13px] leading-[1.4] text-[#A9C7D6]'>
+          {copy.campus.differs}
+        </p>
       </div>
-      <p className='text-xs text-text-secondary'>{copy.campus.differs}</p>
 
       {listOpen ? (
         <div
@@ -182,11 +185,16 @@ export function GroupFinderCampusControl({
           <ul className='flex max-h-72 flex-col overflow-y-auto'>
             {visible.map((campus) => {
               const isSelected = campus.value === selected;
-              const detail = campus.isOnline
-                ? copy.campus.online
-                : campus.miles != null
-                  ? copy.card.milesAway(roundMiles(campus.miles))
-                  : null;
+              const detail = [
+                isSelected && copy.campus.yourCampus,
+                campus.isOnline
+                  ? copy.campus.online
+                  : campusListNote(campus.value),
+                campus.miles != null &&
+                  copy.card.milesAway(roundMiles(campus.miles)),
+              ]
+                .filter(Boolean)
+                .join(' · ');
               return (
                 <li
                   key={campus.value}
@@ -210,19 +218,28 @@ export function GroupFinderCampusControl({
                       />
                     </span>
                     <span className='flex min-w-0 flex-1 flex-col'>
-                      <span className='truncate text-sm font-semibold text-navy'>
-                        {campus.label}
+                      <span className='flex flex-wrap items-center gap-x-2 gap-y-1'>
+                        <span className='text-sm font-semibold text-navy'>
+                          {campus.label}
+                        </span>
+                        {/* The name already says it, so screen readers skip the tag. */}
+                        {isEspanolCampus(campus.value) ? (
+                          <span
+                            aria-hidden
+                            className='shrink-0 rounded-full bg-[#E3F2F8] px-2 py-0.5 text-[11px] font-bold text-[#005F80]'
+                          >
+                            Español
+                          </span>
+                        ) : null}
                       </span>
-                      {isSelected || detail ? (
+                      {detail ? (
                         <span
                           className={cn(
-                            'truncate text-xs text-text-secondary',
+                            'text-xs text-text-secondary',
                             isSelected && 'text-ocean',
                           )}
                         >
-                          {[isSelected && copy.campus.yourCampus, detail]
-                            .filter(Boolean)
-                            .join(' · ')}
+                          {detail}
                         </span>
                       ) : null}
                     </span>

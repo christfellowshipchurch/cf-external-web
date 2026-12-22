@@ -74,8 +74,11 @@ import {
 import {
   buildGroupFinderV2HardParams,
   getGroupFinderRadius,
+  isNoLimitRadius,
+  NO_LIMIT_RADIUS,
 } from '../v2/hard-search-params';
 import { GroupFinderDistanceControl } from '../v2/components/distance-control.component';
+import { LocationPrompt } from '../v2/components/location-prompt.component';
 import { GroupFinderCampusControl } from '../v2/components/campus-control.component';
 import { GroupFinderHeader } from '../v2/components/group-finder-header.component';
 import { GroupFinderFiltersBar } from '../v2/components/group-finder-filters-bar.component';
@@ -381,6 +384,9 @@ export const GroupSearch = () => {
         }
       : null;
   const radius = getGroupFinderRadius(urlState);
+  // The location pop-up only promises distances, so it doesn't bring in the
+  // default limit, which could hide every group. A radius in the URL stays.
+  const promptRadius = urlState.radius ?? NO_LIMIT_RADIUS;
   const onlineOnly = Boolean(urlState.onlineOnly);
   const campusOnly = Boolean(urlState.campusOnly);
 
@@ -552,6 +558,20 @@ export const GroupSearch = () => {
               setSearchOpen(false);
               setFiltersOpen(true);
             }}
+          />
+          <LocationPrompt
+            apiKey={googleMapsBrowserKey}
+            startingPoint={startingPoint}
+            radiusMiles={isNoLimitRadius(promptRadius) ? null : promptRadius}
+            onlineOnly={onlineOnly}
+            onStartingPointChange={(point) =>
+              updateV2UrlState({
+                lat: point.lat,
+                lng: point.lng,
+                place: point.label,
+                radius: promptRadius,
+              })
+            }
           />
         </>
       )}

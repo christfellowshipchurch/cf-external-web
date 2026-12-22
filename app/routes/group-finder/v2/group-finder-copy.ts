@@ -214,6 +214,9 @@ const en = {
     interests: 'Interests',
     interestsSubtitle: 'What you’d like to do together.',
     showGroups: 'Show groups',
+    showGroupCount: (count: number) =>
+      `Show ${count.toLocaleString()} ${count === 1 ? 'group' : 'groups'}`,
+    seeClosestMatch: 'See closest match',
   },
   chips: {
     onlineOnly: 'Online only',
@@ -244,6 +247,19 @@ const en = {
     saving: 'Saving your starting point',
     distance: 'Distance',
     addToLimit: 'Add your location to limit groups by distance.',
+  },
+  /** First-visit location pop-up. */
+  locationPrompt: {
+    title: 'See groups closest to you',
+    body: 'Share your location and we’ll show how far each group is from you. You can also pick a city instead.',
+    finding: 'Finding you…',
+    chooseCity: 'Choose a city',
+    blockedTitle: 'Location is off',
+    blockedBody:
+      'Your browser is blocking location for this site. You can still choose a starting point.',
+    turnOn:
+      'To turn it on: click the icon to the left of the web address, find Location, and choose Allow. Then reload the page.',
+    chooseStartingPoint: 'Choose a starting point',
   },
   picker: {
     title: 'Starting point',
@@ -588,6 +604,9 @@ const es: GroupFinderCopy = {
     interests: 'Intereses',
     interestsSubtitle: 'Lo que te gustaría hacer juntos.',
     showGroups: 'Ver grupos',
+    showGroupCount: (count) =>
+      `Ver ${count.toLocaleString()} ${count === 1 ? 'grupo' : 'grupos'}`,
+    seeClosestMatch: 'Ver lo más parecido',
   },
   chips: {
     onlineOnly: 'Solo en línea',
@@ -619,6 +638,18 @@ const es: GroupFinderCopy = {
     saving: 'Guardando tu punto de partida',
     distance: 'Distancia',
     addToLimit: 'Agrega tu ubicación para limitar los grupos por distancia.',
+  },
+  locationPrompt: {
+    title: 'Encuentra los grupos más cercanos',
+    body: 'Comparte tu ubicación y te mostraremos a qué distancia está cada grupo. También puedes elegir una ciudad.',
+    finding: 'Buscando tu ubicación…',
+    chooseCity: 'Elegir una ciudad',
+    blockedTitle: 'La ubicación está desactivada',
+    blockedBody:
+      'Tu navegador está bloqueando la ubicación para este sitio. Aún puedes elegir un punto de partida.',
+    turnOn:
+      'Para activarla: haz clic en el ícono a la izquierda de la dirección web, busca Ubicación y elige Permitir. Luego recarga la página.',
+    chooseStartingPoint: 'Elegir un punto de partida',
   },
   picker: {
     title: 'Punto de partida',

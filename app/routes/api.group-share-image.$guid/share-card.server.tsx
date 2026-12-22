@@ -5,11 +5,14 @@ import satori from 'satori';
 import { withRockGetImageSizing } from '~/lib/utils';
 import {
   type GroupCardTheme,
-  formatCampusLabel,
   formatCardTime,
   formatGroupCardSchedule,
   groupThemeFor,
 } from '~/routes/group-finder/v2/components/group-hit-v2.component';
+import {
+  formatCampusLabel,
+  isEspanolCampus,
+} from '~/routes/group-finder/v2/group-campuses';
 import type { GroupType } from '~/routes/group-finder/types';
 import {
   getGroupAreaLabel,
@@ -95,8 +98,8 @@ const PHOTO_LAYOUTS: PhotoLayouts = {
 };
 
 /**
- * Spanish cards (Danny's Figma frame, Dec 15): smaller photos kept above the
- * pill, so the longer "Español … Campus" label can run under them.
+ * Spanish cards and Español campuses (Danny's Figma frame, Dec 15): smaller
+ * photos kept above the pill, so the longer "Español … Campus" label can run under them.
  */
 const SPANISH_PHOTO_LAYOUTS: PhotoLayouts = {
   1: { width: 220, height: 250, spots: [[150, 30, -4]] },
@@ -216,12 +219,9 @@ function ShareCard({ group, photos }: { group: GroupType; photos: string[] }) {
   );
   const area = shareCardArea(group);
   const campusName = group.campusName?.trim() ?? '';
-  // The Spanish frame spells out "Español Royal Palm Beach Campus".
-  const campus =
-    spanish && campusName.includes('Español')
-      ? `${campusName.replace(/^Christ Fellowship /, '')} Campus`
-      : formatCampusLabel(campusName, { short: true });
-  const layout = (spanish ? SPANISH_PHOTO_LAYOUTS : PHOTO_LAYOUTS)[
+  const campus = formatCampusLabel(campusName, { short: true });
+  const widePill = spanish || isEspanolCampus(campusName);
+  const layout = (widePill ? SPANISH_PHOTO_LAYOUTS : PHOTO_LAYOUTS)[
     photos.length
   ];
   const row = { display: 'flex', alignItems: 'center', gap: 18.6 } as const;
@@ -274,8 +274,8 @@ function ShareCard({ group, photos }: { group: GroupType; photos: string[] }) {
           position: 'absolute',
           left: 64,
           top: 88,
-          // Spanish: wide enough for the pill; the title and rows keep to 660px.
-          width: spanish ? 1072 : 660,
+          // Wide enough for the long pill; the title and rows keep to 660px.
+          width: widePill ? 1072 : 660,
           display: 'flex',
           flexDirection: 'column',
           gap: 20,
@@ -352,9 +352,9 @@ function ShareCard({ group, photos }: { group: GroupType; photos: string[] }) {
                   whiteSpace: 'nowrap',
                   overflow: 'hidden',
                   textOverflow: 'ellipsis',
-                  // English: inside the 660px text column. Spanish: the photos
-                  // sit above the pill, so it may run under them.
-                  maxWidth: spanish ? 900 : 520,
+                  // Inside the 660px text column, unless the photos sit
+                  // above the pill and it can run under them.
+                  maxWidth: widePill ? 900 : 520,
                 }}
               >
                 {campus}
