@@ -551,10 +551,10 @@ export function GroupHitV2({
       </div>
 
       {/*
-        Footer: New group pill, then campus pill (people icon = campus
-        community) and member range beside the open arrow. The pill gets a
-        row of its own, clear of the arrow, so it fits on one line at 11px or
-        more (CFDP-4687).
+        Footer: New group pill, campus pill (people icon = campus community),
+        then the member range beside the open arrow. Both pills get the card's
+        full width: the New group pill stays on one line at 11px or more, and
+        fewer campus names wrap (CFDP-4687).
       */}
       <div className='flex flex-col items-start gap-2.5 self-end'>
         {groupSize === 'new' && (
@@ -582,8 +582,7 @@ export function GroupHitV2({
                 styles.accent,
                 // Above the size line, long names can run over the arrow; the
                 // margin keeps the two apart.
-                ((groupSize && groupSize !== 'new') || groupSizeLoading) &&
-                  '-mr-12 mb-1.5',
+                (groupSize || groupSizeLoading) && '-mr-12 mb-1.5',
               )}
             >
               <Icon name='usersSolid' size={18} color='currentColor' />
@@ -599,11 +598,12 @@ export function GroupHitV2({
             >
               {copy.card.sizes[groupSize]}
             </p>
-          ) : groupSizeLoading ? (
-            // Holds the range's line while it loads, so the card doesn't jump.
+          ) : groupSize === 'new' || groupSizeLoading ? (
+            // Holds the range's line for the arrow on a new group's card, and
+            // while the range loads, so the card doesn't jump.
             <span
               aria-hidden
-              data-testid='group-size-loading'
+              data-testid={groupSizeLoading ? 'group-size-loading' : undefined}
               className='h-[23px]'
             />
           ) : null}
