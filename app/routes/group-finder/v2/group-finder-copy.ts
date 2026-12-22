@@ -152,10 +152,12 @@ const en = {
   noResults: {
     forQuery: (query: string) => `No groups match “${query}”`,
     forFilters: 'No groups match your filters',
+    checkSpelling:
+      'Check the spelling, or try a topic like Sports, Friendship, or Bible Study.',
     tryAnother: 'Try another word, or adjust your filters.',
-    letUsHelp: 'Let us help you find one',
-    team: 'Our groups team',
-    replies: 'Usually replies within a day',
+    letUsHelp: 'We can help you look',
+    letUsHelpBody:
+      'Tell us what you’re hoping for and a real person will follow up.',
     talkToTeam: 'Talk to our team',
     talkToTeamBody:
       'Tell us what you’re hoping for. A real person will reach out and help.',
@@ -543,10 +545,12 @@ const es: GroupFinderCopy = {
   noResults: {
     forQuery: (query) => `Ningún grupo coincide con “${query}”`,
     forFilters: 'Ningún grupo coincide con tus filtros',
+    checkSpelling:
+      'Revisa la ortografía o prueba un tema como Deportes, Amistad o Estudio bíblico.',
     tryAnother: 'Prueba otra palabra o ajusta tus filtros.',
-    letUsHelp: 'Te ayudamos a encontrar uno',
-    team: 'Nuestro equipo de grupos',
-    replies: 'Suele responder en un día',
+    letUsHelp: 'Te ayudamos a buscar',
+    letUsHelpBody:
+      'Cuéntanos qué esperas encontrar y una persona real te dará seguimiento.',
     talkToTeam: 'Habla con nuestro equipo',
     talkToTeamBody:
       'Cuéntanos qué estás buscando. Una persona real se comunicará contigo para ayudarte.',

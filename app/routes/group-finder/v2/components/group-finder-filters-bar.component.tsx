@@ -24,12 +24,15 @@ const DESKTOP_QUERY = '(min-width: 768px)';
  */
 export function GroupFinderFiltersBar({
   query,
+  desktopSearchOpen = false,
   chips,
   onRemoveChip,
   onClearAll,
   onOpenFilters,
 }: {
   query: string | undefined;
+  /** The desktop search screen (CFDP-4689) carries Filters, so the bar hides there. */
+  desktopSearchOpen?: boolean;
   chips: AppliedFilterChip[];
   onRemoveChip: (chip: AppliedFilterChip) => void;
   onClearAll: () => void;
@@ -73,6 +76,7 @@ export function GroupFinderFiltersBar({
         'border-b-0 max-md:static',
         slim ? 'shadow-[0_4px_6px_rgba(0,26,46,0.06)]' : 'shadow-none',
         query?.trim() && 'hidden',
+        desktopSearchOpen && 'md:hidden',
       )}
     >
       <div

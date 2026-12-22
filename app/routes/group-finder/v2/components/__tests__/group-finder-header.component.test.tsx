@@ -8,6 +8,7 @@ function renderHeader(query: string | undefined) {
     onOpenFilters: vi.fn(),
     onOpenSearch: vi.fn(),
     onClearSearch: vi.fn(),
+    onOpenDesktopSearch: vi.fn(),
   };
   renderWithRouter(
     <GroupFinderHeader query={query} filterCount={2} {...handlers} />,

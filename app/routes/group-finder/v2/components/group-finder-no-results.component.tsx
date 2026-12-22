@@ -33,8 +33,10 @@ function GroupsTeamAvatar() {
 }
 
 /**
- * Empty state for a search or filter combo with no hits: message, an
- * "Adjust filters" jump back to the filter bar, and the Talk to our team card.
+ * Empty state for a search or filter combo with no hits (CFDP-4689, from the
+ * prototype; Figma's "Search – no results" copy is older): the message
+ * first, with "Adjust filters", then "We can help you look" with Talk to our
+ * team.
  */
 export function GroupFinderNoResults({
   query,
@@ -59,7 +61,9 @@ export function GroupFinderNoResults({
               : copy.noResults.forFilters}
           </h2>
           <p className='text-base leading-[1.45] text-[#5e6670] md:text-lg md:leading-[1.3]'>
-            {copy.noResults.tryAnother}
+            {trimmedQuery
+              ? copy.noResults.checkSpelling
+              : copy.noResults.tryAnother}
           </p>
         </div>
         <button
@@ -71,31 +75,24 @@ export function GroupFinderNoResults({
         </button>
       </div>
 
-      <div className='flex flex-col gap-3.5 rounded-[20px] bg-[#e6f4fa] px-4 pb-4 pt-6 md:px-7 md:pb-7'>
-        <h3 className='text-[22px] font-extrabold leading-[1.2] text-[#0b2e44] md:text-[28px]'>
-          {copy.noResults.letUsHelp}
-        </h3>
-        <div className='flex flex-col gap-3 rounded-2xl bg-white p-5 drop-shadow-[0px_10px_12px_rgba(0,51,77,0.1)]'>
-          <div className='flex items-center gap-3'>
-            <GroupsTeamAvatar />
-            <div className='flex flex-col gap-px leading-[1.3]'>
-              <p className='text-sm font-bold text-ocean'>
-                {copy.noResults.team}
-              </p>
-              <p className='text-[13px] text-[#5e6670]'>
-                {copy.noResults.replies}
-              </p>
-            </div>
-          </div>
-          <p className='text-[22px] font-extrabold leading-[1.2] text-[#0b2e44]'>
-            {copy.noResults.talkToTeam}
+      <section
+        aria-labelledby='group-finder-help-look'
+        className='flex flex-col items-start gap-4 rounded-[20px] bg-[#e6f4fa] p-5 md:flex-row md:items-center md:gap-6 md:p-7'
+      >
+        <GroupsTeamAvatar />
+        <div className='flex flex-col gap-1 md:flex-1'>
+          <h3
+            id='group-finder-help-look'
+            className='text-[22px] font-extrabold leading-[1.2] text-[#0b2e44] md:text-[28px]'
+          >
+            {copy.noResults.letUsHelp}
+          </h3>
+          <p className='text-[15px] leading-[1.45] text-[#5e6670] md:text-base'>
+            {copy.noResults.letUsHelpBody}
           </p>
-          <p className='text-[15px] leading-[1.45] text-[#5e6670]'>
-            {copy.noResults.talkToTeamBody}
-          </p>
-          <TalkToOurTeamButton className='w-full md:w-fit' />
         </div>
-      </div>
+        <TalkToOurTeamButton className='w-full shrink-0 md:w-fit' />
+      </section>
     </div>
   );
 }

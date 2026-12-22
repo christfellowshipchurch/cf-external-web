@@ -14,6 +14,7 @@ export function GroupSearchField({
   onOpen,
   onClear,
   variant = 'row',
+  autoFocus = false,
 }: {
   query: string | undefined;
   onOpen: () => void;
@@ -24,6 +25,8 @@ export function GroupSearchField({
    * the search header (`GroupSearchHeader`) while a search is on.
    */
   variant?: 'hero' | 'row';
+  /** Takes focus when it appears, as when the desktop search screen closes. */
+  autoFocus?: boolean;
 }) {
   const copy = useGroupFinderCopy();
   const current = query?.trim();
@@ -42,7 +45,9 @@ export function GroupSearchField({
         ref={openButtonRef}
         type='button'
         onClick={onOpen}
-        aria-haspopup='dialog'
+        autoFocus={autoFocus}
+        // The desktop field opens the search screen in the page (CFDP-4689).
+        aria-haspopup={variant === 'row' ? 'dialog' : undefined}
         aria-label={
           current ? copy.searchField.current(current) : copy.header.searchGroups
         }

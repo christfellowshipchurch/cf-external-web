@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router';
 
 import { getPreviousNavigationHref } from '~/lib/navigation-history';
@@ -138,10 +138,12 @@ export function LanguageToggle({ className }: { className?: string }) {
  * field on the right.
  *
  * While a search is on, the search header (CFDP-4686) replaces the title on
- * both, and the filter bar hides. On phones its back arrow ends the search.
+ * phones, and its back arrow ends the search. On desktop the page passes the
+ * search screen (CFDP-4689) as `desktopSearch`, which replaces the title row.
+ * Either way the filter bar hides.
  *
- * Filters opens the filter panel (CFDP-4596). Search, and the desktop search
- * field, open the search screen (CFDP-4600).
+ * Filters opens the filter panel (CFDP-4596). Search opens the phone search
+ * screen (CFDP-4600); the desktop search field opens the desktop one.
  */
 export function GroupFinderHeader({
   query,
@@ -149,12 +151,21 @@ export function GroupFinderHeader({
   onOpenFilters,
   onOpenSearch,
   onClearSearch,
+  onOpenDesktopSearch,
+  desktopSearch,
+  focusSearchField = false,
 }: {
   query: string | undefined;
   filterCount: number;
   onOpenFilters: () => void;
   onOpenSearch: () => void;
   onClearSearch: () => void;
+  /** The desktop page header's search field opens the desktop search screen. */
+  onOpenDesktopSearch: () => void;
+  /** The desktop search screen (CFDP-4689), shown in place of the title row. */
+  desktopSearch?: ReactNode;
+  /** The desktop search screen just closed, so its field takes focus back. */
+  focusSearchField?: boolean;
 }) {
   const copy = useGroupFinderCopy();
   const { pathname } = useLocation();
@@ -295,23 +306,8 @@ export function GroupFinderHeader({
           <LanguageSwitchRow />
         </div>
       </div>
-      {searching ? (
-        // Searching: the search header replaces the title and the filter bar
-        // ("Search – Desktop" Figma).
-        <div className='hidden bg-white pb-2 pt-4 content-padding md:block'>
-          <h1 className='sr-only'>{copy.header.title}</h1>
-          <GroupSearchHeader
-            filterCount={filterCount}
-            onOpenFilters={onOpenFilters}
-            className='mx-auto max-w-screen-content'
-          >
-            <GroupSearchField
-              query={query}
-              onOpen={onOpenSearch}
-              onClear={onClearSearch}
-            />
-          </GroupSearchHeader>
-        </div>
+      {desktopSearch ? (
+        <div className='hidden md:block'>{desktopSearch}</div>
       ) : (
         <div className='hidden bg-white pb-4 pt-7 content-padding md:block'>
           <div className='mx-auto flex max-w-screen-content items-end gap-10'>
@@ -326,8 +322,8 @@ export function GroupFinderHeader({
             <GroupSearchField
               variant='hero'
               query={query}
-              onOpen={onOpenSearch}
-              onClear={onClearSearch}
+              onOpen={onOpenDesktopSearch}
+              autoFocus={focusSearchField}
             />
           </div>
         </div>

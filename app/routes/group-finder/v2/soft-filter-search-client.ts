@@ -33,7 +33,7 @@ export type SoftFilterResultFields = {
   /** Nothing met any picked filter, so these results ignore them. */
   closestMatch?: boolean;
   /**
-   * The search found nothing, so this is the nearest group without the
+   * The search found nothing, so this is the nearest group with some of the
    * search words that still meets the hard limits, ranked by the picks.
    */
   closestMatchHits?: unknown[];
@@ -196,7 +196,13 @@ export function withSoftGroupFilters<
     );
   };
 
-  /** A search with no hits gets one closest group (Figma 3604-4166). */
+  /**
+   * A search with no hits gets one closest group (Figma 3604-4166), but only
+   * one that has some of the search words (CFDP-4689): "bible zzzq" offers a
+   * Bible study, while "zzzq" offers nothing. Typos, half-typed words and
+   * words like "a" or "de" don't count, or nonsense would still bring back
+   * an unrelated group.
+   */
   const withSearchClosestMatch = async (
     response: SearchResponse,
     requests: SearchRequest[],
@@ -212,7 +218,10 @@ export function withSoftGroupFilters<
     const closest = await search([
       withParams(mainRequest, {
         ...filterParams,
-        query: '',
+        removeWordsIfNoResults: 'allOptional',
+        typoTolerance: false,
+        queryType: 'prefixNone',
+        removeStopWords: ['en', 'es'],
         hitsPerPage: 1,
         page: 0,
         facets: [],
