@@ -112,6 +112,21 @@ describe('GroupSingleV2Content', () => {
     expect(screen.queryByText('Meets by video call')).not.toBeInTheDocument();
   });
 
+  it('spells Port St. Lucie one way, however the address has it', () => {
+    renderWithRouter(
+      <GroupSingleV2Content
+        hit={createGroup({ meetingLocation: 'Port Saint Lucie, FL 34953' })}
+        nextMeetingDate='2026-12-08'
+        formStartedAt={0}
+      />,
+    );
+
+    expect(screen.getAllByText('Near Port St. Lucie').length).toBeGreaterThan(
+      0,
+    );
+    expect(screen.queryByText(/Port Saint Lucie/)).not.toBeInTheDocument();
+  });
+
   it('shows the online variant with no area or distance', () => {
     renderWithRouter(
       <GroupSingleV2Content

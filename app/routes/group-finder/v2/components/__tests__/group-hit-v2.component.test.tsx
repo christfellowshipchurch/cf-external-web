@@ -90,6 +90,14 @@ describe('GroupHitV2', () => {
     expect(screen.getByText('Jupiter · 1 mi away')).toBeInTheDocument();
   });
 
+  it('spells Port St. Lucie one way, however the address has it', () => {
+    renderGroupHit(
+      createGroupHit({ meetingLocation: 'PORT SAINT LUCIE, FL 34953' }),
+    );
+
+    expect(screen.getByText('Port St. Lucie · 1 mi away')).toBeInTheDocument();
+  });
+
   // An online group has no physical location, so it never shows a city or a
   // distance, even when a geo search computed one from its campus.
   it('shows "Online · meets by video" for a virtual group during a geo search', () => {
