@@ -816,6 +816,18 @@ export const icons = {
       d: 'M13 6.99976H11V12.4138L14.293 15.7068L15.707 14.2928L13 11.5858V6.99976Z',
     },
   ],
+  // 文A language switch, from the Groups Finder 2.0 Figma (CFDP-4686). The
+  // globe means online, so it never stands for language.
+  translate: [
+    {
+      d: 'M5 8l6 6M4 14l6-6 2-3M2 5h12M7 2h1M22 22l-5-10-5 10M14 18h6',
+      stroke: 'currentColor',
+      strokeWidth: 2,
+      strokeLinecap: 'round',
+      strokeLinejoin: 'round',
+      fill: 'none',
+    },
+  ],
   twitter:
     'M17.1761 4.24243H19.9362L13.9061 11.0198L21 20.2424H15.4456L11.0951 14.649L6.11723 20.2424H3.35544L9.80517 12.9932L3 4.24243H8.69545L12.6279 9.35505L17.1761 4.24243ZM16.2073 18.6178H17.7368L7.86441 5.78171H6.2232L16.2073 18.6178Z',
   universalAccess: [

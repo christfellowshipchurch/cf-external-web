@@ -843,6 +843,16 @@ describe('GroupSingleV2Content', () => {
       ).toBeGreaterThan(0);
     });
 
+    it('marks the switch with the translate icon, since the globe means online (CFDP-4686)', () => {
+      renderPage(`/group-finder/GUID-1?from=${from}`);
+
+      // The phone EN | ES pill has no icon; the desktop row has one.
+      const icons = screen
+        .getAllByRole('navigation', { name: 'Language' })
+        .flatMap((nav) => [...nav.querySelectorAll('svg')]);
+      expect(icons.map((icon) => icon.id)).toEqual(['icon-translate']);
+    });
+
     it('keeps lang=es and the search on the way back to the finder', () => {
       renderPage(`/group-finder/GUID-1?from=${from}&lang=es`);
 

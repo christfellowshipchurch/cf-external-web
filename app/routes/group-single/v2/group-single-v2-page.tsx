@@ -79,7 +79,7 @@ const TILE_STYLES: Record<GlanceTile['key'], { bg: string; icon: IconName }> = {
   when: { bg: 'bg-[#ddf3fa]', icon: 'calendarAlt' },
   who: { bg: 'bg-[#a9ddf3]', icon: 'group' },
   kids: { bg: 'bg-[#f3f6f9]', icon: 'happy' },
-  language: { bg: 'bg-[#ddf3fa]', icon: 'globe' },
+  language: { bg: 'bg-[#ddf3fa]', icon: 'translate' },
 };
 
 /** Icons for the "Your first time" cards, in `copy.detail.firstTime` order. */
