@@ -16,9 +16,8 @@ import {
   MEETING_DAY_OPTIONS,
   MEETING_FREQUENCY_OPTIONS,
   MEETING_TIME_OF_DAY_OPTIONS,
-  PEOPLE_WHO_ARE_OPTIONS,
-  TOPIC_BANDS,
   type AppliedFilterChip,
+  type GroupFilterLists,
   type GroupFilterOption,
 } from '../group-filter-options';
 import { useGroupFinderCopy } from '../group-finder-copy';
@@ -40,6 +39,7 @@ export function GroupFiltersPanel({
   campusControl,
   ageInput,
   setAgeInput,
+  filterLists,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -50,6 +50,8 @@ export function GroupFiltersPanel({
   campusControl: ReactNode;
   ageInput: string;
   setAgeInput: (age: string) => void;
+  /** Interests and "Meet people who are", from Rock (the loader's `filterLists`). */
+  filterLists: GroupFilterLists;
 }) {
   const copy = useGroupFinderCopy();
   const t = copy.filtersPanel;
@@ -119,7 +121,7 @@ export function GroupFiltersPanel({
               <FacetField label={t.peopleWhoAre}>
                 <PillGroup
                   attribute='peopleWhoAre'
-                  options={PEOPLE_WHO_ARE_OPTIONS}
+                  options={filterLists.peopleWhoAre}
                 />
               </FacetField>
               <FacetField label={t.language}>
@@ -183,7 +185,7 @@ export function GroupFiltersPanel({
               title={t.interests}
               subtitle={t.interestsSubtitle}
             >
-              {TOPIC_BANDS.map((band) => (
+              {filterLists.topicBands.map((band) => (
                 <TopicBand key={band.title} {...band} />
               ))}
             </FilterSection>

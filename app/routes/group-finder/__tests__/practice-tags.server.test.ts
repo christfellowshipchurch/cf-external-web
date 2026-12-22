@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const fetchDefinedValues = vi.hoisted(() => vi.fn());
 
 vi.mock('~/lib/.server/rock-defined-values', () => ({ fetchDefinedValues }));
-vi.mock('~/lib/.server/fetch-rock-data', () => ({ TTL: { LONG: 86400 } }));
+vi.mock('~/lib/.server/fetch-rock-data', () => ({ TTL: { SHORT: 300 } }));
 
 import { TTL } from '~/lib/.server/fetch-rock-data';
 import { fetchPracticeTags } from '../practice-tags.server';
@@ -31,7 +31,7 @@ describe('fetchPracticeTags', () => {
         definedTypeId: 629,
         activeOnly: true,
         attributes: 'simple',
-        ttl: TTL.LONG,
+        ttl: TTL.SHORT,
       }),
     );
   });

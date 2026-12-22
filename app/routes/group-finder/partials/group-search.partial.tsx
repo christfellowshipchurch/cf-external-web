@@ -185,6 +185,7 @@ export const GroupSearch = () => {
     showGroupsLaunchNotify,
     groupFinderV2,
     practiceTags,
+    filterLists,
     popularSearches,
   } = loaderData;
   const groupIndexName = algoliaIndexes.groups;
@@ -430,12 +431,15 @@ export const GroupSearch = () => {
       age: ageInput.trim().length >= 2 ? ageInput : undefined,
     },
     copy,
+    filterLists,
   );
   const removeFilterChip = ({ key }: AppliedFilterChip) => {
     // Rebuild from the latest URL, so two quick removals don't put back what
     // the first one removed.
     const chip = getAppliedFilterChips(
       parseGroupFinderUrlState(searchParamsRef.current),
+      copy,
+      filterLists,
     ).find((c) => c.key === key);
     if (key === 'age') setAgeInput('');
     else if (chip) updateV2UrlState(chip.remove);
@@ -701,6 +705,7 @@ export const GroupSearch = () => {
                     campusControl={v2Controls.campus}
                     ageInput={ageInput}
                     setAgeInput={setAgeInput}
+                    filterLists={filterLists}
                   />
                 </>
               ) : (

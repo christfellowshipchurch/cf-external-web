@@ -3,8 +3,15 @@ import { formatCampusLabel } from './group-campuses';
 import { GROUP_FINDER_COPY, type GroupFinderCopy } from './group-finder-copy';
 import { isNoLimitRadius, getGroupFinderRadius } from './hard-search-params';
 
-/** One button in the filter panel: an Algolia facet value and what it reads as. */
-export type GroupFilterOption = { value: string; label: string };
+/**
+ * One button in the filter panel: an Algolia facet value and what it reads
+ * as. `labelEs`, from Rock, wins over the Spanish copy's own label.
+ */
+export type GroupFilterOption = {
+  value: string;
+  label: string;
+  labelEs?: string;
+};
 
 /** "A group for" grid (Figma 3599-1084), `groupFor` facet. */
 export const GROUP_FOR_OPTIONS: GroupFilterOption[] = [
@@ -70,8 +77,13 @@ export const MEETING_TIME_OF_DAY_OPTIONS: GroupFilterOption[] = [
   { value: 'Evening', label: 'Evening' },
 ];
 
-/** Interests (`topics`) in Figma's three bands, using only the tags Rock has today. */
-export const TOPIC_BANDS: { title: string; options: GroupFilterOption[] }[] = [
+export type TopicBand = { title: string; options: GroupFilterOption[] };
+
+/**
+ * Interests (`topics`) in Figma's three bands. The finder reads them from
+ * Rock's Group Topics (group-filter-lists.server.ts); this is the fallback.
+ */
+export const TOPIC_BANDS: TopicBand[] = [
   {
     title: 'Spiritual growth',
     options: ['Bible Study', 'Prayer', 'Message Discussion'].map(asOption),
@@ -97,16 +109,33 @@ function asOption(value: string): GroupFilterOption {
   return { value, label: value };
 }
 
+/** The filter lists the groups team edits in Rock (CFDP-4235). */
+export type GroupFilterLists = {
+  peopleWhoAre: GroupFilterOption[];
+  topicBands: TopicBand[];
+};
+
+/** The code lists, for when Rock can't be read or v2 is off. */
+export const DEFAULT_GROUP_FILTER_LISTS: GroupFilterLists = {
+  peopleWhoAre: PEOPLE_WHO_ARE_OPTIONS,
+  topicBands: TOPIC_BANDS,
+};
+
 /** Facets the panel owns, in the order their chips are listed. */
-const CHIP_ATTRIBUTES: { attribute: string; options: GroupFilterOption[] }[] = [
+const chipAttributes = (
+  lists: GroupFilterLists,
+): { attribute: string; options: GroupFilterOption[] }[] => [
   { attribute: 'groupFor', options: GROUP_FOR_OPTIONS },
-  { attribute: 'peopleWhoAre', options: PEOPLE_WHO_ARE_OPTIONS },
+  { attribute: 'peopleWhoAre', options: lists.peopleWhoAre },
   { attribute: 'language', options: LANGUAGE_OPTIONS },
   { attribute: 'adultsOnly', options: CHILD_CARE_OPTIONS },
   { attribute: 'meetingDay', options: MEETING_DAY_OPTIONS },
   { attribute: 'meetingFrequency', options: MEETING_FREQUENCY_OPTIONS },
   { attribute: 'meetingTimeOfDay', options: MEETING_TIME_OF_DAY_OPTIONS },
-  { attribute: 'topics', options: TOPIC_BANDS.flatMap((band) => band.options) },
+  {
+    attribute: 'topics',
+    options: lists.topicBands.flatMap((band) => band.options),
+  },
 ];
 
 /** An applied filter and the URL change that removes it. */
@@ -123,8 +152,10 @@ export type AppliedFilterChip = {
 export function getAppliedFilterChips(
   urlState: GroupFinderUrlState,
   copy: GroupFinderCopy = GROUP_FINDER_COPY.en,
+  lists: GroupFilterLists = DEFAULT_GROUP_FILTER_LISTS,
 ): AppliedFilterChip[] {
   const chips: AppliedFilterChip[] = [];
+  const panelFacets = chipAttributes(lists);
   const refinements = urlState.refinementList ?? {};
 
   if (urlState.onlineOnly) {
@@ -164,14 +195,14 @@ export function getAppliedFilterChips(
   // Panel facets first, then any other facet in the URL (such as an old
   // finder link's `meetingType`), so every filter that applies can be removed.
   const rank = (attribute: string) => {
-    const i = CHIP_ATTRIBUTES.findIndex((c) => c.attribute === attribute);
-    return i === -1 ? CHIP_ATTRIBUTES.length : i;
+    const i = panelFacets.findIndex((c) => c.attribute === attribute);
+    return i === -1 ? panelFacets.length : i;
   };
   const attributes = Object.keys(refinements)
     .filter((attribute) => attribute !== 'campusName')
     .sort((a, b) => rank(a) - rank(b));
   for (const attribute of attributes) {
-    const options = CHIP_ATTRIBUTES[rank(attribute)]?.options ?? [];
+    const options = panelFacets[rank(attribute)]?.options ?? [];
     for (const value of refinements[attribute]) {
       chips.push({
         key: `${attribute}:${value}`,

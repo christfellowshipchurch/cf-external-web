@@ -92,6 +92,7 @@ import { NavbarVisibilityProvider } from '~/providers/navbar-visibility-context'
 
 import { LOCATION_PROMPT_SEEN_KEY } from '../../v2/location-prompt-seen';
 import { GroupSearch } from '../group-search.partial';
+import { DEFAULT_GROUP_FILTER_LISTS } from '../../v2/group-filter-options';
 
 describe('GroupSearch client search params', () => {
   beforeEach(() => {
@@ -153,6 +154,7 @@ describe('GroupSearch client search params', () => {
         googleMapsBrowserKey: null,
         showGroupsLaunchNotify: false,
         groupFinderV2,
+        filterLists: DEFAULT_GROUP_FILTER_LISTS,
         popularSearches: ['Prayer'],
       };
 
@@ -191,6 +193,7 @@ describe('GroupSearch client search params', () => {
       googleMapsBrowserKey: null,
       showGroupsLaunchNotify: false,
       groupFinderV2: true,
+      filterLists: DEFAULT_GROUP_FILTER_LISTS,
       popularSearches: ['Prayer'],
     };
     // First paint from the loader: "sprots" found Sports groups by a typo.
@@ -283,6 +286,7 @@ describe('GroupSearch client search params', () => {
         googleMapsBrowserKey: null,
         showGroupsLaunchNotify: false,
         groupFinderV2,
+        filterLists: DEFAULT_GROUP_FILTER_LISTS,
         popularSearches: ['Prayer'],
       };
       const router = createMemoryRouter(

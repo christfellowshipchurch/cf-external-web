@@ -14,19 +14,24 @@ vi.mock('~/lib/.server/algolia-request-audit.server', () => ({
     searchSingleIndex: vi.fn().mockRejectedValue(new Error('algolia down')),
   }),
 }));
-vi.mock('~/lib/.server/rock-content-items', () => ({
-  fetchContentItems: vi.fn().mockResolvedValue([]),
+const isGroupsRemindMeFormOn = vi.hoisted(() => vi.fn());
+vi.mock('~/lib/.server/group-finder-settings', () => ({
+  isGroupsRemindMeFormOn,
 }));
 vi.mock('../group-finder-server-state.server', () => ({
   getGroupFinderServerState: vi.fn(),
 }));
 const fetchPracticeTags = vi.hoisted(() => vi.fn());
 vi.mock('../practice-tags.server', () => ({ fetchPracticeTags }));
+const fetchGroupFilterLists = vi.hoisted(() => vi.fn());
+vi.mock('../group-filter-lists.server', () => ({ fetchGroupFilterLists }));
+
 const fetchPopularSearches = vi.hoisted(() => vi.fn());
 vi.mock('../popular-searches.server', () => ({ fetchPopularSearches }));
 
 import { loader } from '../loader';
 import { PRACTICE_TAGS } from '../v2/group-card-tags';
+import { DEFAULT_GROUP_FILTER_LISTS } from '../v2/group-filter-options';
 import { POPULAR_GROUP_SEARCHES } from '../v2/popular-searches';
 
 function load(path: string, cookie?: string) {
@@ -146,5 +151,74 @@ describe('group finder loader: practice tags (CFDP-4634)', () => {
     const data = await (await load('/group-finder')).json();
     expect(fetchPopularSearches).not.toHaveBeenCalled();
     expect(data.popularSearches).toEqual([...POPULAR_GROUP_SEARCHES]);
+  });
+});
+
+describe('group finder loader: Remind Me switch (CFDP-4235)', () => {
+  const env = { ...process.env };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    process.env = {
+      ...env,
+      ALGOLIA_APP_ID: 'app',
+      ALGOLIA_SEARCH_API_KEY: 'key',
+    };
+    flag.on = true;
+    fetchPracticeTags.mockResolvedValue([]);
+  });
+
+  afterAll(() => {
+    process.env = env;
+  });
+
+  it.each([true, false])(
+    'returns the Rock setting (%s) with GROUP_FINDER_V2 on or off',
+    async (on) => {
+      isGroupsRemindMeFormOn.mockResolvedValue(on);
+      for (const v2 of [true, false]) {
+        flag.on = v2;
+        const data = await (await load('/group-finder')).json();
+        expect(data.showGroupsLaunchNotify).toBe(on);
+      }
+    },
+  );
+});
+
+describe('group finder loader: filter lists (CFDP-4235)', () => {
+  const env = { ...process.env };
+  const fromRock = {
+    peopleWhoAre: [{ value: 'Single', label: 'Single' }],
+    topicBands: [],
+  };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    process.env = {
+      ...env,
+      ALGOLIA_APP_ID: 'app',
+      ALGOLIA_SEARCH_API_KEY: 'key',
+    };
+    flag.on = true;
+    fetchPracticeTags.mockResolvedValue([]);
+    fetchGroupFilterLists.mockResolvedValue(fromRock);
+  });
+
+  afterAll(() => {
+    process.env = env;
+  });
+
+  it('returns the lists read from Rock with GROUP_FINDER_V2 on', async () => {
+    const data = await (await load('/group-finder')).json();
+    expect(data.filterLists).toEqual(fromRock);
+  });
+
+  it('skips Rock and returns the code lists with GROUP_FINDER_V2 off', async () => {
+    flag.on = false;
+    const data = await (await load('/group-finder')).json();
+    expect(fetchGroupFilterLists).not.toHaveBeenCalled();
+    expect(data.filterLists).toEqual(DEFAULT_GROUP_FILTER_LISTS);
   });
 });

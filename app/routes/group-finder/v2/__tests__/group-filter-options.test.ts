@@ -132,4 +132,27 @@ describe('getAppliedFilterChips', () => {
     );
     expect(removeChip(state, 'Within 25 mi of Jupiter')).toBe('groupFor=Men');
   });
+
+  it('labels Rock list values, with the Spanish label from Rock in Spanish', () => {
+    const lists = {
+      peopleWhoAre: [{ value: 'Widowed', label: 'Widow', labelEs: 'Viudos' }],
+      topicBands: [
+        {
+          title: 'Life & support',
+          options: [{ value: 'Grief', label: 'Grief' }],
+        },
+      ],
+    };
+    const state = fromUrl('peopleWhoAre=Widowed&topics=Grief&topics=Prayer');
+    expect(
+      getAppliedFilterChips(state, GROUP_FINDER_COPY.en, lists).map(
+        (c) => c.label,
+      ),
+    ).toEqual(['Widow', 'Grief', 'Prayer']);
+    expect(
+      getAppliedFilterChips(state, GROUP_FINDER_COPY.es, lists).map(
+        (c) => c.label,
+      ),
+    ).toEqual(['Viudos', 'Grief', 'Oración']);
+  });
 });

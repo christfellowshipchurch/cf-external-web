@@ -98,7 +98,8 @@ const en = {
    * Label for a filter option. English keeps the option's own label, such as
    * "Parent" for the `Parents` value.
    */
-  optionLabel: (option: { value: string; label: string }) => option.label,
+  optionLabel: (option: { value: string; label: string; labelEs?: string }) =>
+    option.label,
   /** One-letter meeting day button: M T W T F S S. */
   dayInitial: (day: string) => day[0],
   /** Label for a facet value on a card tag. */
@@ -512,7 +513,8 @@ export type GroupFinderCopy = typeof en;
 
 const es: GroupFinderCopy = {
   lang: 'es',
-  optionLabel: (option) => ES_VALUE_LABELS[option.value] ?? option.label,
+  optionLabel: (option) =>
+    option.labelEs || (ES_VALUE_LABELS[option.value] ?? option.label),
   // L M X J V S D: X for miércoles, so it differs from martes.
   dayInitial: (day) =>
     day === 'Wednesday' ? 'X' : (ES_VALUE_LABELS[day] ?? day)[0],
