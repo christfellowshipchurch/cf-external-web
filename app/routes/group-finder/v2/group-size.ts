@@ -1,3 +1,5 @@
+import { GROUP_FINDER_V2_HITS_PER_PAGE } from '../components/build-group-finder-algolia-search';
+
 /**
  * Group size as Spec 4's ranges (CFDP-4608). The server turns a member count
  * into one of these, so the exact number never reaches the browser.
@@ -5,7 +7,7 @@
 export type GroupSize = 'new' | 'under-8' | '8-12' | '13-20' | '20-plus';
 
 /** Most ids per `/api/group-sizes` read: one "Show more groups" page. */
-export const GROUP_SIZE_BATCH = 12;
+export const GROUP_SIZE_BATCH = GROUP_FINDER_V2_HITS_PER_PAGE;
 
 /** Active, non-archived members -> range. 0–5 is a new group. */
 export function groupSizeFromCount(count: number): GroupSize {

@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { DEFAULT_GROUP_FILTER_LISTS } from '../../group-filter-options';
 import {
   GROUP_FINDER_COPY,
   GroupFinderCopyContext,
@@ -34,6 +35,7 @@ const panel = (
     campusControl={null}
     ageInput=''
     setAgeInput={vi.fn()}
+    filterLists={DEFAULT_GROUP_FILTER_LISTS}
   />
 );
 

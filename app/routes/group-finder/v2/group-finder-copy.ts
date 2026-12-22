@@ -55,6 +55,10 @@ const ES_VALUE_LABELS: Record<string, string> = {
   Weekly: 'Semanal',
   'Bi-Weekly': 'Dos veces al mes',
   Monthly: 'Mensual',
+  // Time of day
+  Morning: 'Mañana',
+  Afternoon: 'Tarde',
+  Evening: 'Noche',
   // Interests
   'Bible Study': 'Estudio bíblico',
   Prayer: 'Oración',
@@ -94,7 +98,8 @@ const en = {
    * Label for a filter option. English keeps the option's own label, such as
    * "Parent" for the `Parents` value.
    */
-  optionLabel: (option: { value: string; label: string }) => option.label,
+  optionLabel: (option: { value: string; label: string; labelEs?: string }) =>
+    option.label,
   /** One-letter meeting day button: M T W T F S S. */
   dayInitial: (day: string) => day[0],
   /** Label for a facet value on a card tag. */
@@ -152,8 +157,12 @@ const en = {
   noResults: {
     forQuery: (query: string) => `No groups match “${query}”`,
     forFilters: 'No groups match your filters',
+    checkSpelling:
+      'Check the spelling, or try a topic like Sports, Friendship, or Bible Study.',
     tryAnother: 'Try another word, or adjust your filters.',
-    letUsHelp: 'Let us help you find one',
+    letUsHelp: 'We can help you look',
+    letUsHelpBody:
+      'Tell us what you’re hoping for and a real person will follow up.',
     team: 'Our groups team',
     replies: 'Usually replies within a day',
     talkToTeam: 'Talk to our team',
@@ -208,9 +217,10 @@ const en = {
     agePlaceholder: 'Age',
     childCare: 'Child care',
     schedule: 'Schedule',
-    scheduleSubtitle: 'Day and rhythm.',
+    scheduleSubtitle: 'Day, rhythm, and time of day.',
     meetingDay: 'Meeting day',
     howOften: 'How often',
+    timeOfDay: 'Time of day',
     interests: 'Interests',
     interestsSubtitle: 'What you’d like to do together.',
     showGroups: 'Show groups',
@@ -310,6 +320,8 @@ const en = {
     backToResults: 'Back to results',
     share: 'Share',
     linkCopied: 'Link copied',
+    /** Label over the link when the browser blocks copying. */
+    copyLink: 'Copy this link',
     online: 'Online',
     onlineVideoCall: 'Online · video call',
     ledBy: 'Led by ',
@@ -364,7 +376,6 @@ const en = {
       who: 'Who',
       kids: 'Kids',
       language: 'Language',
-      everyone: 'Everyone',
       adultsOnly: 'Adults only',
       kidsWelcome: 'Welcome',
       ages: (min: string, max: string) => `Ages ${min}–${max}`,
@@ -398,6 +409,21 @@ const en = {
     /** Null keeps the shared English FAQ (`faqData`). */
     faq: null as null | { question: string; answer: string }[],
     nextMeeting: 'Next meeting',
+    /** Under the next meeting's date; '' when there is nothing to say. */
+    repeats: (day: string, frequency: string): string => {
+      switch (frequency) {
+        case 'Weekly':
+          return `Then every ${day}`;
+        case 'Bi-Weekly':
+          return `Then every other ${day}`;
+        case 'Monthly':
+          return 'Then once a month';
+        case 'Daily':
+          return 'Then every day';
+        default:
+          return '';
+      }
+    },
     when: 'When',
     videoLinkAfterConnect: 'Video link after you connect',
     aboutAway: (miles: number) => `About ${miles} mi away`,
@@ -436,9 +462,12 @@ const en = {
     email: 'Email',
     emailPlaceholder: 'name@email.com',
     contactLegend: 'How should they reach you?',
-    contactOptions: { Text: 'Text me', Email: 'Email me' },
-    campus: 'Campus',
-    campusPlaceholder: 'Choose a campus',
+    // Labels only; Rock still gets `Text` or `Email` (CFDP-4691).
+    contactOptions: { Text: 'Call or text', Email: 'Email' },
+    campus: 'Your home campus',
+    campusHint: 'The Christ Fellowship campus you usually attend.',
+    campusPlaceholder: 'Choose your campus',
+    noCampus: 'I don’t have one yet',
     otherCampus: (campus: string) =>
       `This group is part of ${campus}. You can still join it.`,
     note: 'Anything you’d like them to know?',
@@ -484,7 +513,8 @@ export type GroupFinderCopy = typeof en;
 
 const es: GroupFinderCopy = {
   lang: 'es',
-  optionLabel: (option) => ES_VALUE_LABELS[option.value] ?? option.label,
+  optionLabel: (option) =>
+    option.labelEs || (ES_VALUE_LABELS[option.value] ?? option.label),
   // L M X J V S D: X for miércoles, so it differs from martes.
   dayInitial: (day) =>
     day === 'Wednesday' ? 'X' : (ES_VALUE_LABELS[day] ?? day)[0],
@@ -543,8 +573,12 @@ const es: GroupFinderCopy = {
   noResults: {
     forQuery: (query) => `Ningún grupo coincide con “${query}”`,
     forFilters: 'Ningún grupo coincide con tus filtros',
+    checkSpelling:
+      'Revisa la ortografía o prueba un tema como Deportes, Amistad o Estudio bíblico.',
     tryAnother: 'Prueba otra palabra o ajusta tus filtros.',
-    letUsHelp: 'Te ayudamos a encontrar uno',
+    letUsHelp: 'Te ayudamos a buscar',
+    letUsHelpBody:
+      'Cuéntanos qué esperas encontrar y una persona real te dará seguimiento.',
     team: 'Nuestro equipo de grupos',
     replies: 'Suele responder en un día',
     talkToTeam: 'Habla con nuestro equipo',
@@ -598,9 +632,10 @@ const es: GroupFinderCopy = {
     agePlaceholder: 'Edad',
     childCare: 'Cuidado de niños',
     schedule: 'Horario',
-    scheduleSubtitle: 'Día y frecuencia.',
+    scheduleSubtitle: 'Día, frecuencia y hora del día.',
     meetingDay: 'Día de reunión',
     howOften: 'Con qué frecuencia',
+    timeOfDay: 'Hora del día',
     interests: 'Intereses',
     interestsSubtitle: 'Lo que te gustaría hacer juntos.',
     showGroups: 'Ver grupos',
@@ -699,6 +734,7 @@ const es: GroupFinderCopy = {
     backToResults: 'Volver a los resultados',
     share: 'Compartir',
     linkCopied: 'Enlace copiado',
+    copyLink: 'Copia este enlace',
     online: 'En línea',
     onlineVideoCall: 'En línea · videollamada',
     ledBy: 'Dirigido por ',
@@ -749,7 +785,6 @@ const es: GroupFinderCopy = {
       who: 'Quiénes',
       kids: 'Niños',
       language: 'Idioma',
-      everyone: 'Todos',
       adultsOnly: 'Solo adultos',
       kidsWelcome: 'Bienvenidos',
       ages: (min, max) => `Edades ${min}–${max}`,
@@ -798,6 +833,20 @@ const es: GroupFinderCopy = {
       },
     ],
     nextMeeting: 'Próxima reunión',
+    repeats: (day, frequency) => {
+      switch (frequency) {
+        case 'Weekly':
+          return `Luego, todos los ${(ES_DAY_PLURALS[day] ?? ES_VALUE_LABELS[day] ?? day).toLowerCase()}`;
+        case 'Bi-Weekly':
+          return 'Luego, cada dos semanas';
+        case 'Monthly':
+          return 'Luego, una vez al mes';
+        case 'Daily':
+          return 'Luego, todos los días';
+        default:
+          return '';
+      }
+    },
     when: 'Cuándo',
     videoLinkAfterConnect: 'Enlace de video cuando te conectes',
     aboutAway: (miles) => `A unas ${miles} mi`,
@@ -834,9 +883,11 @@ const es: GroupFinderCopy = {
     email: 'Correo electrónico',
     emailPlaceholder: 'nombre@correo.com',
     contactLegend: '¿Cómo prefieres que te contacten?',
-    contactOptions: { Text: 'Por mensaje', Email: 'Por correo' },
-    campus: 'Campus',
-    campusPlaceholder: 'Elige un campus',
+    contactOptions: { Text: 'Llamada o mensaje', Email: 'Correo' },
+    campus: 'Tu campus',
+    campusHint: 'El campus de Christ Fellowship al que sueles asistir.',
+    campusPlaceholder: 'Elige tu campus',
+    noCampus: 'Todavía no tengo uno',
     otherCampus: (campus) =>
       `Este grupo es parte de ${campus}. Aun así puedes unirte.`,
     note: '¿Algo que quieras que sepan?',

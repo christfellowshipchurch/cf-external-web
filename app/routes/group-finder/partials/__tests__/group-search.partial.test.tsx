@@ -92,6 +92,7 @@ import { NavbarVisibilityProvider } from '~/providers/navbar-visibility-context'
 
 import { LOCATION_PROMPT_SEEN_KEY } from '../../v2/location-prompt-seen';
 import { GroupSearch } from '../group-search.partial';
+import { DEFAULT_GROUP_FILTER_LISTS } from '../../v2/group-filter-options';
 
 describe('GroupSearch client search params', () => {
   beforeEach(() => {
@@ -131,11 +132,17 @@ describe('GroupSearch client search params', () => {
         'campusName',
         'meetingLocation',
       ],
+      hitsPerPage: 24,
     },
-    { flag: 'off', groupFinderV2: false, expected: undefined },
+    {
+      flag: 'off',
+      groupFinderV2: false,
+      expected: undefined,
+      hitsPerPage: 12,
+    },
   ])(
-    'asks for match-note highlights only with the flag $flag',
-    async ({ groupFinderV2, expected }) => {
+    'asks for $hitsPerPage groups, and match-note highlights only in 2.0, with the flag $flag',
+    async ({ groupFinderV2, expected, hitsPerPage }) => {
       mocks.loaderData = {
         ALGOLIA_APP_ID: 'app',
         ALGOLIA_SEARCH_API_KEY: 'key',
@@ -147,6 +154,7 @@ describe('GroupSearch client search params', () => {
         googleMapsBrowserKey: null,
         showGroupsLaunchNotify: false,
         groupFinderV2,
+        filterLists: DEFAULT_GROUP_FILTER_LISTS,
         popularSearches: ['Prayer'],
       };
 
@@ -169,6 +177,7 @@ describe('GroupSearch client search params', () => {
       const main = mocks.configure.mock.calls.at(-1)![0];
       expect(main.query).toBe('marcus');
       expect(main.attributesToHighlight).toEqual(expected);
+      expect(main.hitsPerPage).toBe(hitsPerPage);
     },
   );
 
@@ -184,6 +193,7 @@ describe('GroupSearch client search params', () => {
       googleMapsBrowserKey: null,
       showGroupsLaunchNotify: false,
       groupFinderV2: true,
+      filterLists: DEFAULT_GROUP_FILTER_LISTS,
       popularSearches: ['Prayer'],
     };
     // First paint from the loader: "sprots" found Sports groups by a typo.
@@ -276,6 +286,7 @@ describe('GroupSearch client search params', () => {
         googleMapsBrowserKey: null,
         showGroupsLaunchNotify: false,
         groupFinderV2,
+        filterLists: DEFAULT_GROUP_FILTER_LISTS,
         popularSearches: ['Prayer'],
       };
       const router = createMemoryRouter(

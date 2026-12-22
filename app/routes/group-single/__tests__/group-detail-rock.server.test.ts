@@ -29,6 +29,7 @@ import {
   fetchGroupDetailFromRock,
   fetchGroupSizes,
   GROUP_FINDER_GROUP_TYPE_ID,
+  isLastMeetingDate,
   nextMeetingDateFromIcal,
 } from '../group-detail-rock.server';
 
@@ -577,6 +578,24 @@ describe('group size (CFDP-4608)', () => {
 
     expect(detail?.group.title).toBe('20s & 30s Sit Together for Service');
     expect(detail?.groupSize).toBeNull();
+  });
+});
+
+describe('isLastMeetingDate', () => {
+  const weekly = (end: string, start = 'DTSTART:20261201T180000') =>
+    [start, `RRULE:FREQ=WEEKLY;BYDAY=TU${end}`].join('\r\n');
+
+  it.each([
+    ['UNTIL', ';UNTIL=20261215T235959'],
+    ['COUNT', ';COUNT=3'],
+  ])('is true only on the final date of a series ended by %s', (_, end) => {
+    expect(isLastMeetingDate(weekly(end), '2026-12-08')).toBe(false);
+    expect(isLastMeetingDate(weekly(end), '2026-12-15')).toBe(true);
+  });
+
+  it('is false for a series with no end, in winter and summer time', () => {
+    expect(isLastMeetingDate(weekly(''), '2026-12-15')).toBe(false);
+    expect(isLastMeetingDate(weekly(''), '2027-07-13')).toBe(false);
   });
 });
 

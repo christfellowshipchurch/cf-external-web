@@ -48,9 +48,8 @@ export function validateTalkToTeamField(
     case 'campus':
       return value ? undefined : 'Please choose a campus.';
     case 'hopingFor':
-      return value
-        ? undefined
-        : 'Tell us a little about what you’re hoping for.';
+      // Optional (CFDP-4691).
+      return undefined;
   }
 }
 

@@ -108,6 +108,8 @@ export type GroupDetailFromRock = {
   isPublic: boolean;
   /** Next date the schedule meets, `YYYY-MM-DD` (Eastern), or null. */
   nextMeetingDate: string | null;
+  /** The schedule ends on `nextMeetingDate`. */
+  isLastMeeting: boolean;
   /** Spec 4 member range; null when not asked for or the read failed. */
   groupSize: GroupSize | null;
 };
@@ -410,19 +412,36 @@ export function nextMeetingDateFromIcal(
   return next == null ? null : new Date(next).toISOString().slice(0, 10);
 }
 
+/** True when the schedule has no date after `date` (`YYYY-MM-DD`). */
+export function isLastMeetingDate(iCal: string, date: string): boolean {
+  // Late that evening on the church's clock, so that day's meeting is over.
+  return (
+    nextMeetingDateFromIcal(iCal, new Date(`${date}T23:59:59-05:00`)) == null
+  );
+}
+
 function parseSchedule(schedule: RockSchedule | null): {
   meetingFrequency: GroupMeetingFrequency | '';
   meetingTime: string;
   nextMeetingDate: string | null;
+  isLastMeeting: boolean;
 } {
   const iCal = schedule?.iCalendarContent ?? '';
   if (!iCal.trim()) {
-    return { meetingFrequency: '', meetingTime: '', nextMeetingDate: null };
+    return {
+      meetingFrequency: '',
+      meetingTime: '',
+      nextMeetingDate: null,
+      isLastMeeting: false,
+    };
   }
+  const nextMeetingDate = nextMeetingDateFromIcal(iCal);
   return {
     meetingFrequency: meetingFrequencyFromIcal(iCal),
     meetingTime: formatMeetingTimeFromIcal(iCal),
-    nextMeetingDate: nextMeetingDateFromIcal(iCal),
+    nextMeetingDate,
+    isLastMeeting:
+      nextMeetingDate != null && isLastMeetingDate(iCal, nextMeetingDate),
   };
 }
 
@@ -808,7 +827,7 @@ export async function fetchGroupDetailFromRock(
           })
       : null,
   ]);
-  const { meetingFrequency, meetingTime, nextMeetingDate } =
+  const { meetingFrequency, meetingTime, nextMeetingDate, isLastMeeting } =
     parseSchedule(schedule);
 
   return {
@@ -821,6 +840,7 @@ export async function fetchGroupDetailFromRock(
     }),
     isPublic,
     nextMeetingDate,
+    isLastMeeting,
     groupSize,
   };
 }

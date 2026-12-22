@@ -88,6 +88,28 @@ describe('withSoftGroupFilters', () => {
     ]);
   });
 
+  it('ranks a time-of-day pick instead of hiding groups at other times', async () => {
+    const client = createClient(() => 5);
+
+    await withSoftGroupFilters(client).search([
+      mainRequest({
+        facetFilters: [
+          ['meetingTimeOfDay:Morning', 'meetingTimeOfDay:Evening'],
+        ],
+      }),
+    ]);
+
+    const sent = client.search.mock.calls[0][0];
+    expect(sent[0].params.optionalFilters).toEqual([
+      'meetingTimeOfDay:Morning',
+      'meetingTimeOfDay:Evening',
+    ]);
+    // A group has one time, so the exact count keeps the OR.
+    expect(sent[1].params.facetFilters).toEqual([
+      ['meetingTimeOfDay:Morning', 'meetingTimeOfDay:Evening'],
+    ]);
+  });
+
   it('drops the picks from facet count queries', async () => {
     const client = createClient(() => 10);
 
@@ -157,8 +179,10 @@ describe('withSoftGroupFilters', () => {
   it('adds the nearest group within the limits when a search finds nothing', async () => {
     const search = vi.fn(async (requests: Request[]) => ({
       results: requests.map((request) => ({
-        nbHits: request.params.query ? 0 : 50,
-        hits: request.params.query ? [] : [{ objectID: 'walk' }],
+        nbHits: request.params.removeWordsIfNoResults ? 50 : 0,
+        hits: request.params.removeWordsIfNoResults
+          ? [{ objectID: 'walk' }]
+          : [],
       })),
     }));
 
@@ -171,9 +195,15 @@ describe('withSoftGroupFilters', () => {
     ]);
 
     const closest = search.mock.calls.at(-1)![0][0].params;
-    // Drops the search words, keeps the hard limits, ranks by the picks.
+    // Keeps the search words but needs only one, exactly (no typos, half
+    // words or "a", so "zzzq" or "a zzzq" find nothing unrelated); keeps the hard limits
+    // and ranks by the picks.
     expect(closest).toMatchObject({
-      query: '',
+      query: 'hiking',
+      removeWordsIfNoResults: 'allOptional',
+      typoTolerance: false,
+      queryType: 'prefixNone',
+      removeStopWords: ['en', 'es'],
       hitsPerPage: 1,
       filters: 'campusName:"Jupiter"',
       optionalFilters: ['topics:Sports'],

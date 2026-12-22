@@ -1,11 +1,10 @@
 import { redirect, type LoaderFunctionArgs } from 'react-router';
 
-import { fetchContentItems } from '~/lib/.server/rock-content-items';
 import { isGroupFinderV2Enabled } from '~/lib/.server/feature-flags';
-import { ContentItemIds } from '~/lib/rock-config';
+import { isGroupsRemindMeFormOn } from '~/lib/.server/group-finder-settings';
 
 export type LoaderReturnType = {
-  /** True when Rock ContentChannelItem 21402 is within its active date window and approved. */
+  /** The Remind Me Form switch in Rock's Group Finder Settings (`isGroupsRemindMeFormOn`). */
   showGroupsLaunchNotify: boolean;
 };
 
@@ -20,21 +19,8 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   }
 
   // Same switch as the finder's "Get Notified": the Remind me options only
-  // show while the next groups launch is announced in Rock.
-  let showGroupsLaunchNotify = false;
-  try {
-    const notifyItem = await fetchContentItems({
-      endpoint: 'ContentChannelItems',
-      queryParams: {
-        $filter: `Id eq ${ContentItemIds.groupsLaunchNotify}`,
-      },
-      filterByDateRange: true,
-      filterByStatusApproved: true,
-    });
-    showGroupsLaunchNotify = Boolean(notifyItem && !Array.isArray(notifyItem));
-  } catch (error) {
-    console.error('[groups] groups launch notify fetch failed', error);
-  }
-
-  return { showGroupsLaunchNotify } satisfies LoaderReturnType;
+  // show while the groups team has the Remind Me Form on in Rock.
+  return {
+    showGroupsLaunchNotify: await isGroupsRemindMeFormOn(),
+  } satisfies LoaderReturnType;
 };

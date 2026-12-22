@@ -1,13 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('~/lib/.server/rock-content-items', () => ({
-  fetchContentItems: vi.fn(),
+const isGroupsRemindMeFormOn = vi.hoisted(() => vi.fn());
+vi.mock('~/lib/.server/group-finder-settings', () => ({
+  isGroupsRemindMeFormOn,
 }));
 
-import { fetchContentItems } from '~/lib/.server/rock-content-items';
 import { loader } from '../loader';
-
-const mockFetchContentItems = fetchContentItems as ReturnType<typeof vi.fn>;
 
 const load = (path = '/groups') =>
   loader({
@@ -50,29 +48,15 @@ describe('/groups loader', () => {
     expect((thrown as Response).headers.get('Location')).toBe(
       '/group-finder?utm_source=email',
     );
-    expect(mockFetchContentItems).not.toHaveBeenCalled();
+    expect(isGroupsRemindMeFormOn).not.toHaveBeenCalled();
   });
 
-  it('shows Remind me while the groups launch item is active in Rock', async () => {
+  it('shows Remind me while the groups team has it on in Rock', async () => {
     process.env.GROUP_FINDER_V2 = 'true';
-    mockFetchContentItems.mockResolvedValue({ id: 21402 });
-
+    isGroupsRemindMeFormOn.mockResolvedValueOnce(true);
     await expect(load()).resolves.toEqual({ showGroupsLaunchNotify: true });
-    expect(mockFetchContentItems).toHaveBeenCalledWith(
-      expect.objectContaining({
-        queryParams: { $filter: 'Id eq 21402' },
-        filterByDateRange: true,
-        filterByStatusApproved: true,
-      }),
-    );
-  });
 
-  it('hides Remind me when the launch item is inactive or Rock fails', async () => {
-    process.env.GROUP_FINDER_V2 = 'true';
-    mockFetchContentItems.mockResolvedValueOnce([]);
-    await expect(load()).resolves.toEqual({ showGroupsLaunchNotify: false });
-
-    mockFetchContentItems.mockRejectedValueOnce(new Error('Rock down'));
+    isGroupsRemindMeFormOn.mockResolvedValueOnce(false);
     await expect(load()).resolves.toEqual({ showGroupsLaunchNotify: false });
   });
 });

@@ -25,8 +25,21 @@ export function toPublicRockUrl(url: string): string {
   return parsed.toString();
 }
 
-export const ContentItemIds = {
-  groupsLaunchNotify: 21402,
+/** Defined types the site reads (docs/architecture/group-finder-dashboard.md). */
+export const DefinedTypeIds = {
+  /** `NewPeopleWho` on group type 31: the finder's "Meet people who are" filter. */
+  meetPeopleWho: 626,
+  /** `GroupTopic` on group type 31: the finder's Interests filter and practice tags. */
+  groupTopics: 629,
+};
+
+/** Defined values the site reads as switches. */
+export const DefinedValueGuids = {
+  /**
+   * "Remind Me Form" in Group Finder Settings (defined type 657). Active, and
+   * inside its optional ShowFrom/ShowUntil window, shows Notify me / Remind me.
+   */
+  groupFinderRemindMeForm: 'c2a497ad-22f3-4808-be64-95204fba4f5c',
 };
 
 /**

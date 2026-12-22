@@ -154,6 +154,22 @@ describe('GroupFinderResultsV2', () => {
     expect(onAdjustFilters).toHaveBeenCalled();
   });
 
+  it('leads a search with no hits with the message, then its closest group (CFDP-4689)', () => {
+    renderResults({
+      groupHits: [],
+      groupNbHits: 0,
+      query: 'bible zzzq',
+      searchClosestMatchHits: [{ objectID: 'bible' } as GroupType],
+    });
+
+    const message = screen.getByText('no results state');
+    const closest = screen.getByText('card bible');
+    expect(
+      message.compareDocumentPosition(closest) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
   it('has no "Closest match" label for ordinary results', () => {
     renderResults();
     expect(screen.queryByText('Closest match')).not.toBeInTheDocument();

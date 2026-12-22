@@ -1,10 +1,14 @@
-import { useEffect, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router';
 
 import { getPreviousNavigationHref } from '~/lib/navigation-history';
 import { cn } from '~/lib/utils';
 import { Icon } from '~/primitives/icon/icon';
 import { GroupSearchField } from './group-search-field.component';
+import {
+  GroupSearchHeader,
+  SEARCH_HEADER_BACK_CLASS,
+} from './group-search-header.component';
 import {
   GROUP_FINDER_BACK_FALLBACK,
   resolveGroupFinderBackHref,
@@ -39,8 +43,9 @@ function useLanguageHref() {
 }
 
 /**
- * Desktop utility row: "🌐 English · Español" (Figma 3597-1910). The group
- * detail page shows it too (CFDP-4667).
+ * Desktop utility row: "文A English · Español" (Figma 3597-1910). The group
+ * detail page shows it too (CFDP-4667). The icon is translate, not the globe,
+ * which means online (CFDP-4686).
  */
 export function LanguageSwitchRow() {
   const copy = useGroupFinderCopy();
@@ -50,7 +55,7 @@ export function LanguageSwitchRow() {
       aria-label={copy.header.languageSwitch}
       className='flex items-center justify-end gap-2 text-sm font-bold text-[#0b2e44]'
     >
-      <Icon name='globe' size={16} color='currentColor' />
+      <Icon name='translate' size={16} className='shrink-0 text-[#7a8791]' />
       {LANGUAGE_OPTIONS.map((option, i) => (
         <span key={option.lang} className='flex items-center gap-2'>
           {i > 0 && (
@@ -125,16 +130,20 @@ export function LanguageToggle({ className }: { className?: string }) {
 /**
  * Groups Finder 2.0 page header (CFDP-4609).
  *
- * Mobile: a compact header (Back, brand mark, title, Search) replaces the site
+ * Mobile: a compact header (Back, title, EN | ES, Search) replaces the site
  * navbar, which the route hides on phones. Once it scrolls away, a slim bar
  * with Back, title, Filters and Search stays pinned to the top.
  *
  * Desktop: the white "Groups" header under the site navbar, with the search
- * field on the right. While a search is on, a full-width search field and a
- * round Filters button replace it, and the filter bar hides.
+ * field on the right.
  *
- * Filters opens the filter panel (CFDP-4596). Search, and the desktop search
- * field, open the search screen (CFDP-4600).
+ * While a search is on, the search header (CFDP-4686) replaces the title on
+ * phones, and its back arrow ends the search. On desktop the page passes the
+ * search screen (CFDP-4689) as `desktopSearch`, which replaces the title row.
+ * Either way the filter bar hides.
+ *
+ * Filters opens the filter panel (CFDP-4596). Search opens the phone search
+ * screen (CFDP-4600); the desktop search field opens the desktop one.
  */
 export function GroupFinderHeader({
   query,
@@ -142,18 +151,28 @@ export function GroupFinderHeader({
   onOpenFilters,
   onOpenSearch,
   onClearSearch,
+  onOpenDesktopSearch,
+  desktopSearch,
+  focusSearchField = false,
 }: {
   query: string | undefined;
   filterCount: number;
   onOpenFilters: () => void;
   onOpenSearch: () => void;
   onClearSearch: () => void;
+  /** The desktop page header's search field opens the desktop search screen. */
+  onOpenDesktopSearch: () => void;
+  /** The desktop search screen (CFDP-4689), shown in place of the title row. */
+  desktopSearch?: ReactNode;
+  /** The desktop search screen just closed, so its field takes focus back. */
+  focusSearchField?: boolean;
 }) {
   const copy = useGroupFinderCopy();
   const { pathname } = useLocation();
   const [backHref, setBackHref] = useState(GROUP_FINDER_BACK_FALLBACK);
   const compactHeaderRef = useRef<HTMLDivElement>(null);
   const [showSlimBar, setShowSlimBar] = useState(false);
+  const searching = Boolean(query?.trim());
 
   useEffect(() => {
     setBackHref(
@@ -175,44 +194,65 @@ export function GroupFinderHeader({
     return () => observer.disconnect();
   }, []);
 
-  const backLink = (iconSize: number) => (
-    <Link
-      to={backHref}
-      aria-label={copy.header.back}
-      className='flex h-10 w-9 shrink-0 items-center justify-center text-text-primary'
-    >
-      <Icon name='arrowBack' size={iconSize} color='currentColor' />
-    </Link>
-  );
+  // While a search is on, Back ends the search; otherwise it leaves the finder.
+  const backControl = (
+    iconSize: number,
+    className = 'flex h-10 w-9 shrink-0 items-center justify-center text-text-primary',
+  ) => {
+    const icon = <Icon name='arrowBack' size={iconSize} color='currentColor' />;
+    return searching ? (
+      <button
+        type='button'
+        aria-label={copy.header.back}
+        onClick={onClearSearch}
+        className={className}
+      >
+        {icon}
+      </button>
+    ) : (
+      <Link to={backHref} aria-label={copy.header.back} className={className}>
+        {icon}
+      </Link>
+    );
+  };
 
   return (
     <>
       <div className='md:hidden'>
-        <div
-          ref={compactHeaderRef}
-          className='flex items-center gap-2.5 bg-white py-2.5 pl-2.5 pr-4'
-        >
-          {backLink(24)}
-          <img
-            src='/cf-icon.png'
-            alt='Christ Fellowship'
-            width={28}
-            height={28}
-            className='size-7 shrink-0'
-          />
-          <h1 className='min-w-0 flex-1 text-[30px] font-extrabold leading-[1.1] text-text-primary'>
-            {copy.header.title}
-          </h1>
-          <LanguageToggle />
-          <button
-            type='button'
-            aria-haspopup='dialog'
-            aria-label={copy.header.searchGroups}
-            onClick={onOpenSearch}
-            className='flex size-10 shrink-0 items-center justify-center rounded-full border-[1.5px] border-[#D9E2E8] bg-white text-text-primary'
-          >
-            <Icon name='searchAlt' size={18} color='currentColor' />
-          </button>
+        <div ref={compactHeaderRef}>
+          {searching ? (
+            <GroupSearchHeader
+              back={backControl(22, SEARCH_HEADER_BACK_CLASS)}
+              filterCount={filterCount}
+              onOpenFilters={onOpenFilters}
+              className='bg-white px-4 pb-3 pt-4 max-[390px]:px-3'
+            >
+              <h1 className='sr-only'>{copy.header.title}</h1>
+              <GroupSearchField
+                query={query}
+                onOpen={onOpenSearch}
+                onClear={onClearSearch}
+              />
+            </GroupSearchHeader>
+          ) : (
+            // Finder – Mobile · default (Figma 3678-4115): no brand mark.
+            <div className='flex items-center gap-2.5 bg-white py-2.5 pl-2.5 pr-4'>
+              {backControl(24)}
+              <h1 className='min-w-0 flex-1 text-[30px] font-extrabold leading-[1.1] text-text-primary'>
+                {copy.header.title}
+              </h1>
+              <LanguageToggle />
+              <button
+                type='button'
+                aria-haspopup='dialog'
+                aria-label={copy.header.searchGroups}
+                onClick={onOpenSearch}
+                className='flex size-10 shrink-0 items-center justify-center rounded-full border-[1.5px] border-[#D9E2E8] bg-white text-text-primary'
+              >
+                <Icon name='searchAlt' size={18} color='currentColor' />
+              </button>
+            </div>
+          )}
         </div>
 
         <div
@@ -223,7 +263,7 @@ export function GroupFinderHeader({
             !showSlimBar && '-translate-y-full shadow-none',
           )}
         >
-          {backLink(22)}
+          {backControl(22)}
           <p className='min-w-0 flex-1 text-[19px] font-extrabold leading-[1.1] text-text-primary'>
             {copy.header.title}
           </p>
@@ -266,40 +306,8 @@ export function GroupFinderHeader({
           <LanguageSwitchRow />
         </div>
       </div>
-      {query?.trim() ? (
-        // Searching: one row with the search and a round Filters button
-        // replaces the title and the filter bar ("Search – Desktop" Figma).
-        <div className='hidden bg-white pb-2 pt-4 content-padding md:block'>
-          <div className='mx-auto flex max-w-screen-content items-center gap-4'>
-            <GroupSearchField
-              variant='row'
-              query={query}
-              onOpen={onOpenSearch}
-              onClear={onClearSearch}
-            />
-            <button
-              type='button'
-              onClick={onOpenFilters}
-              aria-haspopup='dialog'
-              aria-label={
-                filterCount > 0
-                  ? copy.header.filtersApplied(filterCount)
-                  : copy.header.filters
-              }
-              className='relative flex size-[52px] shrink-0 items-center justify-center rounded-full bg-[#E6F4FA] text-navy transition-colors hover:bg-[#D3EAF3]'
-            >
-              <Icon name='slider' size={24} className='shrink-0' />
-              {filterCount > 0 ? (
-                <span
-                  aria-hidden
-                  className='absolute -right-1 -top-1 flex size-[22px] items-center justify-center rounded-full border-2 border-white bg-ocean text-xs font-bold text-white'
-                >
-                  {filterCount}
-                </span>
-              ) : null}
-            </button>
-          </div>
-        </div>
+      {desktopSearch ? (
+        <div className='hidden md:block'>{desktopSearch}</div>
       ) : (
         <div className='hidden bg-white pb-4 pt-7 content-padding md:block'>
           <div className='mx-auto flex max-w-screen-content items-end gap-10'>
@@ -314,8 +322,8 @@ export function GroupFinderHeader({
             <GroupSearchField
               variant='hero'
               query={query}
-              onOpen={onOpenSearch}
-              onClear={onClearSearch}
+              onOpen={onOpenDesktopSearch}
+              autoFocus={focusSearchField}
             />
           </div>
         </div>

@@ -12,6 +12,7 @@ import {
   GROUP_FINDER_COPY,
   type GroupFinderCopy,
 } from '~/routes/group-finder/v2/group-finder-copy';
+import { formatMeetingCity } from '~/routes/group-finder/v2/meeting-city';
 import {
   type GroupLeaderHit,
   type GroupType,
@@ -78,7 +79,7 @@ export function getGroupArea(
   hit: GroupAreaHit,
 ): { kind: 'near' | 'at'; place: string } | null {
   if (isOnlineGroup(hit)) return null;
-  const city = (hit.meetingLocation ?? '').split(',')[0]?.trim();
+  const city = formatMeetingCity(hit.meetingLocation);
   if (city) return { kind: 'near', place: city };
   const campus = hit.campusName?.trim();
   if (hit.meetingLocationType === 'Church' && campus) {
@@ -212,10 +213,7 @@ export function getGlanceTiles(
     tiles.push({
       key: 'who',
       label: glance.who,
-      title:
-        !groupFor || groupFor === 'Anyone'
-          ? glance.everyone
-          : copy.valueLabel(groupFor),
+      title: copy.valueLabel(groupFor || 'Anyone'),
       detail: [ages, ...peopleWhoAre.map(copy.valueLabel)]
         .filter(Boolean)
         .join(' · '),
@@ -252,6 +250,46 @@ export function formatAgeRange(
   if (!value) return '';
   const match = value.match(/^(\d+)\s*(?:to|-|–)\s*(\d+)$/i);
   return match ? copy.detail.glance.ages(match[1], match[2]) : value;
+}
+
+/** "Women · ages 25–60", for the Next meeting card's member row. */
+export function getAudienceLine(
+  hit: Pick<GroupType, 'groupFor' | 'minMaxAge'>,
+  copy: GroupFinderCopy = GROUP_FINDER_COPY.en,
+): string {
+  const ages = formatAgeRange(hit.minMaxAge, copy);
+  return [
+    copy.valueLabel(hit.groupFor?.trim() || 'Anyone'),
+    ages.charAt(0).toLowerCase() + ages.slice(1),
+  ]
+    .filter(Boolean)
+    .join(' · ');
+}
+
+/**
+ * "Then every Tuesday", for under the next meeting's date. The weekday comes
+ * from that date, since the group's own day field can disagree with its schedule.
+ */
+export function formatRepeats(
+  nextMeetingDate: string,
+  frequency: GroupType['meetingFrequency'],
+  copy: GroupFinderCopy = GROUP_FINDER_COPY.en,
+): string {
+  const day = new Intl.DateTimeFormat('en-US', {
+    weekday: 'long',
+    timeZone: 'UTC',
+  }).format(new Date(nextMeetingDate));
+  return copy.detail.repeats(day, frequency);
+}
+
+/** "NA" from Nina Alvarez, for a leader with no photo. */
+export function getLeaderInitials(
+  leader: Pick<GroupLeaderHit, 'firstName' | 'lastName'>,
+): string {
+  return [leader.firstName, leader.lastName]
+    .map((name) => [...(name?.trim() ?? '')][0] ?? '')
+    .join('')
+    .toUpperCase();
 }
 
 /** "Tuesday, Dec 2" from `2026-12-02`; read as a calendar date, not a moment. */
