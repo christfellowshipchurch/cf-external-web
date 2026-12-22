@@ -4,6 +4,7 @@ import { flushSync } from 'react-dom';
 import {
   useFetcher,
   useLocation,
+  useSearchParams,
   type FetcherWithComponents,
 } from 'react-router';
 
@@ -19,6 +20,7 @@ import {
   FormErrorSummary,
   FormField,
   formFieldErrorId,
+  formFieldHintId,
   formInputClass,
 } from '~/components/form-fields';
 import { HoneypotFields } from '~/primitives/inputs/honeypot-fields';
@@ -26,6 +28,7 @@ import { HoneypotFields } from '~/primitives/inputs/honeypot-fields';
 import {
   INTEREST_FIELDS,
   INTEREST_NOTE_MAX_LENGTH,
+  NO_CAMPUS,
   validateInterestField,
   validateInterestForm,
   type ContactPreference,
@@ -35,6 +38,7 @@ import {
 } from '../interest-form';
 import { formatCampusLabel } from '../group-detail-v2';
 import { useGroupFinderCopy } from '~/routes/group-finder/v2/group-finder-copy';
+import { parseGroupFinderUrlState } from '~/routes/group-finder/group-finder-url-state';
 
 export type InterestSent = {
   email: string;
@@ -46,7 +50,7 @@ type SendResult = { success?: boolean; error?: string };
 
 type InterestSheetProps = {
   groupId: string;
-  /** The group's campus, the picker's default. People can choose another. */
+  /** The group's campus, for the heads-up when someone picks another. */
   campus: string;
   /** "Nina & Jo", or '' when the group lists no leaders. */
   leaderNames: string;
@@ -155,14 +159,22 @@ function InterestForm({
 }) {
   const copy = useGroupFinderCopy().interest;
   const location = useLocation();
+  const [searchParams] = useSearchParams();
   const formRef = useRef<HTMLFormElement>(null);
+  // Starts empty unless the finder search they came from picked a campus (CFDP-4691).
+  const [filteredCampus] = useState(
+    () =>
+      parseGroupFinderUrlState(
+        new URLSearchParams(searchParams.get('from') ?? ''),
+      ).refinementList?.campusName?.[0] ?? '',
+  );
 
   const [values, setValues] = useState<InterestValues>({
     firstName: '',
     lastName: '',
     phoneNumber: '',
     email: '',
-    campus,
+    campus: filteredCampus,
   });
   const [contactPreference, setContactPreference] =
     useState<ContactPreference>('Text');
@@ -344,20 +356,35 @@ function InterestForm({
         />
         <FormField
           label={copy.campus}
+          hint={copy.campusHint}
           id='interest-campus'
           error={errors.campus}
           icon='usersSolid'
         >
           {/* Names, as the current form sends; Rock looks the campus up by name. */}
-          {/* The group's campus stays an option even before the list loads. */}
+          {/* The filtered campus stays an option even before the list loads. */}
           <CampusSelect
             {...fieldProps('campus')}
+            aria-describedby={[
+              formFieldHintId('interest-campus'),
+              errors.campus && formFieldErrorId('interest-campus'),
+            ]
+              .filter(Boolean)
+              .join(' ')}
             valueKey='name'
-            presetOption={campus ? { value: campus, name: campus } : undefined}
+            presetOption={
+              filteredCampus
+                ? { value: filteredCampus, name: filteredCampus }
+                : undefined
+            }
+            noCampusOption={{ value: NO_CAMPUS, label: copy.noCampus }}
             invalid={!!errors.campus}
             placeholder={copy.campusPlaceholder}
           />
-          {campus && values.campus && values.campus !== campus ? (
+          {campus &&
+          values.campus &&
+          values.campus !== NO_CAMPUS &&
+          values.campus !== campus ? (
             <p
               role='status'
               className={cn('mt-2 flex items-start gap-1.5 text-[15px]', MUTED)}

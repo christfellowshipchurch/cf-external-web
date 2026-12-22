@@ -8,5 +8,6 @@ export {
   FORM_MUTED,
   FormField,
   formFieldErrorId,
+  formFieldHintId,
   formInputClass,
 } from './form-field.component';
