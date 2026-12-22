@@ -34,8 +34,23 @@ export interface ClassHitType {
     | 'Relationships'
     | 'Parenting'
     | 'Spiritual Growth';
-  language: 'English' | 'Español' | 'Multiple Languages';
-  format: 'In-Person' | 'Virtual';
+  /** The index sends `English` and `Spanish`; the site shows Spanish as Español. */
+  language: 'English' | 'Spanish' | 'Español' | 'Multiple Languages';
+  /** The index sends `In Person` and `Virtual`; `In-Person` is on cards built here. */
+  format: 'In Person' | 'In-Person' | 'Virtual';
+  /**
+   * Fields CFDP-4695 adds to the index. The names are proposed, not final, and
+   * no record has them yet. Read them through `v2/class-facts.ts`.
+   */
+  /** Eastern time with the year, like `2027-01-05T18:30:00`. */
+  startDateTime?: string;
+  endDateTime?: string;
+  /** Same values as `meetingFrequency` in the groups index. */
+  frequency?: 'Weekly' | 'Bi-Weekly' | 'Monthly' | 'Daily' | 'Once';
+  isWorkshop?: boolean;
+  /** How many times the class meets. */
+  sessionCount?: number;
+  isOnDemand?: boolean;
   /**
    * Rock-managed registration override. Present but empty on most records; when
    * populated, the session card links here instead of opening the signup modal.
