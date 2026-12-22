@@ -27,6 +27,8 @@ export type LoaderReturnType = {
   isPublic: boolean;
   /** Next date the group meets, `YYYY-MM-DD` (Eastern), or null. */
   nextMeetingDate: string | null;
+  /** The schedule ends on `nextMeetingDate`. */
+  isLastMeeting: boolean;
   /** Member range (2.0 only); null when the flag is off or the read failed. */
   groupSize: GroupSize | null;
   /** Groups Finder 2.0 flag (`GROUP_FINDER_V2`). */
@@ -92,6 +94,7 @@ export async function loader({ params, request, url }: LoaderFunctionArgs) {
     group,
     isPublic: detail?.isPublic ?? true,
     nextMeetingDate: detail?.nextMeetingDate ?? null,
+    isLastMeeting: detail?.isLastMeeting ?? false,
     groupSize: detail?.groupSize ?? null,
     groupFinderV2,
     areaMap: groupFinderV2 && group ? getGroupAreaMap(group) : null,

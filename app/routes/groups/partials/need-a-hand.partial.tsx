@@ -2,6 +2,7 @@ import { GroupRemindMeSheet } from '~/components/group-remind-me/group-remind-me
 import { SectionTitle } from '~/components';
 import { Link } from 'react-router';
 
+import { cn } from '~/lib/utils';
 import Icon from '~/primitives/icon';
 import { talkToTeamHref } from '~/routes/groups_.talk-to-our-team/talk-to-team-form';
 
@@ -12,16 +13,19 @@ const teamPhotos = [
 ];
 
 /** Faces of the groups team; decorative, since the label beside them names the team. */
-export function TeamAvatars() {
+export function TeamAvatars({ small = false }: { small?: boolean }) {
   return (
-    <div className='flex -space-x-3'>
+    <div className={cn('flex shrink-0', small ? '-space-x-2.5' : '-space-x-3')}>
       {teamPhotos.map((src) => (
         <img
           key={src}
           src={src}
           alt=''
           loading='lazy'
-          className='size-12 rounded-full border-[3px] border-white bg-[#e6f4fa] object-cover object-top md:size-[60px]'
+          className={cn(
+            'rounded-full border-white bg-[#e6f4fa] object-cover object-top',
+            small ? 'size-8 border-2' : 'size-12 border-[3px] md:size-[60px]',
+          )}
         />
       ))}
     </div>
