@@ -1,3 +1,6 @@
+/** About Classes and Workshops page (CFDP-4704). */
+export const ABOUT_CLASSES_PATH = '/classes';
+
 /**
  * Rock Classes Defined Type (387) attribute key for the "I'm Interested" toggle.
  * When this boolean attribute is on, the class page shows the interest banner

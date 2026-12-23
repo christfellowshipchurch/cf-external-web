@@ -32,7 +32,8 @@ function renderPage(searchChips: string[]) {
       loader: () => ({
         formStartedAt: 123,
         searchChips,
-        backHref: '/group-finder?q=bible',
+        backHref: '/class-finder?q=bible',
+        backLabel: 'Back to classes',
       }),
       action: async ({ request }) => {
         posted.push(Object.fromEntries(await request.formData()));
@@ -105,8 +106,8 @@ describe('Talk to our team page', () => {
     expect(heading).toHaveFocus();
     expect(screen.getByText(/reach out to jordan@email\.com/)).toBeVisible();
     expect(
-      screen.getByRole('link', { name: /Back to groups/ }),
-    ).toHaveAttribute('href', '/group-finder?q=bible');
+      screen.getByRole('link', { name: /Back to classes/ }),
+    ).toHaveAttribute('href', '/class-finder?q=bible');
     expect(screen.queryByText(/group guide/i)).not.toBeInTheDocument();
     expect(posted).toEqual([
       expect.objectContaining({
