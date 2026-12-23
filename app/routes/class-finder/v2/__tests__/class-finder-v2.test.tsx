@@ -224,6 +224,16 @@ describe('Classes and Workshops page (CFDP-4696)', () => {
     expect(screen.queryByText('No classes match yet')).not.toBeInTheDocument();
   });
 
+  it('hides The Journey when a time commitment is picked', async () => {
+    renderPage('/class-finder?topic=Spiritual+Growth&time=workshop');
+
+    expect(await screen.findByText('No classes match yet')).toBeInTheDocument();
+    expect(screen.getByText('0 workshops')).toBeInTheDocument();
+    expect(
+      screen.queryByRole('heading', { name: 'The Journey' }),
+    ).not.toBeInTheDocument();
+  });
+
   it('keeps the rest of a failed search when a filter is removed', async () => {
     const user = userEvent.setup();
     renderPage('/class-finder?campus=Jupiter');

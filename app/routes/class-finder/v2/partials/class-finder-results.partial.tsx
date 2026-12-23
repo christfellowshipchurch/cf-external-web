@@ -93,8 +93,11 @@ export function ClassFinderResults({
     // No results yet, as when the server's search failed. Not the same as none.
     Boolean(results?.__isArtificial);
   // The Journey is an event, not a class, so the count leaves it out.
+  // It's neither a workshop nor a class, so a time commitment filter hides it.
   const showJourney =
-    !indexUiState.query?.trim() && shouldShowJourneyCard(filters);
+    !indexUiState.query?.trim() &&
+    !filters.time?.length &&
+    shouldShowJourneyCard(filters);
   const view = getGroupFinderResultsView({
     hasLoadError,
     isLoading,
