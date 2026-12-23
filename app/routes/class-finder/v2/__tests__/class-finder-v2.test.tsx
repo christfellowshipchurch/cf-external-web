@@ -189,9 +189,8 @@ describe('Classes and Workshops page (CFDP-4696)', () => {
     search.mockRejectedValue(new Error('down'));
     await user.type(screen.getByRole('searchbox'), 'fin');
     await screen.findByText('We couldn’t load classes');
-    await waitFor(() =>
-      expect(screen.getByTestId('url')).toHaveTextContent('?q=fin'),
-    );
+    // The URL is written 400 ms late, so this acts before it has the search.
+    expect(screen.getByTestId('url')).not.toHaveTextContent('q=fin');
 
     search.mockImplementation(async (requests: SearchRequest[]) => ({
       results: requests.map(runSearch),
@@ -199,6 +198,9 @@ describe('Classes and Workshops page (CFDP-4696)', () => {
     await user.click(screen.getByRole('button', { name: 'Try again' }));
     expect(await screen.findByText('1 result')).toBeInTheDocument();
     expect(screen.getByRole('searchbox')).toHaveValue('fin');
+    await waitFor(() =>
+      expect(screen.getByTestId('url')).toHaveTextContent('?q=fin'),
+    );
   });
 
   it('shows The Journey for Spiritual Growth even when no class has that topic', async () => {
@@ -218,9 +220,8 @@ describe('Classes and Workshops page (CFDP-4696)', () => {
     search.mockRejectedValue(new Error('down'));
     await user.type(screen.getByRole('searchbox'), 'fin');
     await screen.findByText('We couldn’t load classes');
-    await waitFor(() =>
-      expect(screen.getByTestId('url')).toHaveTextContent('q=fin'),
-    );
+    // The URL is written 400 ms late, so this acts before it has the search.
+    expect(screen.getByTestId('url')).not.toHaveTextContent('q=fin');
 
     search.mockImplementation(async (requests: SearchRequest[]) => ({
       results: requests.map(runSearch),

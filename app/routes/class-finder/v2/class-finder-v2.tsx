@@ -64,6 +64,11 @@ export function ClassFinderV2Page() {
     () => algoliasearch(ALGOLIA_APP_ID, ALGOLIA_SEARCH_API_KEY, {}),
     [ALGOLIA_APP_ID, ALGOLIA_SEARCH_API_KEY],
   );
+  // What the visitor last asked for. When a search fails, InstantSearch goes
+  // back to the last one that worked, and the URL is written late.
+  const [requested, setRequested] = useState<ClassFinderUrlState>(() =>
+    parseClassFinderUrlState(searchParams),
+  );
   const { debouncedUpdateUrl } = useAlgoliaUrlSync({
     searchParams,
     setSearchParams,
@@ -83,6 +88,7 @@ export function ClassFinderV2Page() {
         onStateChange={({ uiState, setUiState }) => {
           setUiState(uiState);
           const { query, refinementList } = uiState[indexName] ?? {};
+          setRequested({ query, refinementList });
           debouncedUpdateUrl({ query, refinementList });
         }}
         future={{ preserveSharedStateOnUnmount: true }}
@@ -92,7 +98,7 @@ export function ClassFinderV2Page() {
         {CLASS_FINDER_FACET_ATTRIBUTES.map((attribute) => (
           <RefinementCollector key={attribute} attribute={attribute} />
         ))}
-        <ClassFinderContent />
+        <ClassFinderContent requested={requested} />
       </InstantSearch>
     </InstantSearchSSRProvider>
   );
@@ -104,14 +110,10 @@ function RefinementCollector({ attribute }: { attribute: string }) {
   return null;
 }
 
-function ClassFinderContent() {
+function ClassFinderContent({ requested }: { requested: ClassFinderUrlState }) {
   const { indexUiState, setIndexUiState, status } = useInstantSearch();
-  const [searchParams] = useSearchParams();
   const [filtersOpen, setFiltersOpen] = useState(false);
-  // When a search fails, InstantSearch goes back to the last one that worked.
-  // The URL still has what the visitor asked for.
-  const urlState = parseClassFinderUrlState(searchParams);
-  const wanted = status === 'error' ? urlState : indexUiState;
+  const wanted = status === 'error' ? requested : indexUiState;
   const refinements = wanted.refinementList as ClassRefinements | undefined;
   const chips = getClassFilterChips(refinements);
   const openFilters = () => setFiltersOpen(true);
@@ -139,7 +141,7 @@ function ClassFinderContent() {
       <ClassFinderResults
         chips={chips}
         onClearFilters={() => setIndexUiState({})}
-        onRestoreSearch={() => setIndexUiState({ ...urlState })}
+        onRestoreSearch={() => setIndexUiState({ ...requested })}
       />
       {/* Today's topic, language and format list, until CFDP-4698's panel. */}
       {filtersOpen && (
