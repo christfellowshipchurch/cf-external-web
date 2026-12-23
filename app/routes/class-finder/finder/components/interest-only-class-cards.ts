@@ -2,7 +2,10 @@ import type { RockContentChannelItem } from '~/lib/types/rock-types';
 import { createImageUrlFromGuid } from '~/lib/utils';
 
 import type { ClassHitType } from '../../types';
-import { CLASS_INTEREST_TOGGLE_ATTRIBUTE_KEY } from '../../constants';
+import {
+  CLASS_INTEREST_TOGGLE_ATTRIBUTE_KEY,
+  CLASS_WORKSHOP_ATTRIBUTE_KEY,
+} from '../../constants';
 
 /**
  * TEMPORARY override: Rock 387 classes with the "I'm Interested" toggle on are
@@ -28,19 +31,23 @@ function rockAttrFormatted(item: RockClassDefinedValue, key: string): string {
 }
 
 /** Rock boolean attributes come back as strings ("True"/"False"/"1"/""). */
-function isToggleOn(item: RockClassDefinedValue): boolean {
-  const v = rockAttr(item, CLASS_INTEREST_TOGGLE_ATTRIBUTE_KEY).toLowerCase();
+function isAttrOn(item: RockClassDefinedValue, key: string): boolean {
+  const v = rockAttr(item, key).toLowerCase();
   return v === 'true' || v === '1';
 }
 
+/** `showWorkshops` is the Groups Finder 2.0 flag: workshops launch with it. */
 export function buildInterestOnlyClassHits(
   items: RockClassDefinedValue[],
+  showWorkshops: boolean,
 ): ClassHitType[] {
   const hits: ClassHitType[] = [];
   const seenPaths = new Set<string>();
 
   for (const item of items) {
-    if (!isToggleOn(item)) continue;
+    if (!isAttrOn(item, CLASS_INTEREST_TOGGLE_ATTRIBUTE_KEY)) continue;
+    if (!showWorkshops && isAttrOn(item, CLASS_WORKSHOP_ATTRIBUTE_KEY))
+      continue;
 
     const pathName = rockAttr(item, 'url');
     const title = item.value?.trim() ?? '';

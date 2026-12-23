@@ -49,14 +49,17 @@ function makeHit(
 
 describe('buildInterestOnlyClassHits', () => {
   it('builds a card for a class with the toggle on', () => {
-    const [hit] = buildInterestOnlyClassHits([
-      makeRockClass({
-        interestedToggle: 'True',
-        url: 'financial-peace',
-        image: 'abc-guid',
-        classTopic: 'Finances',
-      }),
-    ]);
+    const [hit] = buildInterestOnlyClassHits(
+      [
+        makeRockClass({
+          interestedToggle: 'True',
+          url: 'financial-peace',
+          image: 'abc-guid',
+          classTopic: 'Finances',
+        }),
+      ],
+      false,
+    );
 
     expect(hit).toMatchObject({
       objectID: 'interest-financial-peace',
@@ -70,23 +73,28 @@ describe('buildInterestOnlyClassHits', () => {
 
   it.each(['False', '', '0'])('skips a class whose toggle is %j', (toggle) => {
     expect(
-      buildInterestOnlyClassHits([
-        makeRockClass({ interestedToggle: toggle, url: 'financial-peace' }),
-      ]),
+      buildInterestOnlyClassHits(
+        [makeRockClass({ interestedToggle: toggle, url: 'financial-peace' })],
+        false,
+      ),
     ).toEqual([]);
   });
 
   it('skips a toggled class without a url', () => {
     expect(
-      buildInterestOnlyClassHits([makeRockClass({ interestedToggle: 'True' })]),
+      buildInterestOnlyClassHits(
+        [makeRockClass({ interestedToggle: 'True' })],
+        false,
+      ),
     ).toEqual([]);
   });
 
   it('skips a toggled class without an image', () => {
     expect(
-      buildInterestOnlyClassHits([
-        makeRockClass({ interestedToggle: 'True', url: 'financial-peace' }),
-      ]),
+      buildInterestOnlyClassHits(
+        [makeRockClass({ interestedToggle: 'True', url: 'financial-peace' })],
+        false,
+      ),
     ).toEqual([]);
   });
 
@@ -97,13 +105,35 @@ describe('buildInterestOnlyClassHits', () => {
       image: 'abc-guid',
     };
     expect(
-      buildInterestOnlyClassHits([makeRockClass(attrs), makeRockClass(attrs)]),
+      buildInterestOnlyClassHits(
+        [makeRockClass(attrs), makeRockClass(attrs)],
+        false,
+      ),
     ).toHaveLength(1);
   });
 
   it('returns no cards when the Rock fetch returned nothing', () => {
-    expect(buildInterestOnlyClassHits([])).toEqual([]);
+    expect(buildInterestOnlyClassHits([], false)).toEqual([]);
   });
+
+  it.each([
+    ['hides', 'True', false, 0],
+    ['shows', 'True', true, 1],
+    ['shows', 'False', false, 1],
+  ])(
+    '%s a class with isWorkshop=%s when showWorkshops is %s',
+    (_, isWorkshop, showWorkshops, cards) => {
+      const attrs = {
+        interestedToggle: 'True',
+        url: 'parenting-workshop',
+        image: 'abc-guid',
+        isWorkshop,
+      };
+      expect(
+        buildInterestOnlyClassHits([makeRockClass(attrs)], showWorkshops),
+      ).toHaveLength(cards);
+    },
+  );
 });
 
 describe('pickInterestOnlyClassHits', () => {

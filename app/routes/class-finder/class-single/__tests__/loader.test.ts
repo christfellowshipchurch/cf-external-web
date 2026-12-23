@@ -197,3 +197,66 @@ describe('class-single loader — GROUP_FINDER_V2 flag', () => {
     },
   );
 });
+
+describe('class-single loader — workshops launch with Groups Finder 2.0', () => {
+  const rockClass = (isWorkshop: string) => ({
+    value: 'Parenting Workshop',
+    description: 'About it',
+    guid: 'class-guid',
+    attributeValues: {
+      image: { value: 'image-guid' },
+      discussionGuide: { value: 'https://example.com/guide' },
+      classTrailer: { value: 'trailer-id' },
+      onDemandSignUpLink: { value: 'https://example.com/on-demand' },
+      interestedToggle: { value: 'True' },
+      isWorkshop: { value: isWorkshop },
+    },
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it('hides a workshop with no sessions, and its content, with the flag off', async () => {
+    vi.stubEnv('GROUP_FINDER_V2', 'false');
+    mockFetchClass.mockResolvedValueOnce(rockClass('True'));
+
+    expect(await loader(makeParams('parenting-workshop'))).toMatchObject({
+      classHit: null,
+      heroTitle: '',
+      heroSummary: '',
+      heroCoverImageUri: '',
+      discussionGuideUrl: '',
+      classTrailer: '',
+      onDemandUrl: '',
+      isInterestEnabled: false,
+      classDefinedValueGuid: '',
+    });
+  });
+
+  it.each([
+    ['a workshop with the flag on', 'true', 'True'],
+    ['a class with the flag off', 'false', 'False'],
+  ])('shows %s', async (_, flag, isWorkshop) => {
+    vi.stubEnv('GROUP_FINDER_V2', flag);
+    mockFetchClass.mockResolvedValueOnce(rockClass(isWorkshop));
+
+    const result = await loader(makeParams('parenting-workshop'));
+
+    expect(result.classHit?.title).toBe('Parenting Workshop');
+    expect(result.isInterestEnabled).toBe(true);
+  });
+
+  it('still shows a workshop that has sessions with the flag off', async () => {
+    vi.stubEnv('GROUP_FINDER_V2', 'false');
+    mockFetchClass.mockResolvedValueOnce(rockClass('True'));
+    searchSingleIndex.mockResolvedValueOnce({
+      hits: [{ classType: 'Parenting Workshop' }],
+    });
+
+    const result = await loader(makeParams('parenting-workshop'));
+
+    expect(result.classHit).not.toBeNull();
+    expect(result.heroSummary).toBe('About it');
+  });
+});
