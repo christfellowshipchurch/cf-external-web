@@ -23,7 +23,6 @@ const { search, loaderData } = vi.hoisted(() => ({
     serverState: { initialResults: {} },
     rockCoverImagesByPath: {},
     interestOnlyHits: [] as unknown[],
-    workshopPaths: ['financial-peace'],
     campuses: [
       {
         name: 'Christ Fellowship Español Jupiter',
@@ -61,7 +60,10 @@ const session = (id: string, name: string, campus: string, topic: string) => ({
 const SESSIONS = [
   session('1', 'Celebrate Recovery', 'Jupiter', 'Care & Recovery'),
   session('2', 'Celebrate Recovery', 'Okeechobee', 'Care & Recovery'),
-  session('3', 'Financial Peace', 'Jupiter', 'Finances'),
+  {
+    ...session('3', 'Financial Peace', 'Jupiter', 'Finances'),
+    isWorkshop: true,
+  },
 ];
 
 /** Matches a query against the name, and facet filters the way Algolia does. */

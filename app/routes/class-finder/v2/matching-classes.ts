@@ -36,13 +36,12 @@ function isWhereAsked(
  * and the panel's "Show {n} results" button both use this, so they always agree.
  *
  * It filters in the page, not in Algolia, because Algolia can't join campus and
- * format with "or", and its records don't say what is a workshop or on demand.
+ * format with "or", or say how many classes (not sessions) match a draft filter.
  * That works because every session loads at once.
  */
 export function getMatchingClasses({
   sessions,
   interestOnlyHits,
-  workshopPaths,
   rockCoverImagesByPath,
   query,
   filters,
@@ -50,16 +49,18 @@ export function getMatchingClasses({
   /** Every session Algolia found for the search. */
   sessions: ClassHitType[];
   interestOnlyHits: ClassHitType[];
-  /** Paths of the classes tagged Workshop in Rock. */
-  workshopPaths: string[];
   rockCoverImagesByPath: Record<string, string>;
   query?: string;
   filters: ClassFilters;
 }): ClassHitType[] {
   const { topic, time, language } = filters;
-  const workshops = new Set(workshopPaths.map(normalize));
-  const isTimeAsked = ({ pathName }: ClassHitType) =>
-    allows(time, workshops.has(normalize(pathName)) ? 'workshop' : 'class');
+  const workshops = new Set(
+    sessions
+      .filter(({ isWorkshop }) => isWorkshop)
+      .map(({ pathName }) => normalize(pathName)),
+  );
+  const isTimeAsked = (isWorkshop?: boolean) =>
+    allows(time, isWorkshop ? 'workshop' : 'class');
 
   // A topic belongs to the class, so one mislabeled session doesn't hide it.
   const pathsOnTopic = new Set(
@@ -75,7 +76,7 @@ export function getMatchingClasses({
     sessions.filter(
       (session) =>
         pathsOnTopic.has(normalize(session.pathName)) &&
-        isTimeAsked(session) &&
+        isTimeAsked(workshops.has(normalize(session.pathName))) &&
         allows(language, session.language) &&
         isWhereAsked(session, filters),
     ),
@@ -85,7 +86,7 @@ export function getMatchingClasses({
   const { time: _time, ...otherFilters } = filters;
   const interestOnly = pickInterestOnlyClassHits(
     toCards(sessions),
-    interestOnlyHits.filter(isTimeAsked),
+    interestOnlyHits.filter(({ isWorkshop }) => isTimeAsked(isWorkshop)),
     { query, refinementList: otherFilters },
   );
 

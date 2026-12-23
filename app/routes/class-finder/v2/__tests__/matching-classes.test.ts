@@ -31,7 +31,11 @@ const SESSIONS = [
     language: 'Spanish',
     topic: 'Spanish' as ClassHitType['topic'],
   }),
-  session('Leaders', { campus: 'Stuart', topic: 'Relationships' }),
+  session('Leaders', {
+    campus: 'Stuart',
+    topic: 'Relationships',
+    isWorkshop: true,
+  }),
   session('bible', { ...online, topic: 'Spiritual Growth' }),
   // On demand classes are indexed as Virtual, all year, at midnight.
   session('peace', {
@@ -44,7 +48,11 @@ const SESSIONS = [
 ];
 
 const interestOnly = [
-  session('parenting', { topic: 'Relationships', isInterestOnly: true }),
+  session('parenting', {
+    topic: 'Relationships',
+    isInterestOnly: true,
+    isWorkshop: true,
+  }),
   session('alpha', { topic: 'Spiritual Growth', isInterestOnly: true }),
 ];
 
@@ -52,7 +60,6 @@ const find = (filters: ClassFilters, query?: string) =>
   getMatchingClasses({
     sessions: SESSIONS,
     interestOnlyHits: interestOnly,
-    workshopPaths: ['leaders', 'parenting'],
     rockCoverImagesByPath: {},
     query,
     filters,

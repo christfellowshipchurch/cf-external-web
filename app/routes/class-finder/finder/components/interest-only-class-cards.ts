@@ -36,14 +36,6 @@ function isAttrOn(item: RockClassDefinedValue, key: string): boolean {
   return v === 'true' || v === '1';
 }
 
-/** URL paths of the classes tagged Workshop in Rock. */
-export function getWorkshopPaths(items: RockClassDefinedValue[]): string[] {
-  return items
-    .filter((item) => isAttrOn(item, CLASS_WORKSHOP_ATTRIBUTE_KEY))
-    .map((item) => rockAttr(item, 'url'))
-    .filter(Boolean);
-}
-
 /** `showWorkshops` is the Groups Finder 2.0 flag: workshops launch with it. */
 export function buildInterestOnlyClassHits(
   items: RockClassDefinedValue[],
@@ -54,8 +46,8 @@ export function buildInterestOnlyClassHits(
 
   for (const item of items) {
     if (!isAttrOn(item, CLASS_INTEREST_TOGGLE_ATTRIBUTE_KEY)) continue;
-    if (!showWorkshops && isAttrOn(item, CLASS_WORKSHOP_ATTRIBUTE_KEY))
-      continue;
+    const isWorkshop = isAttrOn(item, CLASS_WORKSHOP_ATTRIBUTE_KEY);
+    if (!showWorkshops && isWorkshop) continue;
 
     const pathName = rockAttr(item, 'url');
     const title = item.value?.trim() ?? '';
@@ -82,6 +74,7 @@ export function buildInterestOnlyClassHits(
       language: 'English',
       format: 'In-Person',
       isInterestOnly: true,
+      isWorkshop,
     });
   }
 

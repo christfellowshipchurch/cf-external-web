@@ -60,11 +60,11 @@ describe('class finder loader', () => {
   );
 
   it.each([
-    ['true', ['parenting-workshop', 'alpha'], ['parenting-workshop']],
-    ['false', ['alpha'], []],
+    ['true', ['parenting-workshop', 'alpha']],
+    ['false', ['alpha']],
   ])(
     'shows workshops only with 2.0 on (GROUP_FINDER_V2=%s)',
-    async (value, expected, expectedWorkshopPaths) => {
+    async (value, expected) => {
       vi.stubEnv('GROUP_FINDER_V2', value);
       const rockClass = (url: string, isWorkshop: string) => ({
         value: url,
@@ -80,12 +80,11 @@ describe('class finder loader', () => {
         rockClass('alpha', 'False'),
       ]);
 
-      const { interestOnlyHits, workshopPaths } = await load();
+      const { interestOnlyHits } = await load();
 
       expect(
         interestOnlyHits.map(({ pathName }: { pathName: string }) => pathName),
       ).toEqual(expected);
-      expect(workshopPaths).toEqual(expectedWorkshopPaths);
     },
   );
 
@@ -113,6 +112,32 @@ describe('class finder loader', () => {
       expect(await load(search, cookieHeader)).toHaveProperty('serverState');
     });
   });
+
+  it.each([
+    ['the new design', 'true', 'preview', 'dev_webv3_classes'],
+    [
+      'the new design in production',
+      'true',
+      'production',
+      'prod_webv3_classes',
+    ],
+    ['today’s finder', 'false', 'preview', 'prod_webv3_classes'],
+  ])(
+    'reads the right classes index for %s',
+    async (_case, flag, env, index) => {
+      vi.stubEnv('ALGOLIA_INDEX_ENV', 'prod');
+      vi.stubEnv('GROUP_FINDER_V2', flag);
+      vi.stubEnv('VERCEL_ENV', env);
+
+      const { algoliaIndexes } = await load();
+
+      expect(algoliaIndexes.classes).toBe(index);
+      expect(algoliaIndexes.locations).toBe('prod_webv3_locations');
+      expect(getClassFinderServerState).toHaveBeenCalledWith(
+        expect.objectContaining({ indexName: index }),
+      );
+    },
+  );
 
   it('lists campuses in /locations order, without Online', async () => {
     vi.stubEnv('GROUP_FINDER_V2', 'true');
@@ -152,7 +177,6 @@ describe('class finder loader', () => {
       groupFinderV2: true,
       serverState: { initialResults: {} },
       interestOnlyHits: [],
-      workshopPaths: [],
       campuses: [],
     });
   });

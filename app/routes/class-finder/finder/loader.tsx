@@ -2,13 +2,13 @@ import { redirect, type LoaderFunctionArgs } from 'react-router';
 
 import { AuthenticationError } from '~/lib/.server/error-types';
 import { createAuditedServerAlgoliaClient } from '~/lib/.server/algolia-request-audit.server';
-import { getServerAlgoliaIndexes } from '~/lib/.server/algolia-indexes.server';
 import { isGroupFinderV2Enabled } from '~/lib/.server/feature-flags';
 import { fetchDefinedValues } from '~/lib/.server/rock-defined-values';
 import { createImageUrlFromGuid } from '~/lib/utils';
 import type { AlgoliaIndexMap } from '~/lib/algolia-indexes';
 
 import type { ClassHitType } from '../types';
+import { getClassAlgoliaIndexes } from '../v2/class-algolia-indexes.server';
 import {
   type ClassCampus,
   type LocationRecord,
@@ -19,7 +19,6 @@ import { readSavedCampus } from '../v2/saved-campus';
 import { parseClassFinderUrlState } from './components/class-finder-url-state';
 import {
   buildInterestOnlyClassHits,
-  getWorkshopPaths,
   rockAttr,
   type RockClassDefinedValue,
 } from './components/interest-only-class-cards';
@@ -42,8 +41,6 @@ export type LoaderReturnType = {
   interestOnlyHits: ClassHitType[];
   /** Groups Finder 2.0 flag; renders the new class pages when true. */
   groupFinderV2: boolean;
-  /** Paths of the classes tagged Workshop in Rock. Empty with the flag off. */
-  workshopPaths: string[];
   /** Campuses for the 2.0 picker, in `/locations` order. Empty with the flag off. */
   campuses: ClassCampus[];
 };
@@ -113,7 +110,8 @@ async function fetchClassCampuses(
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   const appId = process.env.ALGOLIA_APP_ID;
   const searchApiKey = process.env.ALGOLIA_SEARCH_API_KEY;
-  const algoliaIndexes = getServerAlgoliaIndexes();
+  const groupFinderV2 = isGroupFinderV2Enabled();
+  const algoliaIndexes = getClassAlgoliaIndexes(groupFinderV2);
 
   if (!appId || !searchApiKey) {
     throw new AuthenticationError('Algolia credentials not found');
@@ -122,7 +120,6 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   let serverState: ClassFinderServerState = { initialResults: {} };
 
   const url = new URL(request.url);
-  const groupFinderV2 = isGroupFinderV2Enabled();
   const v2UrlState = parseClassFinderV2UrlState(url.searchParams);
 
   // The saved campus applies only when the link asks for nothing itself, so a
@@ -183,9 +180,6 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     rockCoverImagesByPath,
     interestOnlyHits,
     groupFinderV2,
-    workshopPaths: groupFinderV2
-      ? getWorkshopPaths(rockClassDefinedValues)
-      : [],
     campuses: await campusesRead,
   } satisfies LoaderReturnType);
 };

@@ -142,7 +142,7 @@ function ClassFinderContent({
   onClearAll: () => void;
 }) {
   const loaderData = useLoaderData<LoaderReturnType>();
-  const { rockCoverImagesByPath, interestOnlyHits, workshopPaths } = loaderData;
+  const { rockCoverImagesByPath, interestOnlyHits } = loaderData;
   const { items: sessions } = useHits<ClassHitType>();
   const { indexUiState, setIndexUiState, status, results } = useInstantSearch();
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -156,12 +156,11 @@ function ClassFinderContent({
       getMatchingClasses({
         sessions,
         interestOnlyHits,
-        workshopPaths,
         rockCoverImagesByPath,
         query,
         filters: wanted,
       }),
-    [sessions, interestOnlyHits, workshopPaths, rockCoverImagesByPath, query],
+    [sessions, interestOnlyHits, rockCoverImagesByPath, query],
   );
   const classes = useMemo(() => findClasses(filters), [findClasses, filters]);
 
