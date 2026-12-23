@@ -48,11 +48,13 @@ export function TalkToTeamForm({
   formStartedAt,
   searchChips: initialChips,
   backHref,
+  backLabel,
   onSent,
 }: {
   formStartedAt: number;
   searchChips: string[];
   backHref: string;
+  backLabel: string;
   /** Gets the email or formatted phone they gave. */
   onSent: (contact: string) => void;
 }) {
@@ -174,7 +176,7 @@ export function TalkToTeamForm({
               className='inline-flex items-center gap-1 self-start font-bold text-[#0092bc] hover:underline'
             >
               <Icon name='chevronLeft' size={18} color='currentColor' />
-              Back to groups
+              {backLabel}
             </Link>
             <div className='flex items-center gap-3'>
               <TeamAvatars />

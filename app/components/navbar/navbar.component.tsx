@@ -22,6 +22,7 @@ import { MenuLink } from './types';
 import { getLatestMessageFeaturedUrl } from './get-latest-message-featured-url';
 import { SiteBanner } from '../site-banner';
 import { RootLoaderData } from '~/routes/navbar/loader';
+import type { LoaderReturnType as ClassFinderLoaderData } from '~/routes/class-finder/finder/loader';
 import type { LoaderReturnType as GroupFinderLoaderData } from '~/routes/group-finder/loader';
 import { WatchLiveButton } from './watch-live';
 import { useNavbarVisibility } from '~/providers/navbar-visibility-context';
@@ -65,6 +66,11 @@ export function Navbar() {
     | Pick<GroupFinderLoaderData, 'groupFinderV2'>
     | undefined;
   const isHiddenOnMobile = groupFinderData?.groupFinderV2 === true;
+  // So does Classes and Workshops, which turns to desktop at 900px (CFDP-4696).
+  const classFinderData = useRouteLoaderData('routes/class-finder') as
+    | Pick<ClassFinderLoaderData, 'groupFinderV2'>
+    | undefined;
+  const isHiddenBelow900 = classFinderData?.groupFinderV2 === true;
 
   // Click outside detection to close dropdowns
   useEffect(() => {
@@ -267,6 +273,7 @@ export function Navbar() {
               : 'sticky',
             !isVisible && !openDropdown && '-translate-y-full',
             isHiddenOnMobile && 'max-md:hidden',
+            isHiddenBelow900 && 'max-[900px]:hidden',
           )}
           ref={navbarRef}
         >

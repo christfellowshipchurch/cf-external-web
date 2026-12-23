@@ -12,7 +12,7 @@ export { meta } from './meta';
 
 /** Talk to our team (CFDP-4633). The loader redirects to the finder while GROUP_FINDER_V2 is off. */
 export default function TalkToOurTeamRoute() {
-  const { formStartedAt, searchChips, backHref } =
+  const { formStartedAt, searchChips, backHref, backLabel } =
     useLoaderData<LoaderReturnType>();
   const [sentTo, setSentTo] = useState<string | null>(null);
   // A send made before the page hydrated arrives as a document POST.
@@ -22,13 +22,20 @@ export default function TalkToOurTeamRoute() {
     (actionData && 'success' in actionData ? actionData.contact : null);
 
   if (contact !== null) {
-    return <TalkToTeamSent contact={contact} backHref={backHref} />;
+    return (
+      <TalkToTeamSent
+        contact={contact}
+        backHref={backHref}
+        backLabel={backLabel}
+      />
+    );
   }
   return (
     <TalkToTeamForm
       formStartedAt={formStartedAt}
       searchChips={searchChips}
       backHref={backHref}
+      backLabel={backLabel}
       onSent={(contact) => {
         window.scrollTo({ top: 0 });
         setSentTo(contact);

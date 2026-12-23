@@ -36,10 +36,12 @@ export function NextSteps({ className }: { className?: string }) {
 export function TalkToTeamSent({
   contact,
   backHref,
+  backLabel,
 }: {
   /** The email or formatted phone number they gave, or '' when unknown. */
   contact: string;
   backHref: string;
+  backLabel: string;
 }) {
   const headingRef = useRef<React.ComponentRef<'h1'>>(null);
   // The form swaps for this page, so move focus to the news.
@@ -85,7 +87,7 @@ export function TalkToTeamSent({
           to={backHref}
           className='flex h-14 w-full items-center justify-center gap-2 rounded-xl bg-[#0092bc] px-7 text-lg font-bold text-white transition-colors hover:bg-[#007da3] md:w-fit'
         >
-          Back to groups
+          {backLabel}
           <Icon name='arrowRight' size={20} color='currentColor' />
         </Link>
       </div>
