@@ -18,7 +18,6 @@ const VALUE_LABELS: Partial<
 > = {
   format: {
     'In Person': 'In person',
-    Virtual: 'Online',
     'On Demand': 'On demand',
   },
   time: { workshop: 'Workshops', class: 'Classes' },

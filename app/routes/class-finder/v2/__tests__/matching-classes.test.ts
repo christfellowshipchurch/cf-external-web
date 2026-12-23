@@ -70,7 +70,7 @@ describe('getMatchingClasses', () => {
     ['a campus alone', { campus: ['Jupiter'] }, ['recovery']],
     [
       'a campus or online',
-      { campus: ['Jupiter'], format: ['Virtual'] },
+      { campus: ['Jupiter'], format: ['Online'] },
       ['recovery', 'bible'],
     ],
     [
@@ -78,7 +78,7 @@ describe('getMatchingClasses', () => {
       { campus: ['Stuart'], format: ['On Demand'] },
       ['Leaders', 'peace'],
     ],
-    ['online without on demand', { format: ['Virtual'] }, ['bible']],
+    ['online without on demand', { format: ['Online'] }, ['bible']],
     [
       'a campus and "In Person" from an old link',
       { campus: ['Jupiter'], format: ['In Person'] },

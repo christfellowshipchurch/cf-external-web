@@ -1,4 +1,4 @@
-import { type MouseEvent, useMemo, useRef, useState } from 'react';
+import { type MouseEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { liteClient as algoliasearch } from 'algoliasearch/lite';
 import {
   Configure,
@@ -29,7 +29,7 @@ import { ClassFinderFiltersBar } from './components/class-finder-filters-bar.com
 import { ClassFinderHeader } from './components/class-finder-header.component';
 import { getMatchingClasses } from './matching-classes';
 import { ClassFinderResults } from './partials/class-finder-results.partial';
-import { saveCampus } from './saved-campus';
+import { forgetCampus, pauseSavedCampus, saveCampus } from './saved-campus';
 
 /** InstantSearch only runs the search. The filters stay out of it. */
 const parseQuery = (params: URLSearchParams) => ({
@@ -75,6 +75,14 @@ export function ClassFinderV2Page() {
     () => parseClassFinderV2UrlState(searchParams).refinementList ?? {},
     [searchParams],
   );
+  // The loader opens a plain link at the saved campus. So on a plain URL, the
+  // visitor cleared it to see every class, and Back should show them again.
+  const isPlainUrl =
+    Object.keys(parseClassFinderV2UrlState(searchParams)).length === 0;
+  useEffect(() => {
+    if (isPlainUrl) pauseSavedCampus();
+  }, [isPlainUrl]);
+
   const latestFilters = useRef(filters);
   latestFilters.current = filters;
   const { debouncedUpdateUrl, cancelDebounce, updateUrlIfChanged } =
@@ -87,6 +95,9 @@ export function ClassFinderV2Page() {
     });
 
   const changeFilters = (next: ClassFilters, query = requestedQuery) => {
+    forgetCampus(
+      (filters.campus ?? []).filter((name) => !next.campus?.includes(name)),
+    );
     cancelDebounce();
     updateUrlIfChanged({ query, refinementList: next });
   };
@@ -114,15 +125,8 @@ export function ClassFinderV2Page() {
         <ClassFinderContent
           requestedQuery={requestedQuery}
           filters={filters}
-          onFiltersChange={(next) => {
-            const campus = next.campus?.[0];
-            if (campus !== filters.campus?.[0]) saveCampus(campus);
-            changeFilters(next);
-          }}
-          onClearAll={() => {
-            saveCampus(undefined);
-            changeFilters({}, '');
-          }}
+          onFiltersChange={changeFilters}
+          onClearAll={() => changeFilters({}, '')}
         />
       </InstantSearch>
     </InstantSearchSSRProvider>
@@ -138,7 +142,7 @@ function ClassFinderContent({
   requestedQuery: string | undefined;
   filters: ClassFilters;
   onFiltersChange: (filters: ClassFilters) => void;
-  /** Drops the filters, the saved campus and the search in the URL. */
+  /** Drops the filters and the search in the URL. */
   onClearAll: () => void;
 }) {
   const loaderData = useLoaderData<LoaderReturnType>();
@@ -218,6 +222,9 @@ function ClassFinderContent({
         filters={filters}
         onApply={(next) => {
           onFiltersChange(next);
+          // A campus that was already on came from the link or an earlier pick.
+          const campus = next.campus?.[0];
+          if (campus && campus !== filters.campus?.[0]) saveCampus(campus);
           setFiltersOpen(false);
         }}
         countClasses={(wanted) =>

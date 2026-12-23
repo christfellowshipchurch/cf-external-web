@@ -102,9 +102,28 @@ describe('class finder loader', () => {
       );
     });
 
+    it('is applied only while it is still a campus', async () => {
+      vi.stubEnv('GROUP_FINDER_V2', 'true');
+      searchSingleIndex.mockResolvedValue({
+        hits: [{ campusName: 'Port St. Lucie' }],
+      });
+
+      const known = await load('', cookie).catch((e) => e);
+      expect(known.status).toBe(302);
+      expect(await load('', 'class_campus=Closed')).toHaveProperty(
+        'serverState',
+      );
+    });
+
     it.each([
       ['a link with its own filter', 'true', '?time=workshop', cookie],
       ['a link with a search', 'true', '?q=peace', cookie],
+      [
+        'a visitor who chose to see every class',
+        'true',
+        '',
+        `${cookie}; class_campus_paused=1`,
+      ],
       ['a broken cookie', 'true', '', 'class_campus=%E0%A4%A'],
       ['the flag off', 'false', '', cookie],
     ])('is ignored for %s', async (_case, flag, search, cookieHeader) => {

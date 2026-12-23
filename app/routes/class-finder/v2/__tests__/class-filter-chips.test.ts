@@ -5,7 +5,7 @@ import { getClassFilterChips } from '../class-filter-chips';
 describe('getClassFilterChips', () => {
   it('names index values the way the site does, in panel order', () => {
     const chips = getClassFilterChips({
-      format: ['In Person', 'Virtual'],
+      format: ['In Person', 'Online'],
       language: ['Spanish'],
       topic: ['Finances'],
       campus: [

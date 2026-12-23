@@ -33,7 +33,7 @@ import type {
 type FilterOption = { value: string; label: string; icon?: keyof typeof icons };
 
 const FORMAT_OPTIONS: FilterOption[] = [
-  { value: 'Virtual', label: 'Online', icon: 'globe' },
+  { value: 'Online', label: 'Online', icon: 'globe' },
   { value: 'On Demand', label: 'On demand', icon: 'video' },
 ];
 

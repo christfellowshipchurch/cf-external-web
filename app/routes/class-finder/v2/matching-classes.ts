@@ -27,7 +27,7 @@ function isWhereAsked(
   if (campus.length > 0 && allows(campus, session.campus)) return true;
 
   if (isOnDemandSession(session)) return format.includes('On Demand');
-  if (isOnlineSession(session)) return format.includes('Virtual');
+  if (isOnlineSession(session)) return format.includes('Online');
   return campus.length === 0 && format.includes('In Person');
 }
 

@@ -278,6 +278,7 @@ describe('Classes and Workshops page (CFDP-4696)', () => {
 
     beforeEach(() => {
       document.cookie = 'class_campus=; Max-Age=0; Path=/';
+      document.cookie = 'class_campus_paused=; Max-Age=0; Path=/';
     });
 
     it('applies nothing until Show results, whose count matches the page', async () => {
@@ -344,6 +345,56 @@ describe('Classes and Workshops page (CFDP-4696)', () => {
         screen.getByRole('button', { name: 'Remove Okeechobee' }),
       );
       expect(cookies()).not.toContain('class_campus');
+    });
+
+    it.each([
+      ['nothing saved', '', '?campus=Jupiter&campus=Okeechobee'],
+      ['another campus saved', 'Trinity', '?campus=Jupiter&topic=Finances'],
+    ])(
+      'leaves the saved campus alone when a link’s campus is removed, with %s',
+      async (_case, saved, link) => {
+        const user = userEvent.setup();
+        if (saved) document.cookie = `class_campus=${saved}; Path=/`;
+        renderPage(`/class-finder${link}`);
+
+        await user.click(
+          await screen.findByRole('button', { name: 'Remove Jupiter' }),
+        );
+        await waitFor(() =>
+          expect(screen.getByTestId('url')).not.toHaveTextContent('Jupiter'),
+        );
+        expect(cookies()).toBe(saved && `class_campus=${saved}`);
+      },
+    );
+
+    it('pauses the saved campus once every class shows, until one is picked', async () => {
+      const user = userEvent.setup();
+      document.cookie = 'class_campus=Jupiter; Path=/';
+      renderPage('/class-finder?time=workshop');
+
+      await user.click(
+        await screen.findByRole('button', { name: 'Remove Workshops' }),
+      );
+      await screen.findByText('2 results');
+      expect(cookies()).toContain('class_campus=Jupiter');
+      expect(cookies()).toContain('class_campus_paused=1');
+
+      const panel = await openPanel(user);
+      await user.click(panel.getByRole('button', { name: /Any campus/ }));
+      await user.click(panel.getByRole('button', { name: 'Okeechobee' }));
+      await user.click(panel.getByRole('button', { name: 'Show 1 result' }));
+      expect(cookies()).toBe('class_campus=Okeechobee');
+    });
+
+    it('reads Virtual in an old link as Online and On demand', async () => {
+      renderPage('/class-finder?format=Virtual');
+
+      expect(
+        await screen.findByRole('button', { name: 'Remove Online' }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole('button', { name: 'Remove On demand' }),
+      ).toBeInTheDocument();
     });
 
     it('picks the nearest campus, not an Español one, and then shows miles', async () => {

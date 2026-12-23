@@ -15,7 +15,7 @@ import {
   toClassCampuses,
 } from '../v2/class-campuses';
 import { parseClassFinderV2UrlState } from '../v2/class-finder-v2-url-state';
-import { readSavedCampus } from '../v2/saved-campus';
+import { readCampusToApply } from '../v2/saved-campus';
 import { parseClassFinderUrlState } from './components/class-finder-url-state';
 import {
   buildInterestOnlyClassHits,
@@ -122,11 +122,27 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   const url = new URL(request.url);
   const v2UrlState = parseClassFinderV2UrlState(url.searchParams);
 
+  const client = createAuditedServerAlgoliaClient(
+    appId,
+    searchApiKey,
+    'class-finder.loader',
+  );
+
+  const campusesRead = groupFinderV2
+    ? fetchClassCampuses(client, algoliaIndexes.locations)
+    : Promise.resolve([]);
+
   // The saved campus applies only when the link asks for nothing itself, so a
   // shared search or the workshops link shows the same classes to everyone.
   if (groupFinderV2 && Object.keys(v2UrlState).length === 0) {
-    const savedCampus = readSavedCampus(request.headers.get('Cookie'));
-    if (savedCampus) {
+    const savedCampus = readCampusToApply(request.headers.get('Cookie'));
+    const campuses = savedCampus ? await campusesRead : [];
+    // A campus that was renamed or closed would match no class. An empty list
+    // means it couldn't be read, so the saved campus gets the benefit of doubt.
+    const isKnown =
+      campuses.length === 0 ||
+      campuses.some(({ name }) => name === savedCampus);
+    if (savedCampus && isKnown) {
       // Fixed path: on a client navigation `url` is `/class-finder.data`.
       url.searchParams.set('campus', savedCampus);
       throw redirect(`/class-finder?${url.searchParams}`, 302);
@@ -140,16 +156,6 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   const urlState = groupFinderV2
     ? { query: v2UrlState.query }
     : parseClassFinderUrlState(url.searchParams);
-
-  const client = createAuditedServerAlgoliaClient(
-    appId,
-    searchApiKey,
-    'class-finder.loader',
-  );
-
-  const campusesRead = groupFinderV2
-    ? fetchClassCampuses(client, algoliaIndexes.locations)
-    : Promise.resolve([]);
 
   try {
     serverState = await getClassFinderServerState({
