@@ -41,8 +41,6 @@ const parseQuery = (params: URLSearchParams) => ({
  * search fills the first paint; after that InstantSearch owns the search and
  * copies it to the URL. The URL itself holds the filters, and the page applies
  * them to the sessions the search found (`matching-classes.ts`).
- *
- * The cards are still today's, until CFDP-4697.
  */
 export function ClassFinderV2Page() {
   const {
@@ -147,6 +145,7 @@ function ClassFinderContent({
 }) {
   const loaderData = useLoaderData<LoaderReturnType>();
   const { rockCoverImagesByPath, interestOnlyHits } = loaderData;
+  const now = useMemo(() => new Date(loaderData.now), [loaderData.now]);
   const { items: sessions } = useHits<ClassHitType>();
   const { indexUiState, setIndexUiState, status, results } = useInstantSearch();
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -163,8 +162,9 @@ function ClassFinderContent({
         rockCoverImagesByPath,
         query,
         filters: wanted,
+        now,
       }),
-    [sessions, interestOnlyHits, rockCoverImagesByPath, query],
+    [sessions, interestOnlyHits, rockCoverImagesByPath, query, now],
   );
   const classes = useMemo(() => findClasses(filters), [findClasses, filters]);
 
@@ -209,6 +209,10 @@ function ClassFinderContent({
       <ClassFinderResults
         classes={classes}
         filters={filters}
+        nextJourneys={loaderData.nextJourneys}
+        campuses={campuses}
+        location={location}
+        now={now}
         onClearFilters={() => {
           setIndexUiState({});
           onClearAll();
@@ -228,7 +232,9 @@ function ClassFinderContent({
           setFiltersOpen(false);
         }}
         countClasses={(wanted) =>
-          isCountKnown ? findClasses(wanted).length : null
+          isCountKnown
+            ? findClasses(wanted).filter(({ isMatch }) => isMatch).length
+            : null
         }
         campuses={campuses}
         location={location}

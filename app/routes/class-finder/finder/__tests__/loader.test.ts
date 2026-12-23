@@ -6,11 +6,15 @@ vi.mock('~/lib/.server/algolia-request-audit.server', () => ({
 vi.mock('~/lib/.server/rock-defined-values', () => ({
   fetchDefinedValues: vi.fn(),
 }));
+vi.mock('~/lib/.server/journey-sessions', () => ({
+  getJourneySessionOptions: vi.fn(),
+}));
 vi.mock('../class-finder-server-state.server', () => ({
   getClassFinderServerState: vi.fn(),
 }));
 
 import { createAuditedServerAlgoliaClient } from '~/lib/.server/algolia-request-audit.server';
+import { getJourneySessionOptions } from '~/lib/.server/journey-sessions';
 import { fetchDefinedValues } from '~/lib/.server/rock-defined-values';
 import { getClassFinderServerState } from '../class-finder-server-state.server';
 import { loader } from '../loader';
@@ -37,6 +41,10 @@ describe('class finder loader', () => {
       initialResults: {},
     });
     vi.mocked(fetchDefinedValues).mockResolvedValue([]);
+    vi.mocked(getJourneySessionOptions).mockResolvedValue({
+      campuses: [],
+      options: [],
+    });
     vi.mocked(createAuditedServerAlgoliaClient).mockReturnValue({
       searchSingleIndex,
     } as never);
@@ -169,11 +177,57 @@ describe('class finder loader', () => {
     ]);
   });
 
+  it('finds the next open first session of The Journey at each campus', async () => {
+    vi.stubEnv('GROUP_FINDER_V2', 'true');
+    const option = (campusId: number, startsAt: string, fields = {}) =>
+      ({
+        sessionNumber: 1,
+        campusId,
+        startsAt,
+        isFull: false,
+        isPast: false,
+        ...fields,
+      }) as never;
+    vi.mocked(getJourneySessionOptions).mockResolvedValue({
+      campuses: [
+        { id: 1, name: 'Jupiter' },
+        { id: 2, name: 'Stuart' },
+      ] as never,
+      options: [
+        option(1, '2026-12-20T09:00', { isPast: true }),
+        option(1, '2026-12-27T09:00', { sessionNumber: 2 }),
+        option(1, '2027-01-03T09:00', { isFull: true }),
+        option(2, '2027-01-03T10:00'),
+        option(1, '2027-01-10T09:00'),
+        option(2, '2027-01-10T10:00'),
+      ],
+    });
+
+    expect((await load()).nextJourneys).toEqual([
+      { campus: 'Stuart', startsAt: '2027-01-03T10:00' },
+      { campus: 'Jupiter', startsAt: '2027-01-10T09:00' },
+    ]);
+  });
+
+  it('opens without a Journey date when Rock hangs', async () => {
+    vi.stubEnv('GROUP_FINDER_V2', 'true');
+    vi.mocked(getJourneySessionOptions).mockReturnValue(new Promise(() => {}));
+    vi.useFakeTimers();
+    try {
+      const page = load();
+      await vi.advanceTimersByTimeAsync(3000);
+      expect((await page).nextJourneys).toEqual([]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('leaves today’s search alone with the flag off', async () => {
     vi.stubEnv('GROUP_FINDER_V2', 'false');
     await load('?q=peace&campus=Jupiter&time=workshop');
 
     expect(searchSingleIndex).not.toHaveBeenCalled();
+    expect(getJourneySessionOptions).not.toHaveBeenCalled();
     expect(
       vi.mocked(getClassFinderServerState).mock.calls[0][0].urlState,
     ).toEqual({ query: 'peace', refinementList: { campus: ['Jupiter'] } });
@@ -185,12 +239,14 @@ describe('class finder loader', () => {
     vi.mocked(getClassFinderServerState).mockRejectedValue(new Error('down'));
     vi.mocked(fetchDefinedValues).mockRejectedValue(new Error('down'));
     searchSingleIndex.mockRejectedValue(new Error('down'));
+    vi.mocked(getJourneySessionOptions).mockRejectedValue(new Error('down'));
 
     expect(await load()).toMatchObject({
       groupFinderV2: true,
       serverState: { initialResults: {} },
       interestOnlyHits: [],
       campuses: [],
+      nextJourneys: [],
     });
   });
 });

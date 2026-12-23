@@ -370,6 +370,10 @@ export function getClassFacts(
   );
 }
 
+/** Whole days from today to `date` (`YYYY-MM-DD`), both in Eastern time. */
+export const getDaysUntil = (date: string, now: Date): number =>
+  Math.round((Date.parse(date) - toEastern(now).day) / DAY_MS);
+
 /** The next meeting, overall or at one campus. Null when there isn't one. */
 export function getNextClassMeeting(
   { meetings }: Pick<ClassFacts, 'meetings'>,
