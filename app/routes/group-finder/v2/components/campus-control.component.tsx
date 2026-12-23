@@ -13,7 +13,7 @@ import {
 } from '../group-campuses';
 import { useGroupFinderCopy } from '../group-finder-copy';
 
-type LatLng = { lat: number; lng: number };
+export type LatLng = { lat: number; lng: number };
 
 /** Straight-line miles between two points (haversine). */
 export function milesBetween(a: LatLng, b: LatLng): number {
@@ -26,7 +26,7 @@ export function milesBetween(a: LatLng, b: LatLng): number {
   return 3958.8 * 2 * Math.asin(Math.sqrt(h));
 }
 
-function roundMiles(miles: number) {
+export function roundMiles(miles: number) {
   return miles < 10 ? Math.round(miles * 10) / 10 : Math.round(miles);
 }
 

@@ -46,8 +46,8 @@ export function buildInterestOnlyClassHits(
 
   for (const item of items) {
     if (!isAttrOn(item, CLASS_INTEREST_TOGGLE_ATTRIBUTE_KEY)) continue;
-    if (!showWorkshops && isAttrOn(item, CLASS_WORKSHOP_ATTRIBUTE_KEY))
-      continue;
+    const isWorkshop = isAttrOn(item, CLASS_WORKSHOP_ATTRIBUTE_KEY);
+    if (!showWorkshops && isWorkshop) continue;
 
     const pathName = rockAttr(item, 'url');
     const title = item.value?.trim() ?? '';
@@ -74,6 +74,7 @@ export function buildInterestOnlyClassHits(
       language: 'English',
       format: 'In-Person',
       isInterestOnly: true,
+      isWorkshop,
     });
   }
 

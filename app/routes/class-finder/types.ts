@@ -39,8 +39,9 @@ export interface ClassHitType {
   /** The index sends `In Person` and `Virtual`; `In-Person` is on cards built here. */
   format: 'In Person' | 'In-Person' | 'Virtual';
   /**
-   * Fields CFDP-4695 adds to the index. The names are proposed, not final, and
-   * no record has them yet. Read them through `v2/class-facts.ts`.
+   * Fields CFDP-4695 adds to the index. Only `dev_webv3_classes` has them until
+   * the sync writes them to prod (CFDP-4709). Read them through
+   * `v2/class-facts.ts`.
    */
   /** Eastern time with the year, like `2027-01-05T18:30:00`. */
   startDateTime?: string;
