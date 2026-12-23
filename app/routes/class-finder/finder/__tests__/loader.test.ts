@@ -50,6 +50,35 @@ describe('class finder loader', () => {
     },
   );
 
+  it.each([
+    ['true', ['parenting-workshop', 'alpha']],
+    ['false', ['alpha']],
+  ])(
+    'shows workshops only with 2.0 on (GROUP_FINDER_V2=%s)',
+    async (value, expected) => {
+      vi.stubEnv('GROUP_FINDER_V2', value);
+      const rockClass = (url: string, isWorkshop: string) => ({
+        value: url,
+        attributeValues: {
+          url: { value: url },
+          image: { value: 'abc-guid' },
+          interestedToggle: { value: 'True' },
+          isWorkshop: { value: isWorkshop },
+        },
+      });
+      vi.mocked(fetchDefinedValues).mockResolvedValue([
+        rockClass('parenting-workshop', 'True'),
+        rockClass('alpha', 'False'),
+      ]);
+
+      const { interestOnlyHits } = await load();
+
+      expect(
+        interestOnlyHits.map(({ pathName }: { pathName: string }) => pathName),
+      ).toEqual(expected);
+    },
+  );
+
   it('still returns the flag when Algolia and Rock are down', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     vi.stubEnv('GROUP_FINDER_V2', 'true');

@@ -12,7 +12,10 @@ import type { GroupType } from '~/routes/group-finder/types';
 import type { AlgoliaIndexMap } from '~/lib/algolia-indexes';
 
 import type { ClassHitType } from '../types';
-import { CLASS_INTEREST_TOGGLE_ATTRIBUTE_KEY } from '../constants';
+import {
+  CLASS_INTEREST_TOGGLE_ATTRIBUTE_KEY,
+  CLASS_WORKSHOP_ATTRIBUTE_KEY,
+} from '../constants';
 import { filterScheduledClassSessions } from '../class-session.utils';
 import {
   buildClassSingleGroupsSearchParams,
@@ -110,6 +113,7 @@ export async function loader({ params, request }: LoaderFunctionArgs) {
   let rockSummary = '';
   let rockCoverImageUri = '';
   let isInterestEnabled = false;
+  let isWorkshop = false;
   let classDefinedValueGuid = '';
 
   try {
@@ -136,6 +140,7 @@ export async function loader({ params, request }: LoaderFunctionArgs) {
         classData,
         CLASS_INTEREST_TOGGLE_ATTRIBUTE_KEY,
       );
+      isWorkshop = rockBoolAttr(classData, CLASS_WORKSHOP_ATTRIBUTE_KEY);
       classDefinedValueGuid = classData.guid ?? '';
     }
   } catch (error) {
@@ -211,6 +216,20 @@ export async function loader({ params, request }: LoaderFunctionArgs) {
     console.error('[class-single] Algolia loader fetch failed', error);
   }
 
+  // Workshops launch with Groups Finder 2.0. Until then, one with no session in
+  // Algolia reads as not found, and none of its Rock content is sent.
+  const groupFinderV2 = isGroupFinderV2Enabled();
+  if (isWorkshop && !classHit && !groupFinderV2) {
+    discussionGuideUrl = '';
+    classTrailer = '';
+    onDemandUrl = '';
+    rockTitle = '';
+    rockSummary = '';
+    rockCoverImageUri = '';
+    isInterestEnabled = false;
+    classDefinedValueGuid = '';
+  }
+
   // For interest-only classes (in Rock but not yet in Algolia), build a minimal
   // synthetic hit so the page renders. classType drives the upcoming/groups
   // Algolia searches — using rockTitle is fine because those will return empty
@@ -266,6 +285,6 @@ export async function loader({ params, request }: LoaderFunctionArgs) {
     heroCoverImageUri,
     isInterestEnabled,
     classDefinedValueGuid,
-    groupFinderV2: isGroupFinderV2Enabled(),
+    groupFinderV2,
   };
 }

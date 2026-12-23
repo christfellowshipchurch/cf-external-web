@@ -114,7 +114,11 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   const rockCoverImagesByPath = buildRockCoverImagesByPath(
     rockClassDefinedValues,
   );
-  const interestOnlyHits = buildInterestOnlyClassHits(rockClassDefinedValues);
+  const groupFinderV2 = isGroupFinderV2Enabled();
+  const interestOnlyHits = buildInterestOnlyClassHits(
+    rockClassDefinedValues,
+    groupFinderV2,
+  );
 
   return Response.json({
     // The browser receives the search-only key so the hydrated InstantSearch
@@ -125,6 +129,6 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     serverState,
     rockCoverImagesByPath,
     interestOnlyHits,
-    groupFinderV2: isGroupFinderV2Enabled(),
+    groupFinderV2,
   } satisfies LoaderReturnType);
 };
