@@ -52,12 +52,24 @@ describe('/groups/talk-to-our-team loader', () => {
       'Sports',
     ]);
     expect(result.backHref).toBe(finderUrl);
+    expect(result.backLabel).toBe('Back to groups');
+  });
+
+  it('goes back to the class finder search without sending it as chips', () => {
+    const finderUrl = '/class-finder?q=peace&campus=Boynton+Beach';
+
+    expect(fromFinder(finderUrl)).toMatchObject({
+      searchChips: [],
+      backHref: finderUrl,
+      backLabel: 'Back to classes',
+    });
   });
 
   it.each([
     ['another site', 'https://evil.example/group-finder?q=x'],
     ['a protocol-relative URL', '//evil.example/group-finder'],
     ['another page', '/group-finder-notify?q=x'],
+    ['a class page', '/class-finder/freedom'],
   ])('ignores %s in from', (_label, from) => {
     const result = fromFinder(from);
 

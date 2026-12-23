@@ -10,17 +10,18 @@ export type LoaderReturnType = {
   searchChips: string[];
   /** The finder search they came from, else the About groups page. */
   backHref: string;
+  backLabel: string;
 };
 
 /**
- * The finder URL in `?from=`, when it is one. Only `/group-finder` paths
+ * The finder URL in `?from=`, when it is one. Only the group and class finders
  * count, so the Back link can't be pointed at another site.
  */
 function finderUrlFrom(request: Request): URL | null {
   const from = new URL(request.url).searchParams.get('from');
-  if (!from?.startsWith('/group-finder')) return null;
+  if (!from || !/^\/(group|class)-finder/.test(from)) return null;
   const url = new URL(from, 'http://localhost');
-  return url.pathname === '/group-finder' ? url : null;
+  return ['/group-finder', '/class-finder'].includes(url.pathname) ? url : null;
 }
 
 /**
@@ -34,8 +35,10 @@ export const loader = ({ request }: LoaderFunctionArgs) => {
   }
 
   const finderUrl = finderUrlFrom(request);
+  const fromClasses = finderUrl?.pathname === '/class-finder';
   const searchChips: string[] = [];
-  if (finderUrl) {
+  // A class search only sets the Back link; it isn't sent with the form.
+  if (finderUrl && !fromClasses) {
     const state = parseGroupFinderUrlState(finderUrl.searchParams);
     const query = state.query?.trim();
     if (query) searchChips.push(`“${query}”`);
@@ -50,5 +53,6 @@ export const loader = ({ request }: LoaderFunctionArgs) => {
     backHref: finderUrl
       ? `${finderUrl.pathname}${finderUrl.search}`
       : '/groups',
+    backLabel: fromClasses ? 'Back to classes' : 'Back to groups',
   } satisfies LoaderReturnType;
 };
