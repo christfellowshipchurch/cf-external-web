@@ -1,19 +1,28 @@
 import { formatCampusLabel } from '~/routes/group-finder/v2/group-campuses';
 
-import { CLASS_FINDER_FACET_ATTRIBUTES } from '../finder/components/build-class-finder-algolia-search';
-
-export type ClassRefinements = Record<string, string[]>;
+import {
+  CLASS_FILTER_ATTRIBUTES,
+  type ClassFilterAttribute,
+  type ClassFilters,
+} from './class-finder-v2-url-state';
 
 export type ClassFilterChip = {
-  attribute: string;
+  attribute: ClassFilterAttribute;
   value: string;
   label: string;
 };
 
-/** Index values that read differently on the site. */
-const VALUE_LABELS: Record<string, Record<string, string>> = {
+/** Values that read differently on the site. */
+const VALUE_LABELS: Partial<
+  Record<ClassFilterAttribute, Record<string, string>>
+> = {
+  format: {
+    'In Person': 'In person',
+    Virtual: 'Online',
+    'On Demand': 'On demand',
+  },
+  time: { workshop: 'Workshops', class: 'Classes' },
   language: { Spanish: 'Español' },
-  format: { 'In Person': 'In person', Virtual: 'Online' },
 };
 
 /** The class designs name a campus without "Campus": "Okeechobee". */
@@ -22,10 +31,10 @@ const campusLabel = (campus: string) =>
 
 /** One chip per applied filter. Their count is the number on the Filters button. */
 export function getClassFilterChips(
-  refinements: ClassRefinements = {},
+  filters: ClassFilters = {},
 ): ClassFilterChip[] {
-  return CLASS_FINDER_FACET_ATTRIBUTES.flatMap((attribute) =>
-    (refinements[attribute] ?? []).map((value) => ({
+  return CLASS_FILTER_ATTRIBUTES.flatMap((attribute) =>
+    (filters[attribute] ?? []).map((value) => ({
       attribute,
       value,
       label:
@@ -36,11 +45,14 @@ export function getClassFilterChips(
   );
 }
 
-export function withoutClassFilter(
-  refinements: ClassRefinements = {},
-  { attribute, value }: ClassFilterChip,
-): ClassRefinements {
-  const { [attribute]: values = [], ...rest } = refinements;
-  const kept = values.filter((v) => v !== value);
-  return kept.length > 0 ? { ...rest, [attribute]: kept } : rest;
+/** Adds the value, or takes it out if it's already picked. */
+export function toggleClassFilter(
+  filters: ClassFilters,
+  { attribute, value }: Pick<ClassFilterChip, 'attribute' | 'value'>,
+): ClassFilters {
+  const { [attribute]: values = [], ...rest } = filters;
+  const next = values.includes(value)
+    ? values.filter((v) => v !== value)
+    : [...values, value];
+  return next.length > 0 ? { ...rest, [attribute]: next } : rest;
 }

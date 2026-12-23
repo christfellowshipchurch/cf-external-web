@@ -36,6 +36,14 @@ function isAttrOn(item: RockClassDefinedValue, key: string): boolean {
   return v === 'true' || v === '1';
 }
 
+/** URL paths of the classes tagged Workshop in Rock. */
+export function getWorkshopPaths(items: RockClassDefinedValue[]): string[] {
+  return items
+    .filter((item) => isAttrOn(item, CLASS_WORKSHOP_ATTRIBUTE_KEY))
+    .map((item) => rockAttr(item, 'url'))
+    .filter(Boolean);
+}
+
 /** `showWorkshops` is the Groups Finder 2.0 flag: workshops launch with it. */
 export function buildInterestOnlyClassHits(
   items: RockClassDefinedValue[],

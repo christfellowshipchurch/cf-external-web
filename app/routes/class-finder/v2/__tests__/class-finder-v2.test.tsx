@@ -6,6 +6,7 @@ import {
   screen,
   userEvent,
   waitFor,
+  within,
 } from '~/test-utils/render';
 
 type SearchRequest = {
@@ -22,6 +23,15 @@ const { search, loaderData } = vi.hoisted(() => ({
     serverState: { initialResults: {} },
     rockCoverImagesByPath: {},
     interestOnlyHits: [] as unknown[],
+    workshopPaths: ['financial-peace'],
+    campuses: [
+      {
+        name: 'Christ Fellowship Español Jupiter',
+        geo: { lat: 26.93, lng: -80.11 },
+      },
+      { name: 'Okeechobee', geo: { lat: 27.24, lng: -80.83 } },
+      { name: 'Jupiter', geo: { lat: 26.93, lng: -80.12 } },
+    ],
     groupFinderV2: true,
   },
 }));
@@ -231,5 +241,149 @@ describe('Classes and Workshops page (CFDP-4696)', () => {
     await waitFor(() =>
       expect(screen.getByTestId('url')).toHaveTextContent(/^\?q=fin$/),
     );
+  });
+
+  describe('Filters panel (CFDP-4698)', () => {
+    const cookies = () => document.cookie;
+    const openPanel = async (user: ReturnType<typeof userEvent.setup>) => {
+      await user.click(
+        screen.getAllByRole('button', { name: /^Filters/ }).at(-1)!,
+      );
+      return within(await screen.findByRole('dialog'));
+    };
+    const stubLocation = (
+      getCurrentPosition: (
+        ok: (position: unknown) => void,
+        fail: (error: unknown) => void,
+      ) => void,
+    ) =>
+      vi.stubGlobal('navigator', {
+        ...window.navigator,
+        userAgent: window.navigator.userAgent,
+        clipboard: window.navigator.clipboard,
+        geolocation: { getCurrentPosition },
+      });
+
+    beforeEach(() => {
+      document.cookie = 'class_campus=; Max-Age=0; Path=/';
+    });
+
+    it('applies nothing until Show results, whose count matches the page', async () => {
+      const user = userEvent.setup();
+      renderPage();
+      await screen.findByText('2 results');
+
+      const panel = await openPanel(user);
+      await user.click(panel.getByRole('button', { name: 'Finances' }));
+      expect(
+        panel.getByRole('button', { name: 'Show 1 result' }),
+      ).toBeInTheDocument();
+      await user.keyboard('{Escape}');
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      expect(
+        screen.getAllByRole('button', { name: 'Filters' }).at(-1),
+      ).toHaveFocus();
+      expect(screen.getByText('2 results')).toBeInTheDocument();
+      expect(screen.getByTestId('url')).toBeEmptyDOMElement();
+
+      const reopened = await openPanel(user);
+      expect(
+        reopened.getByRole('button', { name: 'Finances' }),
+      ).toHaveAttribute('aria-pressed', 'false');
+      await user.click(reopened.getByRole('button', { name: 'Finances' }));
+      await user.click(reopened.getByRole('button', { name: 'Show 1 result' }));
+      expect(await screen.findByText('1 result')).toBeInTheDocument();
+      expect(screen.getByTestId('url')).toHaveTextContent('?topic=Finances');
+    });
+
+    it('says when nothing matches', async () => {
+      const user = userEvent.setup();
+      renderPage();
+      await screen.findByText('2 results');
+
+      const panel = await openPanel(user);
+      await user.click(panel.getByRole('button', { name: 'Leadership' }));
+      expect(
+        panel.getByRole('button', { name: 'No classes match' }),
+      ).toBeInTheDocument();
+    });
+
+    it('saves a picked campus and forgets it when its chip is removed', async () => {
+      const user = userEvent.setup();
+      renderPage();
+      await screen.findByText('2 results');
+
+      const panel = await openPanel(user);
+      await user.click(panel.getByRole('button', { name: /Any campus/ }));
+      expect(
+        panel.getByRole('button', { name: 'Back to filters' }),
+      ).toHaveFocus();
+      await user.click(panel.getByRole('button', { name: 'Okeechobee' }));
+      expect(panel.getByRole('button', { name: /Okeechobee/ })).toHaveFocus();
+      expect(cookies()).not.toContain('class_campus');
+      await user.click(panel.getByRole('button', { name: 'Show 1 result' }));
+
+      expect(
+        await screen.findByText('1 result at Okeechobee'),
+      ).toBeInTheDocument();
+      expect(cookies()).toContain('class_campus=Okeechobee');
+
+      await user.click(
+        screen.getByRole('button', { name: 'Remove Okeechobee' }),
+      );
+      expect(cookies()).not.toContain('class_campus');
+    });
+
+    it('picks the nearest campus, not an Español one, and then shows miles', async () => {
+      const user = userEvent.setup();
+      renderPage();
+      await screen.findByText('2 results');
+      stubLocation((ok) =>
+        ok({
+          coords: { latitude: 26.93, longitude: -80.1 },
+        }),
+      );
+
+      const panel = await openPanel(user);
+      await user.click(panel.getByRole('button', { name: /Any campus/ }));
+      expect(panel.queryByText(/mi away/)).not.toBeInTheDocument();
+      await user.click(
+        panel.getByRole('button', { name: /Use my current location/ }),
+      );
+
+      expect(panel.getByText('Jupiter is 1.2 mi away')).toBeInTheDocument();
+      await user.click(panel.getByRole('button', { name: /Jupiter/ }));
+      expect(panel.getAllByText(/mi away/)).toHaveLength(3);
+    });
+
+    it('keeps the campus list working when location is denied', async () => {
+      const user = userEvent.setup();
+      renderPage();
+      await screen.findByText('2 results');
+      stubLocation((_ok, fail) => fail({ code: 1, PERMISSION_DENIED: 1 }));
+
+      const panel = await openPanel(user);
+      await user.click(panel.getByRole('button', { name: /Use my location/ }));
+      expect(panel.getByRole('alert')).toHaveTextContent(
+        'Location access was denied',
+      );
+      await user.click(panel.getByRole('button', { name: /Any campus/ }));
+      await user.click(panel.getByRole('button', { name: 'Okeechobee' }));
+      expect(
+        panel.getByRole('button', { name: 'Show 1 result' }),
+      ).toBeInTheDocument();
+    });
+
+    it('opens the workshops link with only workshops and a chip', async () => {
+      renderPage('/class-finder?time=workshop');
+
+      expect(await screen.findByText('1 workshop')).toBeInTheDocument();
+      expect(
+        screen.getByRole('button', { name: 'Remove Workshops' }),
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByRole('heading', { name: 'Celebrate Recovery' }),
+      ).not.toBeInTheDocument();
+    });
   });
 });

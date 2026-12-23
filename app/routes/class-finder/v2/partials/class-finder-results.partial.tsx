@@ -1,6 +1,5 @@
-import { useMemo } from 'react';
-import { useHits, useInstantSearch } from 'react-instantsearch';
-import { Link, useLoaderData, useLocation } from 'react-router';
+import { useInstantSearch } from 'react-instantsearch';
+import { Link, useLocation } from 'react-router';
 
 import { cn } from '~/lib/utils';
 import {
@@ -19,18 +18,13 @@ import {
 import { ABOUT_CLASSES_PATH } from '../../constants';
 import { ClassHitComponent } from '../../finder/components/class-hit-component.component';
 import {
-  groupClassTypeHits,
-  syntheticHitsFromGrouped,
-} from '../../finder/components/group-class-type-hits';
-import { pickInterestOnlyClassHits } from '../../finder/components/interest-only-class-cards';
-import {
   JOURNEY_CARD_URL,
   journeyCard,
   shouldShowJourneyCard,
 } from '../../finder/components/journey-pinned-card';
-import type { LoaderReturnType } from '../../finder/loader';
 import type { ClassHitType } from '../../types';
-import type { ClassFilterChip, ClassRefinements } from '../class-filter-chips';
+import { getClassFilterChips } from '../class-filter-chips';
+import type { ClassFilters } from '../class-finder-v2-url-state';
 import {
   ClassFinderHelpBox,
   ClassFinderNoResults,
@@ -51,44 +45,47 @@ const CLASS_ERROR_COPY: GroupFinderCopy = {
   },
 };
 
+const eitherOf = new Intl.ListFormat('en-US', { type: 'disjunction' });
+
+/** "4 results", "2 workshops", "3 results at Jupiter or online". */
+function getCountLabel(count: number, filters: ClassFilters): string {
+  const onlyWorkshops =
+    filters.time?.length === 1 && filters.time[0] === 'workshop';
+  const noun = onlyWorkshops ? 'workshop' : 'result';
+  const label = `${count} ${noun}${count === 1 ? '' : 's'}`;
+
+  const { campus = [], format = [] } = filters;
+  if (campus.length === 0) return label;
+  // Online and on demand classes are in the count too, so name them.
+  const places = [
+    ...getClassFilterChips({ campus }).map((chip) => chip.label),
+    ...getClassFilterChips({
+      format: format.filter((value) => value !== 'In Person'),
+    }).map((chip) => chip.label.toLowerCase()),
+  ];
+  return `${label} at ${eitherOf.format(places)}`;
+}
+
 /**
  * Count row, class cards and help box (CFDP-4696), with the Groups Finder 2.0
  * loading and error screens. Every class shows on one page.
  */
 export function ClassFinderResults({
-  chips,
+  classes,
+  filters,
   onClearFilters,
   onRestoreSearch,
 }: {
-  chips: ClassFilterChip[];
+  /** The classes that match the search and filters, one card each. */
+  classes: ClassHitType[];
+  filters: ClassFilters;
   onClearFilters: () => void;
   /** Puts back the search that failed, so Try again repeats that one. */
   onRestoreSearch: () => void;
 }) {
-  const { rockCoverImagesByPath, interestOnlyHits } =
-    useLoaderData<LoaderReturnType>();
   const { pathname, search } = useLocation();
-  const { items } = useHits<ClassHitType>();
   const { status, results, indexUiState } = useInstantSearch();
   const { isStalled, hasLoadError, retry } = useGroupFinderLoadState();
-
-  const query = indexUiState.query;
-  const refinementList = indexUiState.refinementList as
-    | ClassRefinements
-    | undefined;
-
-  const classes = useMemo(() => {
-    const indexed = syntheticHitsFromGrouped(
-      groupClassTypeHits(items, rockCoverImagesByPath),
-    );
-    return [
-      ...pickInterestOnlyClassHits(indexed, interestOnlyHits, {
-        query,
-        refinementList,
-      }),
-      ...indexed,
-    ];
-  }, [items, rockCoverImagesByPath, interestOnlyHits, query, refinementList]);
 
   const isLoading =
     status === 'loading' ||
@@ -96,7 +93,8 @@ export function ClassFinderResults({
     // No results yet, as when the server's search failed. Not the same as none.
     Boolean(results?.__isArtificial);
   // The Journey is an event, not a class, so the count leaves it out.
-  const showJourney = !query?.trim() && shouldShowJourneyCard(refinementList);
+  const showJourney =
+    !indexUiState.query?.trim() && shouldShowJourneyCard(filters);
   const view = getGroupFinderResultsView({
     hasLoadError,
     isLoading,
@@ -105,11 +103,6 @@ export function ClassFinderResults({
     nbHits: classes.length + (showJourney ? 1 : 0),
     shownHitCount: classes.length,
   });
-
-  const campuses = chips
-    .filter(({ attribute }) => attribute === 'campus')
-    .map(({ label }) => label);
-  const count = `${classes.length} ${classes.length === 1 ? 'result' : 'results'}`;
 
   return (
     <>
@@ -121,10 +114,7 @@ export function ClassFinderResults({
             </div>
           ) : (
             <p aria-live='polite' className='font-semibold text-[#5e6670]'>
-              {view !== 'error' &&
-                (campuses.length > 0
-                  ? `${count} at ${campuses.join(' or ')}`
-                  : count)}
+              {view !== 'error' && getCountLabel(classes.length, filters)}
             </p>
           )}
           <Link

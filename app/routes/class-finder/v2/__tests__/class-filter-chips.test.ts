@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { getClassFilterChips } from '../class-filter-chips';
 
 describe('getClassFilterChips', () => {
-  it('names index values the way the site does, campus first', () => {
+  it('names index values the way the site does, in panel order', () => {
     const chips = getClassFilterChips({
       format: ['In Person', 'Virtual'],
       language: ['Spanish'],
@@ -19,10 +19,10 @@ describe('getClassFilterChips', () => {
       'Okeechobee',
       'Español Royal Palm Beach',
       'CF Online',
-      'Finances',
-      'Español',
       'In person',
       'Online',
+      'Finances',
+      'Español',
     ]);
   });
 });

@@ -10,13 +10,18 @@ vi.mock('../class-finder-server-state.server', () => ({
   getClassFinderServerState: vi.fn(),
 }));
 
+import { createAuditedServerAlgoliaClient } from '~/lib/.server/algolia-request-audit.server';
 import { fetchDefinedValues } from '~/lib/.server/rock-defined-values';
 import { getClassFinderServerState } from '../class-finder-server-state.server';
 import { loader } from '../loader';
 
-const load = async () => {
+const searchSingleIndex = vi.fn();
+
+const load = async (search = '', cookie = '') => {
   const response = await loader({
-    request: new Request('https://example.com/class-finder'),
+    request: new Request(`https://example.com/class-finder${search}`, {
+      headers: { Cookie: cookie },
+    }),
     params: {},
     context: {},
   } as never);
@@ -32,6 +37,10 @@ describe('class finder loader', () => {
       initialResults: {},
     });
     vi.mocked(fetchDefinedValues).mockResolvedValue([]);
+    vi.mocked(createAuditedServerAlgoliaClient).mockReturnValue({
+      searchSingleIndex,
+    } as never);
+    searchSingleIndex.mockResolvedValue({ hits: [] });
   });
 
   afterEach(() => {
@@ -51,11 +60,11 @@ describe('class finder loader', () => {
   );
 
   it.each([
-    ['true', ['parenting-workshop', 'alpha']],
-    ['false', ['alpha']],
+    ['true', ['parenting-workshop', 'alpha'], ['parenting-workshop']],
+    ['false', ['alpha'], []],
   ])(
     'shows workshops only with 2.0 on (GROUP_FINDER_V2=%s)',
-    async (value, expected) => {
+    async (value, expected, expectedWorkshopPaths) => {
       vi.stubEnv('GROUP_FINDER_V2', value);
       const rockClass = (url: string, isWorkshop: string) => ({
         value: url,
@@ -71,24 +80,80 @@ describe('class finder loader', () => {
         rockClass('alpha', 'False'),
       ]);
 
-      const { interestOnlyHits } = await load();
+      const { interestOnlyHits, workshopPaths } = await load();
 
       expect(
         interestOnlyHits.map(({ pathName }: { pathName: string }) => pathName),
       ).toEqual(expected);
+      expect(workshopPaths).toEqual(expectedWorkshopPaths);
     },
   );
+
+  describe('saved campus', () => {
+    const cookie = 'other=1; class_campus=Port%20St.%20Lucie';
+
+    it('opens the plain finder at the saved campus, keeping tracking params', async () => {
+      vi.stubEnv('GROUP_FINDER_V2', 'true');
+
+      const response = await load('?utm_source=mail', cookie).catch((e) => e);
+
+      expect(response.status).toBe(302);
+      expect(response.headers.get('Location')).toBe(
+        '/class-finder?utm_source=mail&campus=Port+St.+Lucie',
+      );
+    });
+
+    it.each([
+      ['a link with its own filter', 'true', '?time=workshop', cookie],
+      ['a link with a search', 'true', '?q=peace', cookie],
+      ['a broken cookie', 'true', '', 'class_campus=%E0%A4%A'],
+      ['the flag off', 'false', '', cookie],
+    ])('is ignored for %s', async (_case, flag, search, cookieHeader) => {
+      vi.stubEnv('GROUP_FINDER_V2', flag);
+      expect(await load(search, cookieHeader)).toHaveProperty('serverState');
+    });
+  });
+
+  it('lists campuses in /locations order, without Online', async () => {
+    vi.stubEnv('GROUP_FINDER_V2', 'true');
+    const geo = { lat: 26.8, lng: -80.1 };
+    searchSingleIndex.mockResolvedValue({
+      hits: [
+        { campusName: 'Trinity', order: 11, _geoloc: geo },
+        { campusName: 'Online (CF Everywhere)', order: 0, _geoloc: geo },
+        { campusName: 'Jupiter', order: '4' },
+      ],
+    });
+
+    expect((await load()).campuses).toEqual([
+      { name: 'Jupiter', geo: null },
+      { name: 'Trinity', geo },
+    ]);
+  });
+
+  it('leaves today’s search alone with the flag off', async () => {
+    vi.stubEnv('GROUP_FINDER_V2', 'false');
+    await load('?q=peace&campus=Jupiter&time=workshop');
+
+    expect(searchSingleIndex).not.toHaveBeenCalled();
+    expect(
+      vi.mocked(getClassFinderServerState).mock.calls[0][0].urlState,
+    ).toEqual({ query: 'peace', refinementList: { campus: ['Jupiter'] } });
+  });
 
   it('still returns the flag when Algolia and Rock are down', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     vi.stubEnv('GROUP_FINDER_V2', 'true');
     vi.mocked(getClassFinderServerState).mockRejectedValue(new Error('down'));
     vi.mocked(fetchDefinedValues).mockRejectedValue(new Error('down'));
+    searchSingleIndex.mockRejectedValue(new Error('down'));
 
     expect(await load()).toMatchObject({
       groupFinderV2: true,
       serverState: { initialResults: {} },
       interestOnlyHits: [],
+      workshopPaths: [],
+      campuses: [],
     });
   });
 });

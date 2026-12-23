@@ -1,4 +1,4 @@
-import type { LoaderFunctionArgs } from 'react-router';
+import { redirect, type LoaderFunctionArgs } from 'react-router';
 
 import { AuthenticationError } from '~/lib/.server/error-types';
 import { createAuditedServerAlgoliaClient } from '~/lib/.server/algolia-request-audit.server';
@@ -9,9 +9,17 @@ import { createImageUrlFromGuid } from '~/lib/utils';
 import type { AlgoliaIndexMap } from '~/lib/algolia-indexes';
 
 import type { ClassHitType } from '../types';
+import {
+  type ClassCampus,
+  type LocationRecord,
+  toClassCampuses,
+} from '../v2/class-campuses';
+import { parseClassFinderV2UrlState } from '../v2/class-finder-v2-url-state';
+import { readSavedCampus } from '../v2/saved-campus';
 import { parseClassFinderUrlState } from './components/class-finder-url-state';
 import {
   buildInterestOnlyClassHits,
+  getWorkshopPaths,
   rockAttr,
   type RockClassDefinedValue,
 } from './components/interest-only-class-cards';
@@ -34,6 +42,10 @@ export type LoaderReturnType = {
   interestOnlyHits: ClassHitType[];
   /** Groups Finder 2.0 flag; renders the new class pages when true. */
   groupFinderV2: boolean;
+  /** Paths of the classes tagged Workshop in Rock. Empty with the flag off. */
+  workshopPaths: string[];
+  /** Campuses for the 2.0 picker, in `/locations` order. Empty with the flag off. */
+  campuses: ClassCampus[];
 };
 
 /** Rock Classes Defined Type (387) id used to source "I'm Interested" classes. */
@@ -71,6 +83,28 @@ function buildRockCoverImagesByPath(
   return coverImagesByPath;
 }
 
+/** Never throws: without it, the picker lists the campuses that have classes. */
+async function fetchClassCampuses(
+  client: ReturnType<typeof createAuditedServerAlgoliaClient>,
+  indexName: string,
+): Promise<ClassCampus[]> {
+  try {
+    const { hits } = await client.searchSingleIndex<LocationRecord>({
+      indexName,
+      searchParams: {
+        query: '',
+        hitsPerPage: 100,
+        attributesToRetrieve: ['campusName', 'order', '_geoloc'],
+        attributesToHighlight: [],
+      },
+    });
+    return toClassCampuses(hits);
+  } catch (error) {
+    console.error('[class-finder] campus fetch failed', error);
+    return [];
+  }
+}
+
 /**
  * Initial Algolia fetch for `/class-finder`.
  * This seeds first paint from the loader; after hydration, InstantSearch uses
@@ -88,17 +122,37 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   let serverState: ClassFinderServerState = { initialResults: {} };
 
   const url = new URL(request.url);
+  const groupFinderV2 = isGroupFinderV2Enabled();
+  const v2UrlState = parseClassFinderV2UrlState(url.searchParams);
+
+  // The saved campus applies only when the link asks for nothing itself, so a
+  // shared search or the workshops link shows the same classes to everyone.
+  if (groupFinderV2 && Object.keys(v2UrlState).length === 0) {
+    const savedCampus = readSavedCampus(request.headers.get('Cookie'));
+    if (savedCampus) {
+      // Fixed path: on a client navigation `url` is `/class-finder.data`.
+      url.searchParams.set('campus', savedCampus);
+      throw redirect(`/class-finder?${url.searchParams}`, 302);
+    }
+  }
 
   // Direct links with ?q=/refinement params should render the matching class
   // cards on first paint. Same-route param changes after hydration are handled
   // by InstantSearch, but a full request still needs to honor the URL.
-  const urlState = parseClassFinderUrlState(url.searchParams);
+  // 2.0 filters in the page (`v2/matching-classes.ts`), so it only searches here.
+  const urlState = groupFinderV2
+    ? { query: v2UrlState.query }
+    : parseClassFinderUrlState(url.searchParams);
 
   const client = createAuditedServerAlgoliaClient(
     appId,
     searchApiKey,
     'class-finder.loader',
   );
+
+  const campusesRead = groupFinderV2
+    ? fetchClassCampuses(client, algoliaIndexes.locations)
+    : Promise.resolve([]);
 
   try {
     serverState = await getClassFinderServerState({
@@ -114,7 +168,6 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   const rockCoverImagesByPath = buildRockCoverImagesByPath(
     rockClassDefinedValues,
   );
-  const groupFinderV2 = isGroupFinderV2Enabled();
   const interestOnlyHits = buildInterestOnlyClassHits(
     rockClassDefinedValues,
     groupFinderV2,
@@ -130,5 +183,9 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     rockCoverImagesByPath,
     interestOnlyHits,
     groupFinderV2,
+    workshopPaths: groupFinderV2
+      ? getWorkshopPaths(rockClassDefinedValues)
+      : [],
+    campuses: await campusesRead,
   } satisfies LoaderReturnType);
 };
