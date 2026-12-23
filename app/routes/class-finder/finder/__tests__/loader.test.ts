@@ -114,25 +114,19 @@ describe('class finder loader', () => {
   });
 
   it.each([
-    ['the new design', 'true', 'preview', 'dev_webv3_classes'],
-    [
-      'the new design in production',
-      'true',
-      'production',
-      'prod_webv3_classes',
-    ],
-    ['today’s finder', 'false', 'preview', 'prod_webv3_classes'],
+    ['the new design', 'true', 'prod', 'dev_webv3_classes'],
+    ['today’s finder', 'false', 'dev', 'prod_webv3_classes'],
   ])(
-    'reads the right classes index for %s',
-    async (_case, flag, env, index) => {
-      vi.stubEnv('ALGOLIA_INDEX_ENV', 'prod');
+    'reads the right classes index for %s, in production too',
+    async (_case, flag, indexEnv, index) => {
+      vi.stubEnv('ALGOLIA_INDEX_ENV', indexEnv);
       vi.stubEnv('GROUP_FINDER_V2', flag);
-      vi.stubEnv('VERCEL_ENV', env);
+      vi.stubEnv('VERCEL_ENV', 'production');
 
       const { algoliaIndexes } = await load();
 
       expect(algoliaIndexes.classes).toBe(index);
-      expect(algoliaIndexes.locations).toBe('prod_webv3_locations');
+      expect(algoliaIndexes.locations).toBe(`${indexEnv}_webv3_locations`);
       expect(getClassFinderServerState).toHaveBeenCalledWith(
         expect.objectContaining({ indexName: index }),
       );
