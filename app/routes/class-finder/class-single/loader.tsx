@@ -4,7 +4,6 @@ import type { LoaderFunctionArgs } from 'react-router';
 import { algoliasearch } from 'algoliasearch';
 
 import { AuthenticationError } from '~/lib/.server/error-types';
-import { getServerAlgoliaIndexes } from '~/lib/.server/algolia-indexes.server';
 import { isGroupFinderV2Enabled } from '~/lib/.server/feature-flags';
 import type { RockContentChannelItem } from '~/lib/types/rock-types';
 import { createImageUrlFromGuid } from '~/lib/utils';
@@ -16,6 +15,7 @@ import {
   CLASS_INTEREST_TOGGLE_ATTRIBUTE_KEY,
   CLASS_WORKSHOP_ATTRIBUTE_KEY,
 } from '../constants';
+import { getClassAlgoliaIndexes } from '../v2/class-algolia-indexes.server';
 import { filterScheduledClassSessions } from '../class-session.utils';
 import {
   buildClassSingleGroupsSearchParams,
@@ -100,7 +100,8 @@ export async function loader({ params, request }: LoaderFunctionArgs) {
 
   const appId = process.env.ALGOLIA_APP_ID;
   const searchApiKey = process.env.ALGOLIA_SEARCH_API_KEY;
-  const algoliaIndexes = getServerAlgoliaIndexes();
+  const groupFinderV2 = isGroupFinderV2Enabled();
+  const algoliaIndexes = getClassAlgoliaIndexes(groupFinderV2);
 
   if (!appId || !searchApiKey) {
     throw new AuthenticationError('Algolia credentials not found');
@@ -218,7 +219,6 @@ export async function loader({ params, request }: LoaderFunctionArgs) {
 
   // Workshops launch with Groups Finder 2.0. Until then, one with no session in
   // Algolia reads as not found, and none of its Rock content is sent.
-  const groupFinderV2 = isGroupFinderV2Enabled();
   if (isWorkshop && !classHit && !groupFinderV2) {
     discussionGuideUrl = '';
     classTrailer = '';

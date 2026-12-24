@@ -276,7 +276,7 @@ function isWholeYear(hit: ClassHitType): boolean {
  * On demand classes are indexed as a placeholder session, "Monday at 12:00 AM"
  * from January 1 to December 31. It is never a real Monday class.
  */
-function isOnDemandSession(hit: ClassHitType): boolean {
+export function isOnDemandSession(hit: ClassHitType): boolean {
   return (
     hit.isOnDemand ??
     (parseSchedule(hit.schedule).time === '00:00' && isWholeYear(hit))
@@ -286,7 +286,7 @@ function isOnDemandSession(hit: ClassHitType): boolean {
 const normalize = (value: string | null | undefined) =>
   value?.trim().toLowerCase() ?? '';
 
-const isOnlineSession = (hit: ClassHitType) =>
+export const isOnlineSession = (hit: ClassHitType) =>
   hit.format === 'Virtual' || normalize(hit.campus).includes('online');
 
 const meetingSortKey = ({ date, time, session }: ClassMeeting) =>
@@ -369,6 +369,10 @@ export function getClassFacts(
     buildClassFacts(classHits[0].pathName.trim(), classHits, easternNow),
   );
 }
+
+/** Whole days from today to `date` (`YYYY-MM-DD`), both in Eastern time. */
+export const getDaysUntil = (date: string, now: Date): number =>
+  Math.round((Date.parse(date) - toEastern(now).day) / DAY_MS);
 
 /** The next meeting, overall or at one campus. Null when there isn't one. */
 export function getNextClassMeeting(

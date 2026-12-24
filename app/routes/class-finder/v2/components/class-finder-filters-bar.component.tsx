@@ -1,3 +1,5 @@
+import type { MouseEvent } from 'react';
+
 import { Icon } from '~/primitives/icon/icon';
 
 import type { ClassFilterChip } from '../class-filter-chips';
@@ -25,7 +27,7 @@ export function ClassFinderFiltersBar({
 }: {
   chips: ClassFilterChip[];
   onRemoveChip: (chip: ClassFilterChip) => void;
-  onOpenFilters: () => void;
+  onOpenFilters: (event: MouseEvent<HTMLButtonElement>) => void;
 }) {
   return (
     <div className='flex flex-col gap-2.5 pt-3 min-[900px]:pt-7'>

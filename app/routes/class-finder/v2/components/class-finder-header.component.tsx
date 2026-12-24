@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { type MouseEvent, useEffect, useRef, useState } from 'react';
 import { SearchBox } from 'react-instantsearch';
 import { Link } from 'react-router';
 
@@ -37,7 +37,7 @@ export function ClassFinderHeader({
   onOpenFilters,
 }: {
   filterCount: number;
-  onOpenFilters: () => void;
+  onOpenFilters: (event: MouseEvent<HTMLButtonElement>) => void;
 }) {
   const headerRef = useRef<HTMLDivElement>(null);
   const [showSlimBar, setShowSlimBar] = useState(false);
