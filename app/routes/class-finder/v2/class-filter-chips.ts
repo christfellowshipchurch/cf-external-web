@@ -25,7 +25,7 @@ const VALUE_LABELS: Partial<
 };
 
 /** The class designs name a campus without "Campus": "Okeechobee". */
-const campusLabel = (campus: string) =>
+export const classCampusLabel = (campus: string) =>
   formatCampusLabel(campus, { short: true }).replace(/ Campus$/, '');
 
 /** One chip per applied filter. Their count is the number on the Filters button. */
@@ -38,7 +38,7 @@ export function getClassFilterChips(
       value,
       label:
         attribute === 'campus'
-          ? campusLabel(value)
+          ? classCampusLabel(value)
           : (VALUE_LABELS[attribute]?.[value] ?? value),
     })),
   );

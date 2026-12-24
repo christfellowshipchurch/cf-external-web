@@ -3,6 +3,7 @@ import { redirect, type LoaderFunctionArgs } from 'react-router';
 import { AuthenticationError } from '~/lib/.server/error-types';
 import { createAuditedServerAlgoliaClient } from '~/lib/.server/algolia-request-audit.server';
 import { isGroupFinderV2Enabled } from '~/lib/.server/feature-flags';
+import { getJourneySessionOptions } from '~/lib/.server/journey-sessions';
 import { fetchDefinedValues } from '~/lib/.server/rock-defined-values';
 import { createImageUrlFromGuid } from '~/lib/utils';
 import type { AlgoliaIndexMap } from '~/lib/algolia-indexes';
@@ -15,6 +16,7 @@ import {
   toClassCampuses,
 } from '../v2/class-campuses';
 import { parseClassFinderV2UrlState } from '../v2/class-finder-v2-url-state';
+import type { NextJourney } from '../v2/components/journey-card.component';
 import { readCampusToApply } from '../v2/saved-campus';
 import { parseClassFinderUrlState } from './components/class-finder-url-state';
 import {
@@ -43,6 +45,10 @@ export type LoaderReturnType = {
   groupFinderV2: boolean;
   /** Campuses for the 2.0 picker, in `/locations` order. Empty with the flag off. */
   campuses: ClassCampus[];
+  /** The next Journey at each campus, soonest first. Empty with the flag off. */
+  nextJourneys: NextJourney[];
+  /** When the page was made, so the server and browser write the same dates. */
+  now: string;
 };
 
 /** Rock Classes Defined Type (387) id used to source "I'm Interested" classes. */
@@ -102,6 +108,30 @@ async function fetchClassCampuses(
   }
 }
 
+/** A slow Rock costs The Journey its date, not the visitor the page. */
+const JOURNEY_TIMEOUT_MS = 3000;
+
+/** The Journey isn't in the classes index. Never throws: its card has no date then. */
+async function fetchNextJourneys(): Promise<NextJourney[]> {
+  try {
+    const { campuses, options } = await getJourneySessionOptions();
+    const nextByCampus = new Map<string, NextJourney>();
+    // Options come soonest first.
+    for (const option of options) {
+      const { sessionNumber, isPast, isFull, campusId, startsAt } = option;
+      const campus = campuses.find(({ id }) => id === campusId)?.name;
+      if (sessionNumber !== 1 || isPast || isFull || !campus) continue;
+      if (!nextByCampus.has(campus)) {
+        nextByCampus.set(campus, { campus, startsAt });
+      }
+    }
+    return [...nextByCampus.values()];
+  } catch (error) {
+    console.error('[class-finder] Journey sessions fetch failed', error);
+    return [];
+  }
+}
+
 /**
  * Initial Algolia fetch for `/class-finder`.
  * This seeds first paint from the loader; after hydration, InstantSearch uses
@@ -149,6 +179,15 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     }
   }
 
+  const journeysRead = groupFinderV2
+    ? Promise.race([
+        fetchNextJourneys(),
+        new Promise<NextJourney[]>((resolve) =>
+          setTimeout(() => resolve([]), JOURNEY_TIMEOUT_MS),
+        ),
+      ])
+    : [];
+
   // Direct links with ?q=/refinement params should render the matching class
   // cards on first paint. Same-route param changes after hydration are handled
   // by InstantSearch, but a full request still needs to honor the URL.
@@ -187,5 +226,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     interestOnlyHits,
     groupFinderV2,
     campuses: await campusesRead,
+    nextJourneys: await journeysRead,
+    now: new Date().toISOString(),
   } satisfies LoaderReturnType);
 };

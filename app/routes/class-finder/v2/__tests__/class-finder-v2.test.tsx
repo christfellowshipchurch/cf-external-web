@@ -32,6 +32,11 @@ const { search, loaderData } = vi.hoisted(() => ({
       { name: 'Jupiter', geo: { lat: 26.93, lng: -80.12 } },
     ],
     groupFinderV2: true,
+    nextJourneys: [
+      { campus: 'Boca Raton', startsAt: '2027-01-03T09:00' },
+      { campus: 'Jupiter', startsAt: '2027-01-10T10:30' },
+    ],
+    now: '2026-12-23T17:00:00.000Z',
   },
 }));
 
@@ -52,6 +57,10 @@ const session = (id: string, name: string, campus: string, topic: string) => ({
   topic,
   language: 'English',
   format: 'In Person',
+  schedule: 'Tuesday at 6:30 PM',
+  frequency: 'Weekly',
+  startDateTime: '2027-01-05T18:30:00',
+  endDateTime: '2027-03-02T18:30:00',
   summary: '',
   subtitle: '',
   coverImage: { sources: [{ uri: 'https://example.com/a.jpg' }] },
@@ -215,6 +224,71 @@ describe('Classes and Workshops page (CFDP-4696)', () => {
     );
   });
 
+  it('lists classes that are not at the picked campus last, uncounted', async () => {
+    renderPage('/class-finder?campus=Okeechobee');
+
+    expect(
+      await screen.findByText('1 result at Okeechobee'),
+    ).toBeInTheDocument();
+    expect(
+      screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent),
+    ).toEqual([
+      'The Journey',
+      'Celebrate Recovery',
+      'Financial Peace',
+      'Need help finding a group or class?',
+    ]);
+    expect(screen.getByText('Not at Okeechobee · Jupiter')).toBeInTheDocument();
+  });
+
+  it.each([
+    ['only a campus', '?campus=Stuart', 2],
+    ['a campus and a topic', '?campus=Okeechobee&topic=Finances', 0],
+    ['a campus and a search', '?campus=Okeechobee&q=peace', 0],
+    ['a language', '?language=Spanish', 0],
+  ])(
+    'says nothing matches for %s, listing classes elsewhere only for a campus alone',
+    async (_case, search, listed) => {
+      renderPage(`/class-finder${search}`);
+
+      expect(
+        await screen.findByText('No classes match yet'),
+      ).toBeInTheDocument();
+      expect(screen.queryAllByText(/^Not at /)).toHaveLength(listed);
+    },
+  );
+
+  it('keeps The Journey when the search finds a Spiritual Growth class', async () => {
+    SESSIONS.push(session('4', 'Freedom', 'Jupiter', 'Spiritual Growth'));
+    try {
+      renderPage('/class-finder?q=freedom');
+      expect(await screen.findByText('1 result')).toBeInTheDocument();
+      expect(screen.getByText('Start here')).toBeInTheDocument();
+    } finally {
+      SESSIONS.pop();
+    }
+  });
+
+  it.each([
+    ['', 'Next: Sun, Jan 3 · Boca Raton'],
+    ['?campus=Jupiter', 'Next: Sun, Jan 10 · Jupiter'],
+    ['?q=journey', 'Next: Sun, Jan 3 · Boca Raton'],
+    ['?topic=Finances', null],
+    ['?q=peace', null],
+  ])('pins The Journey with its next date for "%s"', async (search, next) => {
+    renderPage(`/class-finder${search}`);
+    await screen.findByText('Need help finding a group or class?');
+
+    if (next) {
+      expect(
+        await screen.findByRole('link', { name: /Start here/ }),
+      ).toHaveTextContent(next);
+    } else {
+      await screen.findByText(/^1 result/);
+      expect(screen.queryByText('Start here')).not.toBeInTheDocument();
+    }
+  });
+
   it('shows The Journey for Spiritual Growth even when no class has that topic', async () => {
     renderPage('/class-finder?topic=Spiritual+Growth');
 
@@ -222,6 +296,7 @@ describe('Classes and Workshops page (CFDP-4696)', () => {
       await screen.findByRole('heading', { name: 'The Journey' }),
     ).toBeInTheDocument();
     expect(screen.queryByText('No classes match yet')).not.toBeInTheDocument();
+    expect(screen.queryByText('0 results')).not.toBeInTheDocument();
   });
 
   it('hides The Journey when a time commitment is picked', async () => {
@@ -417,6 +492,10 @@ describe('Classes and Workshops page (CFDP-4696)', () => {
       expect(panel.getByText('Jupiter is 1.2 mi away')).toBeInTheDocument();
       await user.click(panel.getByRole('button', { name: /Jupiter/ }));
       expect(panel.getAllByText(/mi away/)).toHaveLength(3);
+
+      await user.click(panel.getByRole('button', { name: 'Back to filters' }));
+      await user.click(panel.getByRole('button', { name: 'Show 2 results' }));
+      expect(await screen.findAllByText('Jupiter · 1.2 mi')).toHaveLength(2);
     });
 
     it('keeps the campus list working when location is denied', async () => {

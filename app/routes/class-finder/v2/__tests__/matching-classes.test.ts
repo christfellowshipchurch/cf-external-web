@@ -47,23 +47,40 @@ const SESSIONS = [
   }),
 ];
 
+const noSessions = { campus: '', schedule: '', startDate: null, endDate: null };
+
 const interestOnly = [
   session('parenting', {
     topic: 'Relationships',
     isInterestOnly: true,
+    ...noSessions,
     isWorkshop: true,
   }),
-  session('alpha', { topic: 'Spiritual Growth', isInterestOnly: true }),
+  session('alpha', {
+    topic: 'Spiritual Growth',
+    isInterestOnly: true,
+    ...noSessions,
+  }),
 ];
 
-const find = (filters: ClassFilters, query?: string) =>
+/** Tuesday, December 22, 2026, noon Eastern. */
+const NOW = new Date('2026-12-22T17:00:00Z');
+
+const list = (filters: ClassFilters, query?: string) =>
   getMatchingClasses({
     sessions: SESSIONS,
     interestOnlyHits: interestOnly,
     rockCoverImagesByPath: {},
     query,
     filters,
-  }).map(({ pathName }) => pathName);
+    now: NOW,
+  });
+
+/** The classes that count as results. */
+const find = (filters: ClassFilters, query?: string) =>
+  list(filters, query)
+    .filter(({ isMatch }) => isMatch)
+    .map(({ hit }) => hit.pathName);
 
 describe('getMatchingClasses', () => {
   it.each<[string, ClassFilters, string[]]>([
@@ -97,17 +114,17 @@ describe('getMatchingClasses', () => {
     [
       'workshops, with or without sessions',
       { time: ['workshop'] },
-      ['parenting', 'Leaders'],
+      ['Leaders', 'parenting'],
     ],
     [
       'everything that is not a workshop',
       { time: ['class'] },
-      ['alpha', 'recovery', 'bible', 'peace'],
+      ['bible', 'recovery', 'peace', 'alpha'],
     ],
     [
       'workshops on a topic',
       { time: ['workshop'], topic: ['Relationships'] },
-      ['parenting', 'Leaders'],
+      ['Leaders', 'parenting'],
     ],
   ])('finds %s', (_case, filters, expected) => {
     expect(find(filters)).toEqual(expected);
@@ -115,5 +132,52 @@ describe('getMatchingClasses', () => {
 
   it('leaves out classes with no sessions while searching', () => {
     expect(find({ time: ['workshop'] }, 'lead')).toEqual(['Leaders']);
+  });
+
+  it('lists classes elsewhere after those at the campus, uncounted', () => {
+    expect(
+      list({ campus: ['Westlake'] }).map(({ hit, isMatch }) => [
+        hit.pathName,
+        isMatch,
+      ]),
+    ).toEqual([
+      ['recovery', true],
+      ['Leaders', false],
+      ['bible', false],
+      ['peace', false],
+      ['alpha', false],
+      ['parenting', false],
+    ]);
+  });
+
+  it('lists only matches once a format is picked with the campus', () => {
+    expect(
+      list({ campus: ['Westlake'], format: ['Online'] }).map(
+        ({ hit }) => hit.pathName,
+      ),
+    ).toEqual(['recovery', 'bible']);
+  });
+
+  it('puts a late December session before an early January one', () => {
+    const once = (pathName: string, startDateTime: string) =>
+      session(pathName, {
+        frequency: 'Once',
+        startDateTime,
+        endDateTime: startDateTime,
+      });
+    const cards = getMatchingClasses({
+      sessions: [
+        once('january', '2027-01-02T10:00:00'),
+        once('late-december', '2026-12-30T19:00:00'),
+      ],
+      interestOnlyHits: [],
+      rockCoverImagesByPath: {},
+      filters: {},
+      now: NOW,
+    });
+    expect(cards.map(({ hit }) => hit.pathName)).toEqual([
+      'late-december',
+      'january',
+    ]);
   });
 });

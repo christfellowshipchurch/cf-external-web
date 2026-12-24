@@ -15,23 +15,30 @@ import {
   type GroupFinderCopy,
 } from '~/routes/group-finder/v2/group-finder-copy';
 
-import { ABOUT_CLASSES_PATH } from '../../constants';
-import { ClassHitComponent } from '../../finder/components/class-hit-component.component';
 import {
-  JOURNEY_CARD_URL,
-  journeyCard,
-  shouldShowJourneyCard,
-} from '../../finder/components/journey-pinned-card';
-import type { ClassHitType } from '../../types';
+  type LatLng,
+  roundMiles,
+} from '~/routes/group-finder/v2/components/campus-control.component';
+
+import { ABOUT_CLASSES_PATH } from '../../constants';
+import { type ClassCampus, withMiles } from '../class-campuses';
+import { eitherOf } from '../class-card-lines';
 import { getClassFilterChips } from '../class-filter-chips';
 import type { ClassFilters } from '../class-finder-v2-url-state';
+import { ClassCard } from '../components/class-card.component';
 import {
   ClassFinderHelpBox,
   ClassFinderNoResults,
 } from '../components/class-finder-help.component';
+import {
+  JourneyCard,
+  type NextJourney,
+  shouldPinJourney,
+} from '../components/journey-card.component';
+import type { ClassCard as ClassCardData } from '../matching-classes';
 
 const GRID_CLASS =
-  'grid grid-cols-1 gap-4 min-[640px]:grid-cols-2 min-[900px]:grid-cols-3 min-[900px]:gap-6';
+  'grid grid-cols-1 gap-3 min-[640px]:grid-cols-2 min-[900px]:grid-cols-3 min-[900px]:gap-6';
 
 const SKELETON_COUNT = 6;
 
@@ -44,8 +51,6 @@ const CLASS_ERROR_COPY: GroupFinderCopy = {
     talkToTeam: 'Or talk to our team',
   },
 };
-
-const eitherOf = new Intl.ListFormat('en-US', { type: 'disjunction' });
 
 /** "4 results", "2 workshops", "3 results at Jupiter or online". */
 function getCountLabel(count: number, filters: ClassFilters): string {
@@ -73,12 +78,21 @@ function getCountLabel(count: number, filters: ClassFilters): string {
 export function ClassFinderResults({
   classes,
   filters,
+  nextJourneys,
+  campuses,
+  location,
+  now,
   onClearFilters,
   onRestoreSearch,
 }: {
-  /** The classes that match the search and filters, one card each. */
-  classes: ClassHitType[];
+  /** One card each, in order. Only those with `isMatch` are counted. */
+  classes: ClassCardData[];
   filters: ClassFilters;
+  nextJourneys: NextJourney[];
+  campuses: ClassCampus[];
+  /** Where the visitor is, once they share it. */
+  location: LatLng | null;
+  now: Date;
   onClearFilters: () => void;
   /** Puts back the search that failed, so Try again repeats that one. */
   onRestoreSearch: () => void;
@@ -93,11 +107,23 @@ export function ClassFinderResults({
     // No results yet, as when the server's search failed. Not the same as none.
     Boolean(results?.__isArtificial);
   // The Journey is an event, not a class, so the count leaves it out.
-  // It's neither a workshop nor a class, so a time commitment filter hides it.
-  const showJourney =
-    !indexUiState.query?.trim() &&
-    !filters.time?.length &&
-    shouldShowJourneyCard(filters);
+  const showJourney = shouldPinJourney(indexUiState.query, filters, classes);
+  const matchCount = classes.filter(({ isMatch }) => isMatch).length;
+  // The Journey is all a topic or search found, so "0 results" would read as a
+  // mistake. A campus, format or language with no match still says so.
+  const isJourneyTheResult =
+    showJourney &&
+    classes.length === 0 &&
+    ![filters.campus, filters.format, filters.language].some(
+      (picked) => picked?.length,
+    );
+  const milesByCampus = new Map(
+    withMiles(campuses, location).map(({ name, miles }) => [name, miles]),
+  );
+  const milesTo = (campus: string | undefined) => {
+    const miles = milesByCampus.get(campus?.trim() ?? '');
+    return miles == null ? null : roundMiles(miles);
+  };
   const view = getGroupFinderResultsView({
     hasLoadError,
     isLoading,
@@ -117,7 +143,9 @@ export function ClassFinderResults({
             </div>
           ) : (
             <p aria-live='polite' className='font-semibold text-[#5e6670]'>
-              {view !== 'error' && getCountLabel(classes.length, filters)}
+              {view !== 'error' &&
+                !isJourneyTheResult &&
+                getCountLabel(matchCount, filters)}
             </p>
           )}
           <Link
@@ -153,25 +181,37 @@ export function ClassFinderResults({
               ))}
             </div>
           ) : (
-            <div
-              className={cn(
-                GRID_CLASS,
-                // Today's card caps its own width. CFDP-4697 replaces it.
-                '[&>a>div]:max-w-none',
-                isLoading && 'pointer-events-none opacity-60',
-              )}
-            >
+            <>
               {showJourney && (
-                <ClassHitComponent hit={journeyCard} to={JOURNEY_CARD_URL} />
-              )}
-              {classes.map((hit) => (
-                <ClassHitComponent
-                  key={hit.pathName}
-                  hit={hit}
-                  fromClassFinderUrl={pathname + search}
+                <JourneyCard
+                  nextJourneys={nextJourneys}
+                  campuses={filters.campus}
                 />
-              ))}
-            </div>
+              )}
+              {/* Nothing matches: say so, then list classes elsewhere, if any. */}
+              {!isLoading && matchCount === 0 && !isJourneyTheResult && (
+                <ClassFinderNoResults onClearFilters={onClearFilters} />
+              )}
+              {classes.length > 0 && (
+                <div
+                  className={cn(
+                    GRID_CLASS,
+                    isLoading && 'pointer-events-none opacity-60',
+                  )}
+                >
+                  {classes.map((card) => (
+                    <ClassCard
+                      key={card.hit.pathName}
+                      card={card}
+                      campuses={filters.campus}
+                      miles={milesTo(card.next?.session.campus)}
+                      now={now}
+                      fromClassFinderUrl={pathname + search}
+                    />
+                  ))}
+                </div>
+              )}
+            </>
           )}
           {view !== 'error' && <ClassFinderHelpBox />}
         </div>
