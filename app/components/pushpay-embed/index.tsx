@@ -3,9 +3,6 @@ declare global {
     pushpayEmbeddedConfig?: {
       handle: string;
       wgc: string;
-      customConfig?: {
-        fund: { key: string; visibility: 'show' | 'lock' | 'hide' };
-      };
     };
     pushpayEmbeddedFallbackDone?: boolean;
   }
@@ -14,16 +11,12 @@ declare global {
 import { useEffect } from 'react';
 
 const PUSHPAY_SCRIPT_SRC = 'https://embedded.pushpay.com?version=1.0.0';
-const MISSIONS_FUND_KEY = 'LT9qpwAxubyaQNGyf7M_fw';
 
 export const PushpayEmbed = () => {
   useEffect(() => {
     window.pushpayEmbeddedConfig = {
       handle: 'christfellowship',
       wgc: 'eyJyYnUiOiJodHRwczovL3d3dy5jaHJpc3RmZWxsb3dzaGlwLmNodXJjaC8iLCJyYnQiOiJDaHJpc3QgRmVsbG93c2hpcCIsImFza2dwIjp0cnVlfTp0NWtuMzVaV0NNbXZfMzNMWEFzb0V6RnJ3aEk',
-      // Pushpay ignores the key without a visibility. 'show' preselects the fund
-      // and still lets donors pick another.
-      customConfig: { fund: { key: MISSIONS_FUND_KEY, visibility: 'show' } },
     };
 
     const script = document.createElement('script');
