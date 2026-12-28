@@ -47,6 +47,7 @@
   --animate-gradient: gradient 3s ease-in-out infinite;
   --animate-slide-in: slide-in 0.3s ease-in-out;
   --animate-slide-out: slide-out 0.3s ease-in-out;
+  --animate-photo-reel: photo-reel 70s linear infinite;
   --animate-grow-line-from-left: grow-line-from-left 600ms ease-in forwards;
 }
 
@@ -302,6 +303,11 @@
   to {
     transform: translateX(100%);
     opacity: 0;
+  }
+}
+@keyframes photo-reel {
+  to {
+    transform: translateX(-50%);
   }
 }
 @keyframes grow-line-from-left {

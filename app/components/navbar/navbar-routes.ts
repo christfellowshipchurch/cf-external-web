@@ -26,6 +26,14 @@ export const hideNavbarRoutes: RoutePattern[] = [
   { path: '/group-finder/', isDynamic: true }, // This will match /groups/[slug]
   { path: '/volunteer/outreach/', isDynamic: true }, // Matches /volunteer/outreach/:groupGuid
   { path: '/volunteer/church/', isDynamic: true }, // Matches /volunteer/church/:bucketGuid
+  { path: '/maxwell-mentorship' }, // Unlisted page with its own header
+  { path: '/maxwell-mentorship/' },
+];
+
+// Define routes where the site footer should be completely hidden
+export const hideFooterRoutes = [
+  '/maxwell-mentorship', // Unlisted page with its own footer
+  '/maxwell-mentorship/',
 ];
 
 export function shouldUseDarkMode(pathname: string): boolean {
@@ -46,7 +54,9 @@ export function shouldUseDarkMode(pathname: string): boolean {
   });
 }
 
-export function shouldHideNavbar(pathname: string): boolean {
+export function shouldHideNavbar(currentPathname: string): boolean {
+  // Routes match whatever the letter case, so compare in lowercase.
+  const pathname = currentPathname.toLowerCase();
   return hideNavbarRoutes.some((route) => {
     // For exact static matches
     if (!route.isDynamic && route.path === pathname) {
@@ -62,4 +72,8 @@ export function shouldHideNavbar(pathname: string): boolean {
 
     return false;
   });
+}
+
+export function shouldHideFooter(pathname: string): boolean {
+  return hideFooterRoutes.includes(pathname.toLowerCase());
 }

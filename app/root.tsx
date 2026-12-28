@@ -12,6 +12,7 @@ import { type ReactNode } from 'react';
 import { randomUUID } from 'node:crypto';
 
 import { Navbar, Footer } from './components';
+import { shouldHideFooter } from './components/navbar/navbar-routes';
 import { CookieConsentProvider } from './providers/cookie-consent-provider';
 
 import './styles/tailwind.css';
@@ -147,6 +148,8 @@ export function Layout({ children }: { children: ReactNode }) {
 }
 
 export default function App() {
+  const { pathname } = useLocation();
+
   return (
     <CookieConsentProvider>
       <NavbarVisibilityProvider>
@@ -157,7 +160,7 @@ export default function App() {
           <main>
             <Outlet />
           </main>
-          <Footer />
+          {!shouldHideFooter(pathname) && <Footer />}
         </div>
       </NavbarVisibilityProvider>
     </CookieConsentProvider>
