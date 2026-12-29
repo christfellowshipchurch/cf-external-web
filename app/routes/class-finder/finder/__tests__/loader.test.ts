@@ -6,6 +6,9 @@ vi.mock('~/lib/.server/algolia-request-audit.server', () => ({
 vi.mock('~/lib/.server/rock-defined-values', () => ({
   fetchDefinedValues: vi.fn(),
 }));
+vi.mock('~/lib/.server/group-finder-settings', () => ({
+  isJourneyCardOn: vi.fn(),
+}));
 vi.mock('~/lib/.server/journey-sessions', () => ({
   getJourneySessionOptions: vi.fn(),
 }));
@@ -14,6 +17,7 @@ vi.mock('../class-finder-server-state.server', () => ({
 }));
 
 import { createAuditedServerAlgoliaClient } from '~/lib/.server/algolia-request-audit.server';
+import { isJourneyCardOn } from '~/lib/.server/group-finder-settings';
 import { getJourneySessionOptions } from '~/lib/.server/journey-sessions';
 import { fetchDefinedValues } from '~/lib/.server/rock-defined-values';
 import { getClassFinderServerState } from '../class-finder-server-state.server';
@@ -45,6 +49,7 @@ describe('class finder loader', () => {
       campuses: [],
       options: [],
     });
+    vi.mocked(isJourneyCardOn).mockResolvedValue(true);
     vi.mocked(createAuditedServerAlgoliaClient).mockReturnValue({
       searchSingleIndex,
     } as never);
@@ -209,14 +214,32 @@ describe('class finder loader', () => {
     ]);
   });
 
-  it('opens without a Journey date when Rock hangs', async () => {
+  it('keeps the Journey card off when only its dates are slow', async () => {
     vi.stubEnv('GROUP_FINDER_V2', 'true');
+    vi.mocked(isJourneyCardOn).mockResolvedValue(false);
     vi.mocked(getJourneySessionOptions).mockReturnValue(new Promise(() => {}));
     vi.useFakeTimers();
     try {
       const page = load();
       await vi.advanceTimersByTimeAsync(3000);
-      expect((await page).nextJourneys).toEqual([]);
+      expect((await page).isJourneyCardOn).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('opens with an undated Journey card when Rock hangs', async () => {
+    vi.stubEnv('GROUP_FINDER_V2', 'true');
+    vi.mocked(getJourneySessionOptions).mockReturnValue(new Promise(() => {}));
+    vi.mocked(isJourneyCardOn).mockReturnValue(new Promise(() => {}));
+    vi.useFakeTimers();
+    try {
+      const page = load();
+      await vi.advanceTimersByTimeAsync(3000);
+      expect(await page).toMatchObject({
+        nextJourneys: [],
+        isJourneyCardOn: true,
+      });
     } finally {
       vi.useRealTimers();
     }
@@ -228,6 +251,7 @@ describe('class finder loader', () => {
 
     expect(searchSingleIndex).not.toHaveBeenCalled();
     expect(getJourneySessionOptions).not.toHaveBeenCalled();
+    expect(isJourneyCardOn).not.toHaveBeenCalled();
     expect(
       vi.mocked(getClassFinderServerState).mock.calls[0][0].urlState,
     ).toEqual({ query: 'peace', refinementList: { campus: ['Jupiter'] } });

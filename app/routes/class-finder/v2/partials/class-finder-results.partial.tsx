@@ -79,6 +79,7 @@ export function ClassFinderResults({
   classes,
   filters,
   nextJourneys,
+  isJourneyCardOn,
   campuses,
   location,
   now,
@@ -89,6 +90,8 @@ export function ClassFinderResults({
   classes: ClassCardData[];
   filters: ClassFilters;
   nextJourneys: NextJourney[];
+  /** Off hides The Journey whatever the search or filters. */
+  isJourneyCardOn: boolean;
   campuses: ClassCampus[];
   /** Where the visitor is, once they share it. */
   location: LatLng | null;
@@ -107,7 +110,8 @@ export function ClassFinderResults({
     // No results yet, as when the server's search failed. Not the same as none.
     Boolean(results?.__isArtificial);
   // The Journey is an event, not a class, so the count leaves it out.
-  const showJourney = shouldPinJourney(indexUiState.query, filters, classes);
+  const showJourney =
+    isJourneyCardOn && shouldPinJourney(indexUiState.query, filters, classes);
   const matchCount = classes.filter(({ isMatch }) => isMatch).length;
   // The Journey is all a topic or search found, so "0 results" would read as a
   // mistake. A campus, format or language with no match still says so.

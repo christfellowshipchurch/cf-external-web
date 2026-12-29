@@ -210,6 +210,7 @@ function ClassFinderContent({
         classes={classes}
         filters={filters}
         nextJourneys={loaderData.nextJourneys}
+        isJourneyCardOn={loaderData.isJourneyCardOn}
         campuses={campuses}
         location={location}
         now={now}
