@@ -68,7 +68,8 @@ export type ClassFacts = {
   campusCount: number;
 };
 
-type SessionRun = {
+/** When a session starts, ends and repeats. Days are UTC midnights. */
+export type SessionRun = {
   start: number;
   end: number;
   time: string | null;
@@ -257,7 +258,7 @@ function getNextMeeting(
     : { session, date: toIsoDate(day), time: run.time };
 }
 
-function countMeetings(run: SessionRun): number | null {
+export function countMeetings(run: SessionRun): number | null {
   if (run.repeats === 'once') return 1;
   if (run.repeats === 'other') return null;
   const first = firstWeekdayFrom(run.start, run.weekday);
@@ -368,6 +369,37 @@ export function getClassFacts(
   return [...byClass.values()].map((classHits) =>
     buildClassFacts(classHits[0].pathName.trim(), classHits, easternNow),
   );
+}
+
+/**
+ * The sessions of a class that aren't over, by start date. Unlike `meetings`,
+ * it keeps one that meets every other week or monthly until its end date,
+ * although its next meeting isn't known once the first has passed.
+ */
+export function getOpenSessions(
+  hits: ClassHitType[],
+  now: Date = new Date(),
+): { session: ClassHitType; run: SessionRun }[] {
+  const easternNow = toEastern(now);
+  const isOpen = (session: ClassHitType, run: SessionRun) =>
+    run.repeats === 'other'
+      ? run.end > easternNow.day ||
+        (run.end === easternNow.day &&
+          (run.time === null || run.time > easternNow.time))
+      : getNextMeeting(session, run, easternNow) !== null;
+
+  return hits
+    .flatMap((session) => {
+      if (isOnDemandSession(session)) return [];
+      const run = getSessionRun(session, easternNow.day);
+      return run && isOpen(session, run) ? [{ session, run }] : [];
+    })
+    .sort(
+      (a, b) =>
+        a.run.start - b.run.start ||
+        (a.run.time ?? '').localeCompare(b.run.time ?? '') ||
+        a.session.objectID.localeCompare(b.session.objectID),
+    );
 }
 
 /** Whole days from today to `date` (`YYYY-MM-DD`), both in Eastern time. */
