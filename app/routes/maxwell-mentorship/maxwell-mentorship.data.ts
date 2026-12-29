@@ -1,7 +1,8 @@
+import { ROCK_PUBLIC_SITE_ORIGIN } from '~/lib/rock-config';
+
 export const REGISTER_ANCHOR = '#register';
 
-/** TODO: replace with the registration form URL. Until then the final button only links to its own section. */
-export const REGISTRATION_URL: string = REGISTER_ANCHOR;
+export const REGISTRATION_URL = `${ROCK_PUBLIC_SITE_ORIGIN}/Registration?RegistrationInstanceId=1671`;
 
 export const IMAGE_BASE = '/assets/images/maxwell-mentorship';
 
