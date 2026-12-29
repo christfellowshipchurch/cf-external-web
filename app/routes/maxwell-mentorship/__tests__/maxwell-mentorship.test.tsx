@@ -49,6 +49,21 @@ describe('maxwell-mentorship', () => {
     },
   );
 
+  it('says Roundtable proceeds support next-generation leadership, including CFSEU', () => {
+    const { container } = renderPage();
+    const impact = screen
+      .getByRole('heading', { name: 'Your participation makes an impact' })
+      .closest('section');
+
+    expect(impact).toHaveTextContent('100%');
+    expect(impact).toHaveTextContent(
+      'of the proceeds from The Maxwell Mentorship Roundtable go toward raising up the next generation of leaders to impact our world for Jesus. These funds will support a range of education and next-generation leadership initiatives, including Christ Fellowship Southeastern University.',
+    );
+    expect(container).not.toHaveTextContent(
+      'of the funds for the mentoring will go toward supporting Christ Fellowship Southeastern University',
+    );
+  });
+
   it('sends the header and hero buttons to the fee section, whose button opens registration', () => {
     const { container } = renderPage();
     const hrefs = screen
