@@ -22,6 +22,7 @@ import { MenuLink } from './types';
 import { getLatestMessageFeaturedUrl } from './get-latest-message-featured-url';
 import { SiteBanner } from '../site-banner';
 import { RootLoaderData } from '~/routes/navbar/loader';
+import type { LoaderReturnType as ClassSingleLoaderData } from '~/routes/class-finder/class-single/loader';
 import type { LoaderReturnType as ClassFinderLoaderData } from '~/routes/class-finder/finder/loader';
 import type { LoaderReturnType as GroupFinderLoaderData } from '~/routes/group-finder/loader';
 import { WatchLiveButton } from './watch-live';
@@ -70,7 +71,13 @@ export function Navbar() {
   const classFinderData = useRouteLoaderData('routes/class-finder') as
     | Pick<ClassFinderLoaderData, 'groupFinderV2'>
     | undefined;
-  const isHiddenBelow900 = classFinderData?.groupFinderV2 === true;
+  // The class page too (CFDP-4699), but its not-found message needs the navbar.
+  const classSingleData = useRouteLoaderData('routes/class-finder_.$path') as
+    | Pick<ClassSingleLoaderData, 'groupFinderV2' | 'classHit'>
+    | undefined;
+  const isHiddenBelow900 =
+    classFinderData?.groupFinderV2 === true ||
+    (classSingleData?.groupFinderV2 === true && !!classSingleData.classHit);
 
   // Click outside detection to close dropdowns
   useEffect(() => {

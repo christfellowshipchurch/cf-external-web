@@ -16,13 +16,18 @@ import {
   CLASS_WORKSHOP_ATTRIBUTE_KEY,
 } from '../constants';
 import { getClassAlgoliaIndexes } from '../v2/class-algolia-indexes.server';
+import { type ClassFacts, getClassFacts } from '../v2/class-facts';
 import { filterScheduledClassSessions } from '../class-session.utils';
 import {
+  CLASS_SINGLE_UPCOMING_MAX_HITS,
   buildClassSingleGroupsSearchParams,
   buildClassSingleHeroSearchParams,
   buildClassSingleUpcomingSearchParams,
 } from './components/build-class-single-algolia-search';
-import { parseClassSingleUrlState } from './class-single-url-state';
+import {
+  classSingleEmptyState,
+  parseClassSingleUrlState,
+} from './class-single-url-state';
 
 export type LoaderReturnType = {
   ALGOLIA_APP_ID: string;
@@ -50,6 +55,14 @@ export type LoaderReturnType = {
   classDefinedValueGuid: string;
   /** Groups Finder 2.0 flag; renders the new class pages when true. */
   groupFinderV2: boolean;
+  /** The rest is only filled in with the flag on (CFDP-4699). */
+  isWorkshop: boolean;
+  classTopic: string;
+  /**
+   * Worked out from every session, whatever filters the URL has. Null when the
+   * index has none; undefined when we couldn't read it (or the flag is off).
+   */
+  classFacts?: ClassFacts | null;
 };
 
 /**
@@ -112,6 +125,7 @@ export async function loader({ params, request }: LoaderFunctionArgs) {
   let onDemandUrl = '';
   let rockTitle = '';
   let rockSummary = '';
+  let rockTopic = '';
   let rockCoverImageUri = '';
   let isInterestEnabled = false;
   let isWorkshop = false;
@@ -135,6 +149,8 @@ export async function loader({ params, request }: LoaderFunctionArgs) {
       onDemandUrl = rockStringAttr(classData, 'onDemandSignUpLink');
       rockTitle = classData.value?.trim() ?? '';
       rockSummary = classData.description?.trim() ?? '';
+      rockTopic =
+        classData.attributeValues?.classTopic?.valueFormatted?.trim() ?? '';
       const imageGuid = rockStringAttr(classData, 'image');
       rockCoverImageUri = imageGuid ? createImageUrlFromGuid(imageGuid) : '';
       isInterestEnabled = rockBoolAttr(
@@ -151,6 +167,7 @@ export async function loader({ params, request }: LoaderFunctionArgs) {
   let classHit: ClassHitType | null = null;
   let upcomingHits: ClassHitType[] = [];
   let groupHits: GroupType[] = [];
+  let classFacts: ClassFacts | null | undefined;
 
   const url = new URL(request.url);
 
@@ -168,13 +185,26 @@ export async function loader({ params, request }: LoaderFunctionArgs) {
     const { indexName: heroIndex, ...heroParams } = heroBuilt;
     const heroRes = await client.searchSingleIndex({
       indexName: heroIndex,
-      searchParams: heroParams,
+      // 2.0 sums up the class from all its sessions, not just the first.
+      searchParams: groupFinderV2
+        ? { ...heroParams, hitsPerPage: CLASS_SINGLE_UPCOMING_MAX_HITS }
+        : heroParams,
     });
 
     const firstHit = heroRes.hits?.[0];
-    if (firstHit) {
-      classHit = firstHit as unknown as ClassHitType;
-      const classType = classHit.classType?.trim() ?? '';
+    if (firstHit) classHit = firstHit as unknown as ClassHitType;
+    if (groupFinderV2) {
+      classFacts =
+        getClassFacts((heroRes.hits ?? []) as unknown as ClassHitType[])[0] ??
+        null;
+    }
+
+    if (firstHit || groupFinderV2) {
+      // A class with no sessions can still have groups. 2.0 finds them by the
+      // class name in Rock, which is what the groups' `classType` holds.
+      const classType = classHit
+        ? (classHit.classType?.trim() ?? '')
+        : rockTitle;
 
       if (classType) {
         // The class type from the hero hit is the canonical value used to scope
@@ -186,7 +216,8 @@ export async function loader({ params, request }: LoaderFunctionArgs) {
           algoliaIndexes.classes,
         );
         const groupsBuilt = buildClassSingleGroupsSearchParams(
-          urlState,
+          // In 2.0 the session filters don't change Join a Group.
+          groupFinderV2 ? classSingleEmptyState : urlState,
           classType,
           algoliaIndexes.groups,
         );
@@ -264,8 +295,14 @@ export async function loader({ params, request }: LoaderFunctionArgs) {
   // the hero image. Title still falls back to the Algolia hit. `classType` stays
   // Algolia-driven since it scopes the session/group searches above.
   const heroTitle = rockTitle || classHit?.classType || '';
-  const heroSummary = rockSummary;
-  const heroCoverImageUri = rockCoverImageUri;
+  // In 2.0, a class we have no Rock record for (or couldn't read) uses the index.
+  const useIndexContent = groupFinderV2 && !rockTitle;
+  const heroSummary = useIndexContent
+    ? (classHit?.summary?.trim() ?? '')
+    : rockSummary;
+  const heroCoverImageUri = useIndexContent
+    ? (classHit?.coverImage?.sources?.[0]?.uri ?? '')
+    : rockCoverImageUri;
 
   return {
     // Include the browser search credentials so hydrated filter changes can go
@@ -286,5 +323,9 @@ export async function loader({ params, request }: LoaderFunctionArgs) {
     isInterestEnabled,
     classDefinedValueGuid,
     groupFinderV2,
+    isWorkshop: groupFinderV2 && (isWorkshop || !!classFacts?.isWorkshop),
+    // Rock first: a session can have a wrong topic ("Spanish").
+    classTopic: groupFinderV2 ? rockTopic || classHit?.topic || '' : '',
+    classFacts,
   };
 }

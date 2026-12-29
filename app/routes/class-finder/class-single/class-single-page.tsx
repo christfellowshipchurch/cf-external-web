@@ -32,7 +32,7 @@ function buildClassSingleHeroDescriptionHtml(summary: string): string {
   );
 }
 
-const ClassNotFound = () => {
+export const ClassNotFound = () => {
   return (
     <div className='flex flex-col items-center gap-6 py-20'>
       <h2 className='text-2xl font-bold text-center'>Class Not Found</h2>

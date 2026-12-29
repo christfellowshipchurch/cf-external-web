@@ -260,3 +260,130 @@ describe('class-single loader — workshops launch with Groups Finder 2.0', () =
     expect(result.heroSummary).toBe('About it');
   });
 });
+
+describe('class-single loader — 2.0 class page', () => {
+  const session = (overrides: Record<string, unknown>) => ({
+    objectID: '1',
+    pathName: 'celebrate-recovery',
+    classType: 'Celebrate Recovery',
+    summary: 'From the index',
+    coverImage: { sources: [{ uri: 'https://cdn/index.jpg' }] },
+    campus: 'Jupiter',
+    topic: 'Spanish',
+    language: 'Spanish',
+    format: 'In Person',
+    // Eastern dates with the year, far enough out to stay upcoming.
+    schedule: 'Once Sunday at 1:00 PM',
+    startDateTime: '2099-01-04T13:00:00',
+    endDateTime: '2099-01-04T14:00:00',
+    ...overrides,
+  });
+  const rockClass = {
+    value: "Don't Doubt",
+    description: 'From Rock',
+    attributeValues: {
+      classTopic: { value: 'topic-guid', valueFormatted: 'Care & Recovery' },
+    },
+  };
+  const searches = () =>
+    searchSingleIndex.mock.calls.map(([{ indexName, searchParams }]) => ({
+      index: String(indexName).replace(/^.*_/, ''),
+      ...searchParams,
+    }));
+
+  beforeEach(() => {
+    vi.stubEnv('GROUP_FINDER_V2', 'true');
+  });
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it('sums up every session, whatever session filters the URL has', async () => {
+    mockFetchClass.mockResolvedValueOnce(rockClass);
+    searchSingleIndex.mockResolvedValueOnce({
+      hits: [
+        session({}),
+        session({ objectID: '2', campus: 'Stuart', language: 'English' }),
+      ],
+    });
+
+    const result = await loader(
+      makeParams('celebrate-recovery', '?campus=Jupiter'),
+    );
+
+    expect(result.classFacts).toMatchObject({
+      campusCount: 2,
+      languages: ['English', 'Español'],
+    });
+    // A mislabeled session doesn't change the class's topic.
+    expect(result.classTopic).toBe('Care & Recovery');
+    const [, sessions, groups] = searches();
+    expect(sessions.facetFilters).toEqual([['campus:"Jupiter"']]);
+    expect(groups).toMatchObject({
+      index: 'groups',
+      filters: 'classType:"Celebrate Recovery"',
+    });
+  });
+
+  it('finds groups for a class with no sessions', async () => {
+    mockFetchClass.mockResolvedValueOnce(rockClass);
+    searchSingleIndex.mockImplementation(async ({ indexName }) => ({
+      hits: indexName.endsWith('groups') ? [{ objectID: 'g1' }] : [],
+    }));
+
+    const result = await loader(makeParams('dont-doubt'));
+
+    expect(result.groupHits).toEqual([{ objectID: 'g1' }]);
+    expect(searches().at(-1)?.filters).toBe('classType:"Don\'t Doubt"');
+    expect(result.classFacts).toBeNull();
+  });
+
+  it('uses the index for a class Rock has no record of', async () => {
+    mockFetchClass.mockResolvedValueOnce([]);
+    searchSingleIndex.mockResolvedValueOnce({
+      hits: [session({ topic: 'Relationships', isWorkshop: true })],
+    });
+
+    expect(await loader(makeParams('celebrate-recovery'))).toMatchObject({
+      heroSummary: 'From the index',
+      heroCoverImageUri: 'https://cdn/index.jpg',
+      classTopic: 'Relationships',
+      isWorkshop: true,
+    });
+  });
+
+  it('still shows the class when the index cannot be read', async () => {
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      mockFetchClass.mockResolvedValueOnce(rockClass);
+      searchSingleIndex.mockRejectedValue(new Error('Algolia is down'));
+
+      const result = await loader(makeParams('dont-doubt'));
+
+      expect(result.heroSummary).toBe('From Rock');
+      expect(result.classFacts).toBeUndefined();
+    } finally {
+      errorSpy.mockRestore();
+    }
+  });
+
+  it('leaves the searches alone with the flag off', async () => {
+    vi.stubEnv('GROUP_FINDER_V2', 'false');
+    mockFetchClass.mockResolvedValueOnce(rockClass);
+    searchSingleIndex.mockResolvedValueOnce({ hits: [session({})] });
+
+    const result = await loader(
+      makeParams('celebrate-recovery', '?campus=Jupiter'),
+    );
+
+    const [hero, sessions, groups] = searches();
+    expect(hero.hitsPerPage).toBe(1);
+    expect(sessions.facetFilters).toEqual([['campus:"Jupiter"']]);
+    // Today's Join a Group follows the session filters.
+    expect(groups.filters).toBe(
+      'classType:"Celebrate Recovery" AND campusName:"Jupiter"',
+    );
+    expect(result).toMatchObject({ classTopic: '', isWorkshop: false });
+    expect(result.classFacts).toBeUndefined();
+  });
+});
