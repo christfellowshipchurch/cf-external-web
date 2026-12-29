@@ -36,9 +36,11 @@ export function Impact() {
           100%
         </p>
         <p className='max-w-[560px] text-[22px] font-semibold leading-normal'>
-          of the funds for the mentoring will go toward supporting Christ
-          Fellowship Southeastern University as we raise up the next generation
-          of leaders to impact our world for Jesus.
+          of the proceeds from The Maxwell Mentorship Roundtable go toward
+          raising up the next generation of leaders to impact our world for
+          Jesus. These funds will support a range of education and
+          next-generation leadership initiatives, including Christ Fellowship
+          Southeastern University.
         </p>
       </div>
       <div className='flex min-w-0 flex-[1_1_380px] items-center p-6 md:py-10 md:pr-12'>
