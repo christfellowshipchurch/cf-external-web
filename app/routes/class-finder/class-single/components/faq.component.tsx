@@ -2,7 +2,7 @@ import { HelpMeFindAGroupModal } from '~/components/modals';
 import { Button } from '~/primitives/button/button.primitive';
 import { FinderSingleFAQ } from '~/routes/group-single/components/faq.component';
 
-const faqData = [
+export const faqData = [
   {
     question: 'What Are Classes?',
     answer:
