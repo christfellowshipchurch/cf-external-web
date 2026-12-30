@@ -1,7 +1,8 @@
 # Groups and Classes Dashboard 2.0 (CFDP-4235)
 
 The groups team changes what the website's Group Finder shows from one Rock
-page, without a code change. This covers groups only; classes come later.
+page, without a code change. Its Class Finder section holds one setting so far,
+the pinned Journey card (CFDP-4711).
 
 ## The Rock page
 
@@ -9,8 +10,8 @@ page, without a code change. This covers groups only; classes come later.
   to the old Groups Dashboard (2637), which stays as it is. Display in Nav:
   Never. Set page security for the groups team before pointing them at it.
 - One HTML Content block (14090) in the Main zone, under a **Group Finder**
-  heading with Filter Settings and Other Settings sections, so a Classes
-  section can sit beside it later. Its Lava is copied in
+  heading with Filter Settings and Other Settings sections, then a **Class
+  Finder** heading. Its Lava is copied in
   [`group-finder-dashboard-block.lava`](group-finder-dashboard-block.lava);
   Rock is the source of truth, so update the copy when you change the block.
 - The RockNextGen theme hides icons inside `.panel-title`, so each box's icon
@@ -26,12 +27,13 @@ All reads are Rock v2 defined value searches with `TTL.SHORT` (5 minutes),
 so a change shows on the website within about 5 minutes. Ids are in
 `app/lib/rock-config.ts` (`DefinedTypeIds`, `DefinedValueGuids`).
 
-| Rock                                                                                                                                            | Site                                                               | Code                                                                              |
-| ----------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ | --------------------------------------------------------------------------------- |
-| Defined type 657 Group Finder Settings, value "Remind Me Form" (Guid `c2a497ad-…`). Active, plus optional Show From / Show Until (Eastern time) | Notify me / Remind me on `/group-finder` (v1 and v2) and `/groups` | `isGroupsRemindMeFormOn` in `app/lib/.server/group-finder-settings.ts`            |
-| Defined type 629 Group Topics: Active, Order, `TopicCategory`, `SpanishLabel`                                                                   | 2.0 Interests filter, grouped into categories                      | `fetchGroupFilterLists` in `app/routes/group-finder/group-filter-lists.server.ts` |
-| Defined type 629 Group Topics: `IsPracticeTag`                                                                                                  | Topics that never show ✕ on a 2.0 card                             | `fetchPracticeTags` in `app/routes/group-finder/practice-tags.server.ts`          |
-| Defined type 626 Meet People Who: Active, Order, `FilterLabel`, `SpanishLabel`                                                                  | 2.0 "Meet people who are" filter                                   | `fetchGroupFilterLists`                                                           |
+| Rock                                                                                                                                            | Site                                                                                                          | Code                                                                              |
+| ----------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| Defined type 657 Group Finder Settings, value "Remind Me Form" (Guid `c2a497ad-…`). Active, plus optional Show From / Show Until (Eastern time) | Notify me / Remind me on `/group-finder` (v1 and v2) and `/groups`                                            | `isGroupsRemindMeFormOn` in `app/lib/.server/group-finder-settings.ts`            |
+| Defined type 657 Group Finder Settings, value "Journey Card" (Guid `cfd010b2-…`). Active, plus optional Show From / Show Until (Eastern time)   | The pinned Journey card on the 2.0 `/class-finder` only; the finder's own search and filter rules still apply | `isJourneyCardOn` in `app/lib/.server/group-finder-settings.ts`                   |
+| Defined type 629 Group Topics: Active, Order, `TopicCategory`, `SpanishLabel`                                                                   | 2.0 Interests filter, grouped into categories                                                                 | `fetchGroupFilterLists` in `app/routes/group-finder/group-filter-lists.server.ts` |
+| Defined type 629 Group Topics: `IsPracticeTag`                                                                                                  | Topics that never show ✕ on a 2.0 card                                                                        | `fetchPracticeTags` in `app/routes/group-finder/practice-tags.server.ts`          |
+| Defined type 626 Meet People Who: Active, Order, `FilterLabel`, `SpanishLabel`                                                                  | 2.0 "Meet people who are" filter                                                                              | `fetchGroupFilterLists`                                                           |
 
 Rules the groups team should know:
 
@@ -47,6 +49,9 @@ Rules the groups team should know:
 ## Fallbacks
 
 - Remind Me is hidden if Rock can't be read or the value is missing.
+- The Journey card does the opposite: it shows if Rock can't be read, takes over
+  3 seconds, or the value is missing. With `GROUP_FINDER_V2` off, the site
+  doesn't read it.
 - Each filter list falls back to its code list (`TOPIC_BANDS`,
   `PEOPLE_WHO_ARE_OPTIONS` in `v2/group-filter-options.ts`) on its own when
   Rock fails, its attribute is deleted, or no value is set up. With

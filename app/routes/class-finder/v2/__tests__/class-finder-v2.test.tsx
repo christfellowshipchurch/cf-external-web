@@ -36,6 +36,7 @@ const { search, loaderData } = vi.hoisted(() => ({
       { campus: 'Boca Raton', startsAt: '2027-01-03T09:00' },
       { campus: 'Jupiter', startsAt: '2027-01-10T10:30' },
     ],
+    isJourneyCardOn: true,
     now: '2026-12-23T17:00:00.000Z',
   },
 }));
@@ -298,6 +299,24 @@ describe('Classes and Workshops page (CFDP-4696)', () => {
     expect(screen.queryByText('No classes match yet')).not.toBeInTheDocument();
     expect(screen.queryByText('0 results')).not.toBeInTheDocument();
   });
+
+  it.each([
+    ['', '2 results'],
+    ['?q=journey', 'No classes match yet'],
+    ['?topic=Spiritual+Growth', 'No classes match yet'],
+  ])(
+    'leaves out The Journey for "%s" when staff turn it off',
+    async (search, text) => {
+      loaderData.isJourneyCardOn = false;
+      try {
+        renderPage(`/class-finder${search}`);
+        expect(await screen.findByText(text)).toBeInTheDocument();
+        expect(screen.queryByText('Start here')).not.toBeInTheDocument();
+      } finally {
+        loaderData.isJourneyCardOn = true;
+      }
+    },
+  );
 
   it('hides The Journey when a time commitment is picked', async () => {
     renderPage('/class-finder?topic=Spiritual+Growth&time=workshop');
