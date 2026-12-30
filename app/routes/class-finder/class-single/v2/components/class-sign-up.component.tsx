@@ -1,8 +1,7 @@
-import { GroupConnectModal } from '~/components/modals/group-connect/group-connect-modal';
 import { cn } from '~/lib/utils';
-import type { ButtonProps } from '~/primitives/button/button.primitive';
 
 import type { ClassSession } from '../class-sessions';
+import { useClassSignUp } from './class-sign-up-sheet.component';
 
 export const OCEAN_BUTTON =
   'flex items-center justify-center rounded-full bg-ocean font-bold leading-[1.2] text-white transition-colors hover:bg-navy';
@@ -13,25 +12,7 @@ const SIZES = {
   large: cn(OCEAN_BUTTON, 'h-[50px] w-full px-6 text-base'),
 };
 
-/** Open the form. `GroupConnectModal` sends its own look; these have the design's. */
-const BUTTONS = {
-  small: ({
-    intent: _intent,
-    className: _className,
-    ...props
-  }: ButtonProps) => (
-    <button {...props} type='button' className={SIZES.small} />
-  ),
-  large: ({
-    intent: _intent,
-    className: _className,
-    ...props
-  }: ButtonProps) => (
-    <button {...props} type='button' className={SIZES.large} />
-  ),
-};
-
-/** Today's sign-up, until CFDP-4702 replaces the form. */
+/** Opens our form, or the session's own registration page. */
 export function ClassSignUp({
   session,
   place,
@@ -41,7 +22,8 @@ export function ClassSignUp({
   place: string;
   size?: keyof typeof SIZES;
 }) {
-  const { registrationUrl, groupId, campus, when } = session;
+  const openSignUp = useClassSignUp();
+  const { registrationUrl, groupId, when } = session;
   // Says which session, for people who hear the buttons one by one.
   const label = (
     <>
@@ -65,11 +47,13 @@ export function ClassSignUp({
   }
   if (!groupId) return null;
   return (
-    <GroupConnectModal
-      groupId={String(groupId)}
-      campus={campus}
-      triggerChildren={label}
-      ModalButton={BUTTONS[size]}
-    />
+    <button
+      type='button'
+      aria-haspopup='dialog'
+      onClick={(event) => openSignUp(session, event.currentTarget)}
+      className={SIZES[size]}
+    >
+      {label}
+    </button>
   );
 }

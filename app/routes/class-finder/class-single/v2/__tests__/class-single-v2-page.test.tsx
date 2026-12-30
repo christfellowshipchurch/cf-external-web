@@ -1,6 +1,10 @@
 import { cleanup } from '@testing-library/react';
 import { act } from 'react';
-import { createRoutesStub, useLocation } from 'react-router';
+import {
+  type ActionFunctionArgs,
+  createRoutesStub,
+  useLocation,
+} from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { render, screen, userEvent, within } from '~/test-utils/render';
@@ -53,11 +57,14 @@ const campuses = [
 ];
 
 let routerLocation: ReturnType<typeof useLocation>;
+/** While true, loading the page's data again fails. */
+let isOffline = false;
 
 async function renderPage(
   overrides: Record<string, unknown> = {},
   state?: unknown,
   search = '',
+  action?: (args: ActionFunctionArgs) => unknown,
 ) {
   const loaderData = {
     classHit: { classType: 'My God, My Money' },
@@ -77,6 +84,7 @@ async function renderPage(
     isInterestEnabled: false,
     classDefinedValueGuid: '',
     groupFinderV2: true,
+    formStartedAt: 1767000000000,
     ...overrides,
   } as unknown as LoaderReturnType;
   const Stub = createRoutesStub([
@@ -86,7 +94,11 @@ async function renderPage(
         routerLocation = useLocation();
         return <ClassSingleV2Page />;
       },
-      loader: () => loaderData,
+      loader: () => {
+        if (isOffline) throw new TypeError('Failed to fetch');
+        return loaderData;
+      },
+      action,
       HydrateFallback: () => null,
     },
   ]);
@@ -103,6 +115,7 @@ async function renderPage(
 /** Reports where the session box is, as the browser does on scroll. */
 let moveBox: (entry: object) => void = () => {};
 beforeEach(() => {
+  isOffline = false;
   vi.stubGlobal(
     'IntersectionObserver',
     class {
@@ -494,5 +507,178 @@ describe('phone sign-up bar', () => {
   it('is not there without a session at the campus', async () => {
     await renderPage({ sessions, savedCampus: 'Okeechobee' });
     expect(bar()).toBeNull();
+  });
+});
+
+describe('sign-up form', () => {
+  const FROM = '/class-finder?topic=Finances';
+  const typed = {
+    'First name': 'Jordan',
+    'Last name': 'Rivera',
+    Email: 'jordan@example.com',
+    'Mobile phone': '(561) 555-0123',
+  };
+  /** What each submission sent, in order. */
+  let sent: Record<string, unknown>[];
+  let answer: () => unknown;
+
+  beforeEach(() => {
+    sent = [];
+    answer = () => ({ success: true });
+    window.dataLayer = [];
+    vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+    window.dataLayer = [];
+  });
+
+  const openForm = async (overrides: Partial<ClassSession> = {}) => {
+    await renderPage(
+      { sessions: [session('1', { groupId: 42, ...overrides })] },
+      { fromClassFinder: FROM },
+      '',
+      async ({ request }) => {
+        sent.push(Object.fromEntries(await request.formData()));
+        return answer();
+      },
+    );
+    await userEvent.click(screen.getByRole('button', { name: /^Sign up/ }));
+    return within(screen.getByRole('dialog'));
+  };
+  const fillIn = async (form: ReturnType<typeof within>) => {
+    for (const [label, value] of Object.entries(typed)) {
+      await userEvent.type(form.getByLabelText(label), value);
+    }
+  };
+
+  it('shows what to fix and sends nothing', async () => {
+    const form = await openForm();
+    const submit = form.getByRole('button', { name: 'Sign up' });
+
+    await userEvent.click(submit);
+    expect(form.getByLabelText('First name')).toHaveFocus();
+    const messageOf = (label: string) => {
+      const input = form.getByLabelText(label);
+      return document.getElementById(
+        input.getAttribute('aria-describedby') ?? '',
+      )?.textContent;
+    };
+    expect(Object.keys(typed).map(messageOf)).toEqual([
+      'Add your first name.',
+      'Add your last name.',
+      'Add an email like name@email.com.',
+      'Enter a 10-digit number.',
+    ]);
+
+    await fillIn(form);
+    expect(Object.keys(typed).map(messageOf)).toEqual(Array(4).fill(undefined));
+
+    await userEvent.clear(form.getByLabelText('Mobile phone'));
+    await userEvent.type(form.getByLabelText('Mobile phone'), '123');
+    await userEvent.click(submit);
+    expect(messageOf('Mobile phone')).toBe('Enter a 10-digit number.');
+    expect(sent).toEqual([]);
+  });
+
+  it('signs up once for the chosen session, then confirms it', async () => {
+    let finish = () => {};
+    answer = () =>
+      new Promise((resolve) => {
+        finish = () => resolve({ success: true });
+      });
+    const form = await openForm();
+    expect(
+      form.getByRole('heading', { name: 'Sign up for My God, My Money' }),
+    ).toBeInTheDocument();
+    expect(form.getByText('Tue, Jan 5 · 6:30 PM')).toBeInTheDocument();
+    await fillIn(form);
+    await userEvent.dblClick(form.getByRole('button', { name: 'Sign up' }));
+    // Closing mid-send would lose the confirmation.
+    await userEvent.keyboard('{Escape}');
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    finish();
+
+    expect(
+      await screen.findByRole('heading', { name: 'You’re signed up!' }),
+    ).toHaveFocus();
+    expect(sent).toEqual([
+      expect.objectContaining({
+        groupId: '42',
+        campus: 'Jupiter',
+        firstName: 'Jordan',
+        lastName: 'Rivera',
+        email: 'jordan@example.com',
+        phoneNumber: '(561) 555-0123',
+        // Without it the server takes the visitor for a bot.
+        formStartedAt: '1767000000000',
+      }),
+    ]);
+    expect(screen.getByText(/^See you Tue, Jan 5 for/)).toBeInTheDocument();
+    expect(screen.getByText('6:30 PM · Jupiter')).toBeInTheDocument();
+    expect(
+      screen.getByRole('link', { name: 'Back to Classes and Workshops' }),
+    ).toHaveAttribute('href', FROM);
+    // The exact events, so nothing the person typed can slip in.
+    const event = {
+      form_id: 'group_signup',
+      form_name: 'Group/Class Signup',
+    };
+    expect(window.dataLayer).toEqual([
+      { event: 'form_start', ...event },
+      { event: 'form_complete', ...event },
+    ]);
+  });
+
+  it('keeps what was typed when the sign-up fails, and can try again', async () => {
+    answer = () => ({ error: 'Rock is down' });
+    const form = await openForm();
+    await fillIn(form);
+    await userEvent.click(form.getByRole('button', { name: 'Sign up' }));
+
+    expect(await form.findByRole('alert')).toHaveTextContent(
+      'Something went wrong. Please try again.',
+    );
+    for (const [label, value] of Object.entries(typed)) {
+      expect(form.getByLabelText(label)).toHaveValue(value);
+    }
+
+    answer = () => ({ success: true });
+    await userEvent.click(form.getByRole('button', { name: 'Sign up' }));
+    expect(
+      await screen.findByRole('heading', { name: 'You’re signed up!' }),
+    ).toBeInTheDocument();
+    expect(sent).toHaveLength(2);
+  });
+
+  it('survives a connection that drops while signing up', async () => {
+    answer = () => {
+      isOffline = true;
+      return { error: 'Request failed' };
+    };
+    const form = await openForm();
+    await fillIn(form);
+    await userEvent.click(form.getByRole('button', { name: 'Sign up' }));
+
+    expect(await form.findByRole('alert')).toBeInTheDocument();
+    expect(form.getByLabelText('Email')).toHaveValue(typed.Email);
+
+    answer = () => ({ success: true });
+    await userEvent.click(form.getByRole('button', { name: 'Sign up' }));
+    expect(
+      await screen.findByRole('heading', { name: 'You’re signed up!' }),
+    ).toBeInTheDocument();
+  });
+
+  it("names no day when we can't tell when the class meets next", async () => {
+    const form = await openForm({ next: null, range: 'Jan 7 – Jun 17' });
+    expect(form.getByText('Jan 7 – Jun 17')).toBeInTheDocument();
+    await fillIn(form);
+    await userEvent.click(form.getByRole('button', { name: 'Sign up' }));
+
+    expect(await screen.findByText(/^See you at/)).toHaveTextContent(
+      'See you at My God, My Money.',
+    );
+    expect(screen.getByText('Jupiter')).toBeInTheDocument();
   });
 });
