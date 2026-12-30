@@ -9,6 +9,10 @@ vi.mock('~/lib/.server/error-types', () => ({
   AuthenticationError: class AuthenticationError extends Error {},
 }));
 
+vi.mock('../../v2/class-campuses.server', () => ({
+  fetchClassCampuses: vi.fn(async () => [{ name: 'Jupiter', geo: null }]),
+}));
+
 const searchSingleIndex = vi.fn().mockResolvedValue({ hits: [] });
 
 vi.mock('algoliasearch', () => ({
@@ -329,6 +333,27 @@ describe('class-single loader — 2.0 class page', () => {
     expect(groups).toMatchObject({
       index: 'groups',
       filters: 'classType:"Celebrate Recovery"',
+    });
+  });
+
+  it("sends the campuses and Rock's Summary for the on demand box", async () => {
+    mockFetchClass.mockResolvedValue({
+      ...rockClass,
+      attributeValues: {
+        summary: { value: ' At your own pace. ' },
+        onDemandSignUpLink: { value: 'https://example.com/on-demand' },
+      },
+    });
+
+    expect(await loader(makeParams('dont-doubt'))).toMatchObject({
+      campuses: [{ name: 'Jupiter', geo: null }],
+      onDemandSummary: 'At your own pace.',
+    });
+
+    vi.stubEnv('GROUP_FINDER_V2', 'false');
+    expect(await loader(makeParams('dont-doubt'))).toMatchObject({
+      campuses: [],
+      onDemandSummary: '',
     });
   });
 

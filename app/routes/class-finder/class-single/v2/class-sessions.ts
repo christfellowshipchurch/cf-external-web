@@ -7,9 +7,11 @@ import type { LatLng } from '~/routes/group-finder/v2/components/campus-control.
 import { isOnlineCampus } from '~/routes/group-finder/v2/group-campuses';
 
 import type { ClassHitType } from '../../types';
+import { getDateRange } from '../../v2/class-card-lines';
 import {
   type SessionRun,
   countMeetings,
+  getClassFacts,
   getOpenSessions,
   isOnlineSession,
 } from '../../v2/class-facts';
@@ -22,6 +24,13 @@ export type ClassSession = {
   when: string;
   /** "January 5 - December 28", or "January 24 & 31 · 2 Sundays" for a workshop. */
   dates: string;
+  /**
+   * Eastern start of its next meeting: `2027-01-05T18:30`, or just the date
+   * when the index has no time. Null when it's running but we can't tell.
+   */
+  next: string | null;
+  /** "Jan 7 – Jun 17", shown when `next` is null. */
+  range: string;
   /** Raw campus name, which the sign-up form needs. */
   campus: string;
   isOnline: boolean;
@@ -61,11 +70,11 @@ const languageLabel = (language: string | undefined) => {
   return normalize(label) === 'spanish' ? 'Español' : label;
 };
 
+const toIsoDate = (day: number) => new Date(day).toISOString().slice(0, 10);
+
 /** The weekday and date of a UTC-midnight day: ["Sunday", "January 24"]. */
 const dayParts = (day: number) =>
-  formatSessionDateHeading(new Date(day).toISOString().slice(0, 10)).split(
-    ', ',
-  );
+  formatSessionDateHeading(toIsoDate(day)).split(', ');
 
 function getWhen({ schedule }: ClassHitType, run: SessionRun): string {
   // "Every other Wednesday at 7:00 PM" says more than the weekday does.
@@ -107,8 +116,17 @@ function getDates(
 export function getClassSessions(
   hits: ClassHitType[],
   isWorkshop: boolean,
-  now?: Date,
+  now: Date = new Date(),
 ): ClassSession[] {
+  // The finder's cards use these too, so both show the same next date.
+  const nextById = new Map(
+    getClassFacts(hits, now).flatMap(({ meetings }) =>
+      meetings.map(({ session, date, time }) => [
+        session.objectID,
+        date && time ? `${date}T${time}` : date,
+      ]),
+    ),
+  );
   return getOpenSessions(hits, now).map(({ session, run }) => {
     const isOnline = isOnlineSession(session);
     const { lat, lng } = session._geoloc ?? {};
@@ -116,6 +134,8 @@ export function getClassSessions(
       id: session.objectID,
       when: getWhen(session, run),
       dates: getDates(session, run, isWorkshop),
+      next: nextById.get(session.objectID) ?? null,
+      range: getDateRange(toIsoDate(run.start), toIsoDate(run.end)),
       campus: session.campus?.trim() ?? '',
       isOnline,
       geo: !isOnline && lat && lng ? { lat, lng } : null,

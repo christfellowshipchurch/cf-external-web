@@ -1,5 +1,10 @@
-import { useState } from 'react';
-import { Link, useLoaderData, useLocation } from 'react-router';
+import { useEffect, useRef, useState } from 'react';
+import {
+  Link,
+  useLoaderData,
+  useLocation,
+  useSearchParams,
+} from 'react-router';
 
 import { VideoModal } from '~/components/modals/video-modal';
 import type { icons } from '~/lib/icons';
@@ -7,17 +12,34 @@ import { cn } from '~/lib/utils';
 import { toPublicRockUrl } from '~/lib/rock-config';
 import type { ButtonProps } from '~/primitives/button/button.primitive';
 import Icon from '~/primitives/icon';
+import type { LatLng } from '~/routes/group-finder/v2/components/campus-control.component';
 import { useShareGroup } from '~/routes/group-single/v2/use-share-group';
 
 import { getClassFinderBackUrl } from '../../class-finder-back-url';
+import { saveCampus } from '../../v2/saved-campus';
 import { ClassNotFound } from '../class-single-page';
-import { ClassSingleInterestBanner } from '../components/class-single-interest-banner.component';
+import {
+  CLASS_SINGLE_FILTER_PARAMS,
+  parseClassSingleUrlState,
+} from '../class-single-url-state';
 import OnDemandCard from '../components/on-demand-card.component';
 import type { LoaderReturnType } from '../loader';
+import {
+  getBoxCampuses,
+  getSessionBox,
+  getStartingCampus,
+} from './class-session-box';
+import {
+  NO_SESSION_FILTERS,
+  type SessionFilters,
+  getStartingFilters,
+} from './class-sessions';
 import { type ClassSummaryItem, getClassSummary } from './class-summary';
 import { ClassFAQV2 } from './components/class-faq-v2.component';
 import { ClassGroups } from './components/class-groups.component';
+import { ClassSessionBox } from './components/class-session-box.component';
 import { ClassSessionList } from './components/class-session-list.component';
+import { ClassSignUpBar } from './components/class-sign-up-bar.component';
 
 const EYEBROW =
   'text-[13px] font-extrabold uppercase leading-[1.2] tracking-[0.8px]';
@@ -85,6 +107,15 @@ function ClassSummaryBox({ items }: { items: ClassSummaryItem[] }) {
   );
 }
 
+/** The location shared in the finder, which its class cards pass along. */
+function readSharedLocation(state: unknown): LatLng | null {
+  const location = (state as { location?: Partial<LatLng> | null } | null)
+    ?.location;
+  return typeof location?.lat === 'number' && typeof location.lng === 'number'
+    ? { lat: location.lat, lng: location.lng }
+    : null;
+}
+
 function ClassSingleV2Content() {
   const {
     heroTitle,
@@ -99,6 +130,8 @@ function ClassSingleV2Content() {
     classFacts,
     sessions,
     savedCampus,
+    campuses,
+    onDemandSummary,
     isInterestEnabled,
     classDefinedValueGuid,
   } = useLoaderData<LoaderReturnType>();
@@ -108,6 +141,68 @@ function ClassSingleV2Content() {
   const { share, copied } = useShareGroup(heroTitle);
   const shareLabel = copied ? 'Link copied' : 'Share';
   const hasPhotoArea = Boolean(heroCoverImageUri || classTrailer);
+
+  // The link and the cookie, which the server sees too, so nothing changes
+  // after the first paint.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [linkFilters] = useState(
+    () => parseClassSingleUrlState(searchParams).refinementList,
+  );
+  const boxCampuses = getBoxCampuses(campuses, sessions);
+  const [campus, setCampus] = useState(() =>
+    getStartingCampus(boxCampuses, linkFilters?.campus, savedCampus),
+  );
+  const [sessionFilters, setSessionFilters] = useState(() =>
+    getStartingFilters(sessions, linkFilters, savedCampus),
+  );
+  // After the first paint: the server can't see this state when a page reloads.
+  const [location, setLocation] = useState<LatLng | null>(null);
+  useEffect(
+    () => setLocation((current) => current ?? readSharedLocation(state)),
+    [state],
+  );
+
+  const box = getSessionBox({
+    sessions,
+    // Null means the index has no sessions for the class.
+    availability: classFacts === null ? 'none' : classFacts?.availability,
+    hasOnDemandLink: Boolean(onDemandUrl),
+    campus,
+    campuses: boxCampuses,
+    location,
+  });
+  const boxRef = useRef<HTMLElement>(null);
+
+  // Goes up with every choice, so a slow location can't undo a newer one.
+  const choiceCount = useRef(0);
+  const changeFilters = (filters: SessionFilters) => {
+    choiceCount.current += 1;
+    setSessionFilters(filters);
+  };
+
+  const changeCampus = (name: string) => {
+    setCampus(name);
+    saveCampus(name);
+    // All campuses when the class doesn't meet there.
+    changeFilters(getStartingFilters(sessions, {}, name));
+    // On a reload, the link's filters would win over the campus just picked.
+    if (CLASS_SINGLE_FILTER_PARAMS.some((param) => searchParams.has(param))) {
+      setSearchParams(
+        (params) => {
+          CLASS_SINGLE_FILTER_PARAMS.forEach((param) => params.delete(param));
+          return params;
+        },
+        { replace: true, preventScrollReset: true, state },
+      );
+    }
+  };
+
+  const seeSessions = (format: 'all' | 'online') => {
+    changeFilters({ ...NO_SESSION_FILTERS, format });
+    const list = document.getElementById('sessions');
+    list?.scrollIntoView();
+    list?.focus({ preventScroll: true });
+  };
 
   return (
     <div className='flex flex-col bg-white text-[#0b2e44]'>
@@ -222,6 +317,28 @@ function ClassSingleV2Content() {
                   })}
                 />
               </div>
+              {box ? (
+                <div className='mt-3.5'>
+                  <ClassSessionBox
+                    ref={boxRef}
+                    box={box}
+                    sessionCount={sessions.length}
+                    isWorkshop={isWorkshop}
+                    campus={campus}
+                    campuses={boxCampuses}
+                    onCampusChange={changeCampus}
+                    location={location}
+                    onLocationChange={setLocation}
+                    choiceCount={choiceCount}
+                    onSeeSessions={seeSessions}
+                    onDemandUrl={toPublicRockUrl(onDemandUrl)}
+                    onDemandSummary={onDemandSummary}
+                    isInterestEnabled={isInterestEnabled}
+                    classValueGuid={classDefinedValueGuid}
+                    finderUrl={backUrl}
+                  />
+                </div>
+              ) : null}
             </div>
           </div>
         </div>
@@ -230,17 +347,14 @@ function ClassSingleV2Content() {
       {sessions.length > 0 ? (
         <ClassSessionList
           sessions={sessions}
-          savedCampus={savedCampus}
+          filters={sessionFilters}
+          onFiltersChange={changeFilters}
+          location={location}
           isWorkshop={isWorkshop}
         />
       ) : null}
-      {/* Today's banner and on demand card, until CFDP-4700's session box. */}
-      {sessions.length === 0 &&
-      classFacts !== undefined &&
-      isInterestEnabled ? (
-        <ClassSingleInterestBanner classValueGuid={classDefinedValueGuid} />
-      ) : null}
-      {onDemandUrl ? (
+      {/* Today's card, until the team decides how to show a class that has both. */}
+      {sessions.length > 0 && onDemandUrl ? (
         <section className='bg-[#f3f6f9] px-4 py-8 min-[900px]:px-12 min-[900px]:py-[72px]'>
           <div className='mx-auto flex max-w-[1240px] flex-col gap-4'>
             <h2 className='text-2xl font-extrabold leading-[1.4]'>
@@ -256,13 +370,16 @@ function ClassSingleV2Content() {
       ) : null}
       <ClassGroups groups={groupHits} />
       <ClassFAQV2 isWorkshop={isWorkshop} finderUrl={backUrl} />
+      {box?.kind === 'at-campus' ? (
+        <ClassSignUpBar session={box.session} boxRef={boxRef} />
+      ) : null}
     </div>
   );
 }
 
 /**
- * Class page for classes and workshops (CFDP-4699). CFDP-4700 adds the session
- * box under the summary.
+ * Class page for classes and workshops (CFDP-4699), with the session box and
+ * phone sign-up bar (CFDP-4700).
  */
 export function ClassSingleV2Page() {
   const { classHit, classUrl } = useLoaderData<LoaderReturnType>();

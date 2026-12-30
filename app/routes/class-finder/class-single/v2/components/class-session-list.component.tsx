@@ -1,9 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { useLocation, useSearchParams } from 'react-router';
 
-import { GroupConnectModal } from '~/components/modals/group-connect/group-connect-modal';
 import { cn } from '~/lib/utils';
-import type { ButtonProps } from '~/primitives/button/button.primitive';
 import Icon from '~/primitives/icon';
 import {
   type LatLng,
@@ -12,7 +9,6 @@ import {
 } from '~/routes/group-finder/v2/components/campus-control.component';
 
 import { classCampusLabel } from '../../../v2/class-filter-chips';
-import { parseClassSingleUrlState } from '../../class-single-url-state';
 import {
   type ClassSession,
   type SessionFilters,
@@ -20,8 +16,9 @@ import {
   filterSessions,
   getSessionCampuses,
   getSessionLanguages,
-  getStartingFilters,
 } from '../class-sessions';
+import { ClassSignUp } from './class-sign-up.component';
+import { MenuSelect } from './menu-select.component';
 
 /** Sessions shown before "Show {n} more sessions". */
 const FIRST_SESSIONS = 4;
@@ -37,93 +34,6 @@ const FOCUS_RING =
 
 const sessionsLabel = (count: number) =>
   `${count} ${count === 1 ? 'session' : 'sessions'}`;
-
-/**
- * An invisible native menu over the design's own look, so phones open their own
- * picker. Its 16px text keeps iPhones from zooming in on it.
- */
-function MenuSelect({
-  label,
-  anyLabel,
-  value,
-  options,
-  onChange,
-  className,
-}: {
-  label: string;
-  /** The option for no filter. */
-  anyLabel: string;
-  value: string | null;
-  options: { value: string; label: string }[];
-  onChange: (value: string | null) => void;
-  className: string;
-}) {
-  return (
-    <select
-      aria-label={label}
-      value={value ?? ''}
-      onChange={(event) => onChange(event.target.value || null)}
-      className={cn(
-        'absolute cursor-pointer appearance-none text-base opacity-0',
-        className,
-      )}
-    >
-      <option value=''>{anyLabel}</option>
-      {options.map((option) => (
-        <option key={option.value} value={option.value}>
-          {option.label}
-        </option>
-      ))}
-    </select>
-  );
-}
-
-const SIGN_UP_BUTTON =
-  'flex h-[42px] shrink-0 items-center rounded-full bg-ocean px-[18px] text-[15px] font-bold leading-[1.2] text-white transition-colors hover:bg-navy';
-
-/** Opens the form. `GroupConnectModal` sends its own look; this has the design's. */
-function SignUpButton({
-  intent: _intent,
-  className: _className,
-  ...props
-}: ButtonProps) {
-  return <button {...props} type='button' className={SIGN_UP_BUTTON} />;
-}
-
-/** Today's sign-up, until CFDP-4702 replaces the form. */
-function SignUp({ session, place }: { session: ClassSession; place: string }) {
-  const { registrationUrl, groupId, campus, when } = session;
-  // Says which session, for people who hear the buttons one by one.
-  const label = (
-    <>
-      Sign up
-      <span className='sr-only'>
-        : {when}, {place}
-      </span>
-    </>
-  );
-  if (registrationUrl) {
-    return (
-      <a
-        href={registrationUrl}
-        target='_blank'
-        rel='noopener noreferrer'
-        className={SIGN_UP_BUTTON}
-      >
-        {label}
-      </a>
-    );
-  }
-  if (!groupId) return null;
-  return (
-    <GroupConnectModal
-      groupId={String(groupId)}
-      campus={campus}
-      triggerChildren={label}
-      ModalButton={SignUpButton}
-    />
-  );
-}
 
 function SessionCard({
   session,
@@ -144,7 +54,7 @@ function SessionCard({
           <h3 className='text-lg font-extrabold leading-[1.25]'>{when}</h3>
           <p className='text-sm leading-[1.2] text-[#5e6670]'>{dates}</p>
         </div>
-        <SignUp session={session} place={place} />
+        <ClassSignUp session={session} place={place} />
       </div>
       {place ? (
         <p className='flex items-center gap-1.5 text-sm font-bold leading-[1.35]'>
@@ -171,44 +81,26 @@ function SessionCard({
   );
 }
 
-/** The location shared in the finder, which its class cards pass along. */
-function readSharedLocation(state: unknown): LatLng | null {
-  const location = (state as { location?: Partial<LatLng> | null } | null)
-    ?.location;
-  return typeof location?.lat === 'number' && typeof location.lng === 'number'
-    ? { lat: location.lat, lng: location.lng }
-    : null;
-}
-
 /**
- * "Choose a session" (CFDP-4701). The filters stay out of the URL: writing it
- * would drop the finder search that Back returns to. Links to today's page that
- * have filters still set where the list starts.
+ * "Choose a session" (CFDP-4701). The page holds the filters, because the
+ * session box changes them too.
  */
 export function ClassSessionList({
   sessions,
-  savedCampus,
+  filters,
+  onFiltersChange,
+  location,
   isWorkshop,
 }: {
   sessions: ClassSession[];
-  savedCampus?: string;
+  filters: SessionFilters;
+  onFiltersChange: (filters: SessionFilters) => void;
+  /** Where the visitor is, once they share it. */
+  location: LatLng | null;
   isWorkshop: boolean;
 }) {
-  const [searchParams] = useSearchParams();
-  const [filters, setFilters] = useState(() =>
-    getStartingFilters(
-      sessions,
-      parseClassSingleUrlState(searchParams).refinementList,
-      savedCampus,
-    ),
-  );
   const [showsAll, setShowsAll] = useState(false);
   const firstNewRef = useRef<HTMLDivElement>(null);
-
-  // After the first paint: the server can't see this state when a page reloads.
-  const { state } = useLocation();
-  const [location, setLocation] = useState<LatLng | null>(null);
-  useEffect(() => setLocation(readSharedLocation(state)), [state]);
 
   // "Show more" goes away once it's used, so move focus to what it added.
   useEffect(() => {
@@ -216,7 +108,7 @@ export function ClassSessionList({
   }, [showsAll]);
 
   const changeFilters = (change: Partial<SessionFilters>) => {
-    setFilters((current) => ({ ...current, ...change }));
+    onFiltersChange({ ...filters, ...change });
     setShowsAll(false);
   };
 
@@ -227,7 +119,8 @@ export function ClassSessionList({
   return (
     <section
       id='sessions'
-      className='scroll-mt-20 bg-[#f3f6f9] px-4 py-8 min-[900px]:px-12 min-[900px]:py-[72px]'
+      tabIndex={-1}
+      className='outline-none min-[900px]:scroll-mt-20 bg-[#f3f6f9] px-4 py-8 min-[900px]:px-12 min-[900px]:py-[72px]'
     >
       <div className='mx-auto max-w-[1240px]'>
         <h2 className='text-[28px] font-extrabold leading-[1.2] tracking-[-0.01em] min-[900px]:text-[40px]'>

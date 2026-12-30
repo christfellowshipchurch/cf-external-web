@@ -36,6 +36,10 @@ export function getWorkshopLabel({
 /** "Jan 6" */
 const monthDay = (date: string) => formatSessionShortDate(date).split(', ')[1];
 
+/** "Jan 7 – Jun 17", for a session whose next date we can't tell. */
+export const getDateRange = (startDate: string, endDate: string) =>
+  `${monthDay(startDate)} – ${monthDay(endDate)}`;
+
 /** When the class can be taken next, or its dates if we can't tell. */
 export function getDateLine(
   { next, availability }: ClassCard,
@@ -50,7 +54,7 @@ export function getDateLine(
   }
   if (!next.date) {
     return {
-      text: `${monthDay(next.startDate)} – ${monthDay(next.endDate)}`,
+      text: getDateRange(next.startDate, next.endDate),
       isThisWeek: false,
     };
   }
