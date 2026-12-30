@@ -97,18 +97,8 @@ export function ClassSingleUpcomingSearch({
   classType: string;
   onDemandUrl: string;
 }) {
-  const {
-    upcomingHits,
-    groupHits,
-    isInterestEnabled,
-    classDefinedValueGuid,
-    groupFinderV2,
-  } = useLoaderData<LoaderReturnType>();
-  const stickyBarClass = cn(
-    'max-md:shadow-none',
-    // 2.0 hides the navbar below 900px, so the bar would stick under a gap.
-    groupFinderV2 && 'max-[900px]:static',
-  );
+  const { upcomingHits, groupHits, isInterestEnabled, classDefinedValueGuid } =
+    useLoaderData<LoaderReturnType>();
   const upcoming = useClassSingleUpcomingInstantSearch();
   const scheduledUpcomingHits = useMemo(
     () => filterScheduledClassSessions(upcomingHits),
@@ -146,7 +136,7 @@ export function ClassSingleUpcomingSearch({
               coordinates={upcoming.coordinates}
             />
 
-            <FinderStickyBar className={stickyBarClass}>
+            <FinderStickyBar className='max-md:shadow-none'>
               <h2 className='w-full pb-2 text-[28px] font-extrabold md:hidden'>
                 Filter Sessions
               </h2>
@@ -179,7 +169,6 @@ export function ClassSingleUpcomingSearch({
               classHeroCoverImageUri={classHeroCoverImageUri}
               classType={classType}
               onDemandUrl={onDemandUrl}
-              showGroups={!groupFinderV2}
               initialUpcomingHits={scheduledUpcomingHits}
               initialGroupHits={groupHits}
               classUrl={upcoming.classUrl}
@@ -192,7 +181,7 @@ export function ClassSingleUpcomingSearch({
             {/* First paint uses the loader's upcoming/group hits. Filters are
                 skeletonized until InstantSearch mounts so the carousel content
                 stays visible during hydration. */}
-            <FinderStickyBar className={stickyBarClass}>
+            <FinderStickyBar className='max-md:shadow-none'>
               <div className='mx-auto flex w-full min-w-0 max-w-screen-content flex-col gap-3 py-3 md:py-4 md:pt-8 lg:min-h-20 lg:flex-row lg:items-center lg:gap-4'>
                 <h2 className='w-full pb-2 text-[28px] font-extrabold md:hidden'>
                   Filter Sessions
@@ -211,7 +200,6 @@ export function ClassSingleUpcomingSearch({
               classHeroCoverImageUri={classHeroCoverImageUri}
               classType={classType}
               onDemandUrl={onDemandUrl}
-              showGroups={!groupFinderV2}
               initialUpcomingHits={scheduledUpcomingHits}
               initialGroupHits={groupHits}
               classUrl={upcoming.classUrl}
@@ -268,7 +256,6 @@ function ClassSingleUpcomingBody({
   classHeroCoverImageUri,
   classType,
   onDemandUrl,
-  showGroups,
   initialUpcomingHits,
   initialGroupHits,
   classUrl,
@@ -279,8 +266,6 @@ function ClassSingleUpcomingBody({
   classHeroCoverImageUri: string;
   classType: string;
   onDemandUrl: string;
-  /** The 2.0 page has its own Join a Group section. */
-  showGroups: boolean;
   initialUpcomingHits: ClassHitType[];
   initialGroupHits: LoaderReturnType['groupHits'];
   classUrl: string;
@@ -323,7 +308,7 @@ function ClassSingleUpcomingBody({
           </div>
         )}
 
-        {!showGroups ? null : useInitialHitsOnly ? (
+        {useInitialHitsOnly ? (
           <ClassSingleInitialGroupsSection
             groupHits={initialGroupHits}
             classUrl={classUrl}

@@ -4,6 +4,7 @@ import { Link } from 'react-router';
 import type { icons } from '~/lib/icons';
 import { cn, withRockGetImageSizing } from '~/lib/utils';
 import { Icon } from '~/primitives/icon/icon';
+import type { LatLng } from '~/routes/group-finder/v2/components/campus-control.component';
 
 import {
   getDateLine,
@@ -25,6 +26,7 @@ export function ClassCard({
   card,
   campuses,
   miles,
+  location,
   now,
   fromClassFinderUrl,
 }: {
@@ -33,6 +35,8 @@ export function ClassCard({
   campuses?: string[];
   /** Miles to the class's campus, once the visitor shares a location. */
   miles: number | null;
+  /** Where the visitor is, so the class page can show miles too. */
+  location: LatLng | null;
   now: Date;
   fromClassFinderUrl: string;
 }) {
@@ -48,7 +52,7 @@ export function ClassCard({
   return (
     <Link
       to={`/class-finder/${encodeURIComponent(hit.pathName)}`}
-      state={{ fromClassFinder: fromClassFinderUrl }}
+      state={{ fromClassFinder: fromClassFinderUrl, location }}
       className='flex h-full flex-col overflow-hidden rounded-3xl border border-[#eef1f3] bg-white shadow-[0px_6px_16px_0px_rgba(0,53,77,0.1)] transition-transform duration-300 hover:-translate-y-0.5'
     >
       <img
