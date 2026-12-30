@@ -22,6 +22,8 @@
 {% assign journeyFrom = journey | Attribute:'ShowFrom','RawValue' %}
 {% assign journeyUntil = journey | Attribute:'ShowUntil','RawValue' %}
 {% assign journeyState = 'off' %}
+{% comment %} The website shows the card when the value is missing. {% endcomment %}
+{% if journey == null %}{% assign journeyState = 'on' %}{% endif %}
 {% if journey.IsActive %}
   {% assign journeyState = 'on' %}
   {% if journeyFrom != '' %}
