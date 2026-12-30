@@ -11,6 +11,7 @@ import {
   getClassFacts,
   isOnDemandSession,
   isOnlineSession,
+  meetingTimeKey,
 } from './class-facts';
 import type { ClassFilters } from './class-finder-v2-url-state';
 
@@ -121,7 +122,7 @@ const sortKey = ({ isAtCampus, availability, next, hit }: ClassCard) => {
   const rank = isAtCampus
     ? 0
     : { scheduled: 1, 'on-demand': 2, none: 3 }[availability];
-  return `${rank} ${next?.date ?? ''}T${next?.time ?? '00:00'} ${hit.title} ${hit.pathName}`;
+  return `${rank} ${next ? meetingTimeKey(next) : ''} ${hit.title} ${hit.pathName}`;
 };
 
 /**

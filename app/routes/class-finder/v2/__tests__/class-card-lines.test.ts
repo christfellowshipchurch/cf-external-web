@@ -58,6 +58,16 @@ describe('date line', () => {
     });
   });
 
+  it("gives a running class's dates when its next one isn't known", () => {
+    const monthly = once('2026-11-05T10:00:00', {
+      frequency: 'Monthly',
+      endDateTime: '2027-02-18T10:00:00',
+    });
+    const card = cardFor([monthly]);
+    expect(getDateLine(card, NOW).text).toBe('Nov 5 – Feb 18');
+    expect(getPlaceLine(card)).toBe('Jupiter');
+  });
+
   it('covers on demand and nothing scheduled', () => {
     const onDemand = once('2026-01-01T00:00:00', {
       ...online,
