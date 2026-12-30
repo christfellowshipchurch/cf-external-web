@@ -40,6 +40,11 @@ export const DefinedValueGuids = {
    * inside its optional ShowFrom/ShowUntil window, shows Notify me / Remind me.
    */
   groupFinderRemindMeForm: 'c2a497ad-22f3-4808-be64-95204fba4f5c',
+  /**
+   * "Journey Card" in Group Finder Settings (657). Inactive, or outside its
+   * window, hides the pinned Journey card on the 2.0 class finder.
+   */
+  classFinderJourneyCard: 'cfd010b2-6191-4d63-8561-d4e2eeabb63f',
 };
 
 /**

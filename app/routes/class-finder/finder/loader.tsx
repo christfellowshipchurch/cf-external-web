@@ -3,6 +3,7 @@ import { redirect, type LoaderFunctionArgs } from 'react-router';
 import { AuthenticationError } from '~/lib/.server/error-types';
 import { createAuditedServerAlgoliaClient } from '~/lib/.server/algolia-request-audit.server';
 import { isGroupFinderV2Enabled } from '~/lib/.server/feature-flags';
+import { isJourneyCardOn } from '~/lib/.server/group-finder-settings';
 import { getJourneySessionOptions } from '~/lib/.server/journey-sessions';
 import { fetchDefinedValues } from '~/lib/.server/rock-defined-values';
 import { createImageUrlFromGuid } from '~/lib/utils';
@@ -47,6 +48,8 @@ export type LoaderReturnType = {
   campuses: ClassCampus[];
   /** The next Journey at each campus, soonest first. Empty with the flag off. */
   nextJourneys: NextJourney[];
+  /** Staff's switch in Rock for the 2.0 Journey card. Not read with the flag off. */
+  isJourneyCardOn: boolean;
   /** When the page was made, so the server and browser write the same dates. */
   now: string;
 };
@@ -108,8 +111,16 @@ async function fetchClassCampuses(
   }
 }
 
-/** A slow Rock costs The Journey its date, not the visitor the page. */
 const JOURNEY_TIMEOUT_MS = 3000;
+
+/** A slow Rock costs The Journey its date or switch, not the visitor the page. */
+const withJourneyTimeout = <T,>(read: Promise<T>, fallback: T): Promise<T> =>
+  Promise.race([
+    read,
+    new Promise<T>((resolve) =>
+      setTimeout(() => resolve(fallback), JOURNEY_TIMEOUT_MS),
+    ),
+  ]);
 
 /** The Journey isn't in the classes index. Never throws: its card has no date then. */
 async function fetchNextJourneys(): Promise<NextJourney[]> {
@@ -180,13 +191,11 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   }
 
   const journeysRead = groupFinderV2
-    ? Promise.race([
-        fetchNextJourneys(),
-        new Promise<NextJourney[]>((resolve) =>
-          setTimeout(() => resolve([]), JOURNEY_TIMEOUT_MS),
-        ),
-      ])
+    ? withJourneyTimeout(fetchNextJourneys(), [])
     : [];
+  const journeyCardRead = groupFinderV2
+    ? withJourneyTimeout(isJourneyCardOn(), true)
+    : true;
 
   // Direct links with ?q=/refinement params should render the matching class
   // cards on first paint. Same-route param changes after hydration are handled
@@ -227,6 +236,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     groupFinderV2,
     campuses: await campusesRead,
     nextJourneys: await journeysRead,
+    isJourneyCardOn: await journeyCardRead,
     now: new Date().toISOString(),
   } satisfies LoaderReturnType);
 };
