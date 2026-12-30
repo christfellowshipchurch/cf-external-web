@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
 import type { ClassHitType } from '../../types';
-import { getClassFacts, getNextClassMeeting } from '../class-facts';
+import {
+  getClassFacts,
+  getNextClassMeeting,
+  getOpenSessions,
+} from '../class-facts';
 
 /** Tuesday, December 22, 2026, noon Eastern. */
 const NOW = new Date('2026-12-22T17:00:00Z');
@@ -133,19 +137,117 @@ describe('next meeting of a weekly class', () => {
   });
 });
 
-describe('a class that repeats, but not weekly', () => {
-  it.each<Partial<ClassHitType>>([
-    { schedule: 'Every other Tuesday at 6:30 PM' },
-    { frequency: 'Bi-Weekly' },
-    { frequency: 'Monthly' },
-  ])('never guesses a later date: %o', (rest) => {
-    const upcoming = { startDate: 'January 5', endDate: 'December 28' };
-    expect(nextOf(makeHit({ ...upcoming, ...rest }))).toBe('2027-01-05 18:30');
-    expect(factsFor([makeHit({ ...upcoming, ...rest })]).sessionCount).toBe(
-      null,
+describe('a class that meets every other week', () => {
+  const everyOtherWednesday = (rest: Partial<ClassHitType> = {}) =>
+    makeHit({
+      schedule: 'Every other Wednesday at 7:00 PM',
+      frequency: 'Bi-Weekly',
+      startDateTime: '2027-01-06T19:00:00',
+      endDateTime: '2027-03-17T19:00:00',
+      ...rest,
+    });
+
+  it.each([
+    ['before it starts', '2026-12-22T17:00:00Z', '2027-01-06 19:00'],
+    ['until the meeting starts', '2027-01-06T23:59:00Z', '2027-01-06 19:00'],
+    ['once it has started', '2027-01-07T00:00:00Z', '2027-01-20 19:00'],
+    ['in an off week', '2027-01-13T17:00:00Z', '2027-01-20 19:00'],
+    // Clocks change on March 14.
+    ['after the clocks change', '2027-03-15T17:00:00Z', '2027-03-17 19:00'],
+    ['after the last one', '2027-03-17T23:00:00Z', null],
+  ])('%s', (_case, now, expected) => {
+    expect(nextOf(everyOtherWednesday(), new Date(now))).toBe(expected);
+  });
+
+  it('is over after its last meeting, even if the end date is later', () => {
+    const hit = everyOtherWednesday({ endDateTime: '2027-03-22T19:00:00' });
+    const now = new Date('2027-03-18T17:00:00Z');
+    expect(nextOf(hit, now)).toBeNull();
+    // The class page's session list drops it too.
+    expect(getOpenSessions([hit], now)).toEqual([]);
+  });
+
+  it.each<[string, Partial<ClassHitType>]>([
+    [
+      // January 6 or 13 could be the first meeting.
+      'the start date is on another weekday',
+      { startDateTime: '2027-01-04T19:00:00' },
+    ],
+    [
+      // 11 weeks after the start, so one of the two is wrong.
+      'the end date is in an off week',
+      { endDateTime: '2027-03-24T19:00:00' },
+    ],
+    [
+      'the start date has no year',
+      {
+        startDateTime: undefined,
+        endDateTime: undefined,
+        startDate: 'January 6',
+        endDate: 'March 17',
+      },
+    ],
+  ])('has no next date, but is still running, when %s', (_case, rest) => {
+    const facts = factsFor(
+      [everyOtherWednesday(rest)],
+      new Date('2027-01-12T17:00:00Z'),
     );
-    // Already under way, so today may be an off week.
-    expect(nextOf(makeHit(rest))).toBeNull();
+    expect(facts.availability).toBe('scheduled');
+    expect(facts.meetings[0].date).toBeNull();
+  });
+});
+
+describe("a class whose weeks the index doesn't say", () => {
+  it('puts a session that is running before one that starts later', () => {
+    const monthly = (campus: string, start: string, end: string) =>
+      makeHit({
+        campus,
+        frequency: 'Monthly',
+        schedule: 'Monthly on Thursday',
+        startDateTime: start,
+        endDateTime: end,
+      });
+    const { meetings } = factsFor([
+      // Starts on a Monday, so its first Thursday isn't certain.
+      monthly('Stuart', '2027-03-01T10:00:00', '2027-06-17T10:00:00'),
+      monthly('Jupiter', '2026-11-05T19:00:00', '2027-02-18T19:00:00'),
+    ]);
+    expect(meetings.map(({ session, date }) => [session.campus, date])).toEqual(
+      [
+        ['Jupiter', null],
+        ['Stuart', null],
+      ],
+    );
+  });
+
+  // Real past classes: 1st and 3rd Thursdays. The second one's dates were
+  // picked by hand in Rock, so it has no repeat rule and is indexed as `Once`.
+  it.each<Partial<ClassHitType>>([
+    { frequency: 'Monthly', schedule: 'Monthly on Thursday at 10:00 AM' },
+    { frequency: 'Once', schedule: 'Once Thursday at 10:00 AM' },
+  ])('keeps its details until it ends, without a guessed date: %o', (rest) => {
+    const hit = makeHit({
+      startDateTime: '2026-02-05T10:00:00',
+      endDateTime: '2026-06-04T10:00:00',
+      ...rest,
+    });
+    expect(nextOf(hit, new Date('2026-02-01T17:00:00Z'))).toBe(
+      '2026-02-05 10:00',
+    );
+    expect(factsFor([hit], new Date('2026-06-04T13:59:00Z'))).toMatchObject({
+      availability: 'scheduled',
+      meetings: [
+        { date: null, startDate: '2026-02-05', endDate: '2026-06-04' },
+      ],
+      formats: ['In person'],
+      languages: ['English'],
+      campusCount: 1,
+      sessionCount: null,
+    });
+    expect(factsFor([hit], new Date('2026-06-04T14:00:00Z'))).toMatchObject({
+      availability: 'none',
+      meetings: [],
+    });
   });
 });
 

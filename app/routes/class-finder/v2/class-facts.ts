@@ -47,15 +47,21 @@ export type ClassLanguage = 'English' | 'Español';
 /** The next time one session record meets. */
 export type ClassMeeting = {
   session: ClassHitType;
-  /** Eastern date, `YYYY-MM-DD`. */
-  date: string;
+  /**
+   * Eastern date, `YYYY-MM-DD`. Null when the session is still running but the
+   * index doesn't say which weeks it meets.
+   */
+  date: string | null;
+  /** The session's first and last day, `YYYY-MM-DD`. */
+  startDate: string;
+  endDate: string;
   /** Eastern start time, `HH:mm` on a 24-hour clock. Null when the index has none. */
   time: string | null;
 };
 
 export type ClassFacts = {
   pathName: string;
-  /** One entry per session that still meets, soonest first. */
+  /** One entry per session that isn't over, soonest first, unknown dates last. */
   meetings: ClassMeeting[];
   /** `on-demand` means on demand only; `none` means nothing is scheduled. */
   availability: 'scheduled' | 'on-demand' | 'none';
@@ -75,6 +81,8 @@ export type SessionRun = {
   time: string | null;
   weekday: number;
   repeats: 'once' | 'weekly' | 'other';
+  /** Weeks between meetings, counted from `start`. Null when we can't tell. */
+  weeksApart: 1 | 2 | null;
 };
 
 const weekdayOf = (day: number) => new Date(day).getUTCDay();
@@ -214,18 +222,28 @@ function getSessionRun(hit: ClassHitType, today: number): SessionRun | null {
       : resolveYearlessRange(hit, schedule.weekday, today);
   if (!range) return null;
 
+  const weekday = schedule.weekday ?? weekdayOf(range.start);
+  const isWeekly = hit.frequency
+    ? hit.frequency === 'Weekly'
+    : schedule.repeats === 'weekly';
+  // Rock's dates are typed in by hand. A start on the class's weekday is the
+  // first meeting; on another day, either of the next two weeks could be. An end
+  // on the weekday, but an odd number of weeks later, contradicts the start.
+  const isEveryOtherWeek =
+    hit.frequency === 'Bi-Weekly' &&
+    datedStart !== null &&
+    weekdayOf(range.start) === weekday &&
+    (weekdayOf(range.end) !== weekday ||
+      (range.end - range.start) % (2 * WEEK_MS) === 0);
+
   return {
     ...range,
     time: datedStart?.time ?? schedule.time,
-    weekday: schedule.weekday ?? weekdayOf(range.start),
-    repeats:
-      range.start === range.end || hit.frequency === 'Once'
-        ? 'once'
-        : hit.frequency
-          ? hit.frequency === 'Weekly'
-            ? 'weekly'
-            : 'other'
-          : schedule.repeats,
+    weekday,
+    // `Once` with a later end date is a class whose dates were picked by hand in
+    // Rock: it has no repeat rule, but meets more than once.
+    repeats: range.start === range.end ? 'once' : isWeekly ? 'weekly' : 'other',
+    weeksApart: isWeekly ? 1 : isEveryOtherWeek ? 2 : null,
   };
 }
 
@@ -233,6 +251,7 @@ function getSessionRun(hit: ClassHitType, today: number): SessionRun | null {
 const firstWeekdayFrom = (day: number, weekday: number) =>
   day + ((weekday - weekdayOf(day) + 7) % 7) * DAY_MS;
 
+/** Null when the session is over. */
 function getNextMeeting(
   session: ClassHitType,
   run: SessionRun,
@@ -241,21 +260,32 @@ function getNextMeeting(
   const hasStarted = (day: number) =>
     day < now.day ||
     (day === now.day && run.time !== null && run.time <= now.time);
+  const meetingOn = (day: number | null): ClassMeeting => ({
+    session,
+    date: day === null ? null : toIsoDate(day),
+    startDate: toIsoDate(run.start),
+    endDate: toIsoDate(run.end),
+    time: run.time,
+  });
 
-  let day = run.start;
-  if (run.repeats === 'weekly') {
-    day = firstWeekdayFrom(Math.max(run.start, now.day), run.weekday);
-    if (hasStarted(day)) day += WEEK_MS;
-  } else if (run.repeats === 'other') {
-    // Every other week, monthly and so on: only the first meeting is certain,
-    // so there is no next one to give once it has passed.
-    day = firstWeekdayFrom(run.start, run.weekday);
+  if (run.repeats === 'once') {
+    return hasStarted(run.start) ? null : meetingOn(run.start);
   }
-  if (day > run.end) return null;
 
-  return hasStarted(day)
-    ? null
-    : { session, date: toIsoDate(day), time: run.time };
+  if (run.weeksApart) {
+    const step = run.weeksApart * WEEK_MS;
+    const first = firstWeekdayFrom(run.start, run.weekday);
+    let day = first + Math.ceil(Math.max(0, now.day - first) / step) * step;
+    if (hasStarted(day)) day += step;
+    return day > run.end ? null : meetingOn(day);
+  }
+
+  // Monthly and so on: `Monthly` is often the 1st and 3rd week, so only a first
+  // meeting that is still to come is certain.
+  if (hasStarted(run.end)) return null;
+  const isFirstAhead =
+    weekdayOf(run.start) === run.weekday && !hasStarted(run.start);
+  return meetingOn(isFirstAhead ? run.start : null);
 }
 
 export function countMeetings(run: SessionRun): number | null {
@@ -290,8 +320,12 @@ const normalize = (value: string | null | undefined) =>
 export const isOnlineSession = (hit: ClassHitType) =>
   hit.format === 'Virtual' || normalize(hit.campus).includes('online');
 
-const meetingSortKey = ({ date, time, session }: ClassMeeting) =>
-  `${date}T${time ?? '00:00'} ${session.objectID}`;
+/** Sorts by date and time. Unknown dates come last, by when the session starts. */
+export const meetingTimeKey = ({ date, startDate, time }: ClassMeeting) =>
+  `${date ?? `9999-12-31 ${startDate}`}T${time ?? '00:00'}`;
+
+const meetingSortKey = (meeting: ClassMeeting) =>
+  `${meetingTimeKey(meeting)} ${meeting.session.objectID}`;
 
 function buildClassFacts(
   pathName: string,
@@ -372,27 +406,21 @@ export function getClassFacts(
 }
 
 /**
- * The sessions of a class that aren't over, by start date. Unlike `meetings`,
- * it keeps one that meets every other week or monthly until its end date,
- * although its next meeting isn't known once the first has passed.
+ * The sessions of a class that aren't over, by start date. The same ones as in
+ * `meetings`, so the session list agrees with the cards and the summary box.
  */
 export function getOpenSessions(
   hits: ClassHitType[],
   now: Date = new Date(),
 ): { session: ClassHitType; run: SessionRun }[] {
   const easternNow = toEastern(now);
-  const isOpen = (session: ClassHitType, run: SessionRun) =>
-    run.repeats === 'other'
-      ? run.end > easternNow.day ||
-        (run.end === easternNow.day &&
-          (run.time === null || run.time > easternNow.time))
-      : getNextMeeting(session, run, easternNow) !== null;
-
   return hits
     .flatMap((session) => {
       if (isOnDemandSession(session)) return [];
       const run = getSessionRun(session, easternNow.day);
-      return run && isOpen(session, run) ? [{ session, run }] : [];
+      return run && getNextMeeting(session, run, easternNow)
+        ? [{ session, run }]
+        : [];
     })
     .sort(
       (a, b) =>

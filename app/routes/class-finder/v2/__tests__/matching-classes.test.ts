@@ -180,4 +180,37 @@ describe('getMatchingClasses', () => {
       'january',
     ]);
   });
+
+  it('finds a running class with no known next date, after those with one', () => {
+    const running = session('monthly', {
+      campus: 'Stuart',
+      frequency: 'Monthly',
+      startDateTime: '2026-11-03T18:30:00',
+      endDateTime: '2027-02-16T18:30:00',
+    });
+    const search = (filters: ClassFilters) =>
+      getMatchingClasses({
+        sessions: [...SESSIONS, running],
+        interestOnlyHits: interestOnly,
+        rockCoverImagesByPath: {},
+        filters,
+        now: NOW,
+      })
+        .filter(({ isMatch }) => isMatch)
+        .map(({ hit }) => hit.pathName);
+
+    expect(search({})).toEqual([
+      'Leaders',
+      'bible',
+      'recovery',
+      'monthly',
+      'peace',
+      'alpha',
+      'parenting',
+    ]);
+    expect(search({ campus: ['Stuart'], language: ['English'] })).toEqual([
+      'Leaders',
+      'monthly',
+    ]);
+  });
 });

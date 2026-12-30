@@ -64,6 +64,17 @@ describe('session lines', () => {
     ).toEqual(['Sunday at 1:00 PM ET', 'January 3']);
   });
 
+  it('doesn\'t say "Once" for a class whose dates were picked by hand', () => {
+    const hit = dated('2027-01-07T10:00:00', '2027-06-17T10:00:00', {
+      frequency: 'Once',
+      schedule: 'Once Thursday at 10:00 AM',
+    });
+    expect(linesFor(hit)).toEqual([
+      'Thursday at 10:00 AM ET',
+      'January 7 - June 17',
+    ]);
+  });
+
   it.each([
     ['2027-01-24T13:00:00', '2027-01-31T13:00:00', 'January 24 & 31'],
     ['2027-01-31T13:00:00', '2027-02-07T13:00:00', 'January 31 & February 7'],

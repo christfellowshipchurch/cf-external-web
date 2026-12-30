@@ -33,7 +33,10 @@ export function getWorkshopLabel({
     : `${sessionCount}-session workshop`;
 }
 
-/** When the class can be taken next. */
+/** "Jan 6" */
+const monthDay = (date: string) => formatSessionShortDate(date).split(', ')[1];
+
+/** When the class can be taken next, or its dates if we can't tell. */
 export function getDateLine(
   { next, availability }: ClassCard,
   now: Date,
@@ -42,6 +45,12 @@ export function getDateLine(
     return {
       text:
         availability === 'on-demand' ? 'Start anytime' : 'No current sessions',
+      isThisWeek: false,
+    };
+  }
+  if (!next.date) {
+    return {
+      text: `${monthDay(next.startDate)} – ${monthDay(next.endDate)}`,
       isThisWeek: false,
     };
   }

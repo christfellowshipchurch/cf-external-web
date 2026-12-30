@@ -70,10 +70,11 @@ const dayParts = (day: number) =>
 function getWhen({ schedule }: ClassHitType, run: SessionRun): string {
   // "Every other Wednesday at 7:00 PM" says more than the weekday does.
   const text = schedule?.trim();
-  if (run.repeats === 'other' && text) {
+  if (run.repeats === 'other' && text && !/^once\b/i.test(text)) {
     return /\d\s*[ap]m$/i.test(text) ? `${text} ET` : text;
   }
-  // Not the index's text here: a one-time session reads "Once Sunday at …".
+  // Not the index's text here: a one-time session, or one whose dates were
+  // picked by hand in Rock, reads "Once Sunday at …".
   const [weekday] = dayParts(SUNDAY + run.weekday * DAY_MS);
   return run.time
     ? `${weekday} at ${formatSessionTime(`1970-01-04T${run.time}`)} ET`
