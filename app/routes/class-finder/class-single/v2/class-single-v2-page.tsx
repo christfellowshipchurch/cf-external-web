@@ -4,18 +4,20 @@ import { Link, useLoaderData, useLocation } from 'react-router';
 import { VideoModal } from '~/components/modals/video-modal';
 import type { icons } from '~/lib/icons';
 import { cn } from '~/lib/utils';
+import { toPublicRockUrl } from '~/lib/rock-config';
 import type { ButtonProps } from '~/primitives/button/button.primitive';
 import Icon from '~/primitives/icon';
 import { useShareGroup } from '~/routes/group-single/v2/use-share-group';
 
 import { getClassFinderBackUrl } from '../../class-finder-back-url';
-import type { ClassHitType } from '../../types';
 import { ClassNotFound } from '../class-single-page';
+import { ClassSingleInterestBanner } from '../components/class-single-interest-banner.component';
+import OnDemandCard from '../components/on-demand-card.component';
 import type { LoaderReturnType } from '../loader';
-import { ClassSingleUpcomingSearch } from '../partials/upcoming-sections.partial';
 import { type ClassSummaryItem, getClassSummary } from './class-summary';
 import { ClassFAQV2 } from './components/class-faq-v2.component';
 import { ClassGroups } from './components/class-groups.component';
+import { ClassSessionList } from './components/class-session-list.component';
 
 const EYEBROW =
   'text-[13px] font-extrabold uppercase leading-[1.2] tracking-[0.8px]';
@@ -83,7 +85,7 @@ function ClassSummaryBox({ items }: { items: ClassSummaryItem[] }) {
   );
 }
 
-function ClassSingleV2Content({ hit }: { hit: ClassHitType }) {
+function ClassSingleV2Content() {
   const {
     heroTitle,
     heroSummary,
@@ -95,8 +97,12 @@ function ClassSingleV2Content({ hit }: { hit: ClassHitType }) {
     isWorkshop,
     classTopic,
     classFacts,
+    sessions,
+    savedCampus,
+    isInterestEnabled,
+    classDefinedValueGuid,
   } = useLoaderData<LoaderReturnType>();
-  // Kept from arrival: using a session filter replaces the URL and its state.
+  // Kept from arrival, whatever later changes the URL or its state.
   const { state } = useLocation();
   const [backUrl] = useState(() => getClassFinderBackUrl(state));
   const { share, copied } = useShareGroup(heroTitle);
@@ -221,12 +227,33 @@ function ClassSingleV2Content({ hit }: { hit: ClassHitType }) {
         </div>
       </section>
 
-      {/* Today's sessions and sign-up, until CFDP-4700 and CFDP-4701 replace them. */}
-      <ClassSingleUpcomingSearch
-        classType={hit.classType?.trim() ?? ''}
-        classHeroCoverImageUri={heroCoverImageUri}
-        onDemandUrl={onDemandUrl}
-      />
+      {sessions.length > 0 ? (
+        <ClassSessionList
+          sessions={sessions}
+          savedCampus={savedCampus}
+          isWorkshop={isWorkshop}
+        />
+      ) : null}
+      {/* Today's banner and on demand card, until CFDP-4700's session box. */}
+      {sessions.length === 0 &&
+      classFacts !== undefined &&
+      isInterestEnabled ? (
+        <ClassSingleInterestBanner classValueGuid={classDefinedValueGuid} />
+      ) : null}
+      {onDemandUrl ? (
+        <section className='bg-[#f3f6f9] px-4 py-8 min-[900px]:px-12 min-[900px]:py-[72px]'>
+          <div className='mx-auto flex max-w-[1240px] flex-col gap-4'>
+            <h2 className='text-2xl font-extrabold leading-[1.4]'>
+              Take It Anytime
+            </h2>
+            <OnDemandCard
+              title={heroTitle}
+              image={heroCoverImageUri}
+              link={toPublicRockUrl(onDemandUrl)}
+            />
+          </div>
+        </section>
+      ) : null}
       <ClassGroups groups={groupHits} />
       <ClassFAQV2 isWorkshop={isWorkshop} finderUrl={backUrl} />
     </div>
@@ -235,13 +262,9 @@ function ClassSingleV2Content({ hit }: { hit: ClassHitType }) {
 
 /**
  * Class page for classes and workshops (CFDP-4699). CFDP-4700 adds the session
- * box under the summary, and CFDP-4701 the session list.
+ * box under the summary.
  */
 export function ClassSingleV2Page() {
   const { classHit, classUrl } = useLoaderData<LoaderReturnType>();
-  return classHit ? (
-    <ClassSingleV2Content key={classUrl} hit={classHit} />
-  ) : (
-    <ClassNotFound />
-  );
+  return classHit ? <ClassSingleV2Content key={classUrl} /> : <ClassNotFound />;
 }

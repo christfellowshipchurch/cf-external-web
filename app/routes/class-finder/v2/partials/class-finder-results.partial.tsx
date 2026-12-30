@@ -205,6 +205,7 @@ export function ClassFinderResults({
                       card={card}
                       campuses={filters.campus}
                       miles={milesTo(card.next?.session.campus)}
+                      location={location}
                       now={now}
                       fromClassFinderUrl={pathname + search}
                     />

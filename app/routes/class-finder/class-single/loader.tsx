@@ -17,6 +17,7 @@ import {
 } from '../constants';
 import { getClassAlgoliaIndexes } from '../v2/class-algolia-indexes.server';
 import { type ClassFacts, getClassFacts } from '../v2/class-facts';
+import { readSavedCampus } from '../v2/saved-campus';
 import { filterScheduledClassSessions } from '../class-session.utils';
 import {
   CLASS_SINGLE_UPCOMING_MAX_HITS,
@@ -28,6 +29,7 @@ import {
   classSingleEmptyState,
   parseClassSingleUrlState,
 } from './class-single-url-state';
+import { type ClassSession, getClassSessions } from './v2/class-sessions';
 
 export type LoaderReturnType = {
   ALGOLIA_APP_ID: string;
@@ -63,6 +65,10 @@ export type LoaderReturnType = {
    * index has none; undefined when we couldn't read it (or the flag is off).
    */
   classFacts?: ClassFacts | null;
+  /** Every session that isn't over, for the session list (CFDP-4701). */
+  sessions: ClassSession[];
+  /** The campus the visitor picked in the finder, if any. */
+  savedCampus?: string;
 };
 
 /**
@@ -168,6 +174,7 @@ export async function loader({ params, request }: LoaderFunctionArgs) {
   let upcomingHits: ClassHitType[] = [];
   let groupHits: GroupType[] = [];
   let classFacts: ClassFacts | null | undefined;
+  let classHits: ClassHitType[] = [];
 
   const url = new URL(request.url);
 
@@ -194,9 +201,8 @@ export async function loader({ params, request }: LoaderFunctionArgs) {
     const firstHit = heroRes.hits?.[0];
     if (firstHit) classHit = firstHit as unknown as ClassHitType;
     if (groupFinderV2) {
-      classFacts =
-        getClassFacts((heroRes.hits ?? []) as unknown as ClassHitType[])[0] ??
-        null;
+      classHits = (heroRes.hits ?? []) as unknown as ClassHitType[];
+      classFacts = getClassFacts(classHits)[0] ?? null;
     }
 
     if (firstHit || groupFinderV2) {
@@ -226,10 +232,13 @@ export async function loader({ params, request }: LoaderFunctionArgs) {
         const { indexName: groupsIndex, ...groupsParams } = groupsBuilt;
 
         const [upcomingRes, groupsRes] = await Promise.all([
-          client.searchSingleIndex({
-            indexName: upcomingIndex,
-            searchParams: upcomingParams,
-          }),
+          // 2.0 lists the sessions the first search already found.
+          groupFinderV2
+            ? null
+            : client.searchSingleIndex({
+                indexName: upcomingIndex,
+                searchParams: upcomingParams,
+              }),
           client.searchSingleIndex({
             indexName: groupsIndex,
             searchParams: groupsParams,
@@ -237,7 +246,7 @@ export async function loader({ params, request }: LoaderFunctionArgs) {
         ]);
 
         upcomingHits = filterScheduledClassSessions(
-          (upcomingRes.hits ?? []).map((h) => h as unknown as ClassHitType),
+          (upcomingRes?.hits ?? []).map((h) => h as unknown as ClassHitType),
         );
         groupHits = (groupsRes.hits ?? []).map(
           (h) => h as unknown as GroupType,
@@ -304,6 +313,9 @@ export async function loader({ params, request }: LoaderFunctionArgs) {
     ? (classHit?.coverImage?.sources?.[0]?.uri ?? '')
     : rockCoverImageUri;
 
+  const isWorkshopPage =
+    groupFinderV2 && (isWorkshop || !!classFacts?.isWorkshop);
+
   return {
     // Include the browser search credentials so hydrated filter changes can go
     // straight to Algolia without revalidating this route loader.
@@ -323,9 +335,13 @@ export async function loader({ params, request }: LoaderFunctionArgs) {
     isInterestEnabled,
     classDefinedValueGuid,
     groupFinderV2,
-    isWorkshop: groupFinderV2 && (isWorkshop || !!classFacts?.isWorkshop),
+    isWorkshop: isWorkshopPage,
     // Rock first: a session can have a wrong topic ("Spanish").
     classTopic: groupFinderV2 ? rockTopic || classHit?.topic || '' : '',
     classFacts,
+    sessions: getClassSessions(classHits, isWorkshopPage),
+    savedCampus: groupFinderV2
+      ? readSavedCampus(request.headers.get('Cookie'))
+      : undefined,
   };
 }

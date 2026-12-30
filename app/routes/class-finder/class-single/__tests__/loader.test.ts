@@ -23,10 +23,12 @@ const mockFetchClass = fetchDefinedValuesByAttribute as ReturnType<
   typeof vi.fn
 >;
 
-function makeParams(path: string, search = '') {
+function makeParams(path: string, search = '', cookie = '') {
   return {
     params: { path },
-    request: new Request(`http://localhost/class-finder/${path}${search}`),
+    request: new Request(`http://localhost/class-finder/${path}${search}`, {
+      headers: { Cookie: cookie },
+    }),
     context: {},
   } as unknown as Parameters<typeof loader>[0];
 }
@@ -308,17 +310,22 @@ describe('class-single loader — 2.0 class page', () => {
     });
 
     const result = await loader(
-      makeParams('celebrate-recovery', '?campus=Jupiter'),
+      makeParams(
+        'celebrate-recovery',
+        '?campus=Jupiter',
+        'class_campus=Port%20St.%20Lucie',
+      ),
     );
 
+    expect(result.sessions.map(({ id }) => id)).toEqual(['1', '2']);
+    expect(result.savedCampus).toBe('Port St. Lucie');
     expect(result.classFacts).toMatchObject({
       campusCount: 2,
       languages: ['English', 'Español'],
     });
     // A mislabeled session doesn't change the class's topic.
     expect(result.classTopic).toBe('Care & Recovery');
-    const [, sessions, groups] = searches();
-    expect(sessions.facetFilters).toEqual([['campus:"Jupiter"']]);
+    const [, groups] = searches();
     expect(groups).toMatchObject({
       index: 'groups',
       filters: 'classType:"Celebrate Recovery"',
@@ -362,6 +369,7 @@ describe('class-single loader — 2.0 class page', () => {
 
       expect(result.heroSummary).toBe('From Rock');
       expect(result.classFacts).toBeUndefined();
+      expect(result.sessions).toEqual([]);
     } finally {
       errorSpy.mockRestore();
     }
@@ -385,5 +393,6 @@ describe('class-single loader — 2.0 class page', () => {
     );
     expect(result).toMatchObject({ classTopic: '', isWorkshop: false });
     expect(result.classFacts).toBeUndefined();
+    expect(result.sessions).toEqual([]);
   });
 });
