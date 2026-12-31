@@ -1,5 +1,7 @@
-import { createRoutesStub } from 'react-router';
-import { describe, expect, it } from 'vitest';
+import { cleanup } from '@testing-library/react';
+import { act } from 'react';
+import { createRoutesStub, useLocation } from 'react-router';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { render, screen, userEvent, within } from '~/test-utils/render';
 
@@ -25,6 +27,8 @@ const session = (
   id,
   when: 'Tuesday at 6:30 PM ET',
   dates: 'January 5 - December 28',
+  next: '2027-01-05T18:30',
+  range: 'Jan 5 – Dec 28',
   campus: 'Jupiter',
   isOnline: false,
   geo: { lat: 26.93, lng: -80.12 },
@@ -33,13 +37,22 @@ const session = (
   registrationUrl: '',
   ...overrides,
 });
+const STUART = { lat: 27.07, lng: -80.26 };
 const sessions = [
   session('1'),
   session('2'),
-  session('3', { campus: 'Stuart' }),
-  session('4', { campus: 'Stuart', language: 'Español' }),
+  session('3', { campus: 'Stuart', geo: STUART }),
+  session('4', { campus: 'Stuart', geo: STUART, language: 'Español' }),
   session('5', { campus: 'Online', isOnline: true, geo: null }),
 ];
+
+const campuses = [
+  { name: 'Jupiter', geo: { lat: 26.93, lng: -80.12 } },
+  { name: 'Stuart', geo: STUART },
+  { name: 'Okeechobee', geo: { lat: 27.24, lng: -80.83 } },
+];
+
+let routerLocation: ReturnType<typeof useLocation>;
 
 async function renderPage(
   overrides: Record<string, unknown> = {},
@@ -59,6 +72,8 @@ async function renderPage(
     classTopic: '',
     classFacts: undefined,
     sessions: [],
+    campuses,
+    onDemandSummary: '',
     isInterestEnabled: false,
     classDefinedValueGuid: '',
     groupFinderV2: true,
@@ -67,7 +82,10 @@ async function renderPage(
   const Stub = createRoutesStub([
     {
       path: '/class-finder/:path',
-      Component: ClassSingleV2Page,
+      Component: () => {
+        routerLocation = useLocation();
+        return <ClassSingleV2Page />;
+      },
       loader: () => loaderData,
       HydrateFallback: () => null,
     },
@@ -82,8 +100,28 @@ async function renderPage(
   await screen.findByRole('heading', { level: loaderData.classHit ? 1 : 2 });
 }
 
+/** Reports where the session box is, as the browser does on scroll. */
+let moveBox: (entry: object) => void = () => {};
+beforeEach(() => {
+  vi.stubGlobal(
+    'IntersectionObserver',
+    class {
+      constructor(callback: (entries: object[]) => void) {
+        moveBox = (entry) => act(() => callback([entry]));
+      }
+      observe() {}
+      disconnect() {}
+    },
+  );
+});
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
 const headings = () =>
   screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent);
+const sessionList = () =>
+  within(document.getElementById('sessions') as HTMLElement);
 const questions = () =>
   screen
     .getAllByRole('group')
@@ -160,12 +198,13 @@ describe('ClassSingleV2Page', () => {
 });
 
 describe('session list', () => {
-  const signUps = () => screen.queryAllByRole('button', { name: /^Sign up/ });
+  const signUps = () =>
+    sessionList().queryAllByRole('button', { name: /^Sign up/ });
 
   it('shows four sessions, then the rest', async () => {
     await renderPage({ sessions });
 
-    expect(headings()[0]).toBe('Choose a session');
+    expect(headings()).toContain('Choose a session');
     expect(screen.getByText('5 sessions')).toBeInTheDocument();
     expect(signUps()).toHaveLength(4);
     await userEvent.click(
@@ -178,7 +217,7 @@ describe('session list', () => {
   it('has no "Show more" for four sessions', async () => {
     await renderPage({ sessions: sessions.slice(1), isWorkshop: true });
 
-    expect(headings()[0]).toBe('Choose a date');
+    expect(headings()).toContain('Choose a date');
     expect(signUps()).toHaveLength(4);
     expect(screen.queryByRole('button', { name: /^Show/ })).toBeNull();
   });
@@ -230,21 +269,230 @@ describe('session list', () => {
       'https://example.com/r',
     );
   });
+});
 
-  it('keeps the interest banner and on demand card without sessions', async () => {
+describe('session box', () => {
+  const box = (name: string) => within(screen.getByRole('region', { name }));
+  const changeCampus = (campus: string) =>
+    userEvent.selectOptions(screen.getByLabelText('Change campus'), campus);
+  const savedCampus = () =>
+    /class_campus=([^;]*)/.exec(document.cookie)?.[1] ?? '';
+
+  beforeEach(() => {
+    document.cookie = 'class_campus=; Max-Age=0; Path=/';
+    Element.prototype.scrollIntoView = vi.fn();
+  });
+
+  it('asks for a campus, then shows its next session and remembers it', async () => {
+    await renderPage({ sessions });
+    await userEvent.selectOptions(
+      box('Where would you like to take it?').getByLabelText('Choose a campus'),
+      'Stuart',
+    );
+
+    const next = box('Tue, Jan 5 · 6:30 PM');
+    expect(next.getByText('Next session at your campus')).toBeInTheDocument();
+    expect(next.getByRole('button', { name: /^Sign up/ })).toBeInTheDocument();
+    expect(screen.getByLabelText('Change campus')).toHaveFocus();
+    expect(sessionList().getByLabelText('Campus')).toHaveValue('Stuart');
+    expect(savedCampus()).toBe('Stuart');
+  });
+
+  it('starts on the campus in the link, until another is picked', async () => {
+    const state = { fromClassFinder: '/class-finder?campus=Okeechobee' };
+    await renderPage(
+      { sessions, savedCampus: 'Stuart' },
+      state,
+      '?campus=Okeechobee',
+    );
+
+    const other = box('Other ways to take it');
+    // Stuart is closer to Okeechobee than Jupiter is.
+    expect(other.getByText('Nearest: Stuart, Tue, Jan 5')).toBeInTheDocument();
+    expect(other.getByText('Online: Tue, Jan 5 · 6:30 PM')).toBeInTheDocument();
+    expect(sessionList().getByLabelText('Campus')).toHaveValue('');
+
+    await changeCampus('Jupiter');
+    expect(box('Tue, Jan 5 · 6:30 PM')).toBeTruthy();
+    expect(savedCampus()).toBe('Jupiter');
+    // Or a reload would go back to the link's campus. Back needs the state.
+    expect(routerLocation).toMatchObject({ search: '', state });
+  });
+
+  it('shows the soonest session at the campus, unknown dates last', async () => {
     await renderPage({
-      classFacts: null,
-      isInterestEnabled: true,
-      onDemandUrl: 'https://example.com/on-demand',
+      sessions: [
+        session('1', { next: null }),
+        session('2', { next: '2027-02-09T18:30' }),
+        session('3', { next: '2027-01-14T09:00' }),
+      ],
+      savedCampus: 'Jupiter',
     });
 
-    expect(screen.queryByLabelText('Campus')).toBeNull();
+    expect(box('Thu, Jan 14 · 9:00 AM')).toBeTruthy();
+  });
+
+  it('measures the nearest campus from a shared location', async () => {
+    await renderPage(
+      { sessions, savedCampus: 'Okeechobee' },
+      { location: { lat: 26.9, lng: -80.1 } },
+    );
+
     expect(
-      screen.getByRole('button', { name: 'I am interested' }),
+      await screen.findByText('Nearest: Jupiter, Tue, Jan 5'),
     ).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Start Class' })).toHaveAttribute(
+  });
+
+  it('ignores a slow location once the visitor has moved on', async () => {
+    let answer = () => {};
+    vi.stubGlobal('navigator', {
+      ...navigator,
+      geolocation: {
+        getCurrentPosition: (onSuccess: (p: object) => void) => {
+          answer = () =>
+            onSuccess({ coords: { latitude: 26.93, longitude: -80.12 } });
+        },
+      },
+    });
+    await renderPage({ sessions });
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Use my current location' }),
+    );
+    await userEvent.click(screen.getByRole('link', { name: 'Online' }));
+    act(() => answer());
+
+    expect(sessionList().getByText('1 session')).toBeInTheDocument();
+    expect(savedCampus()).toBe('');
+  });
+
+  it('falls back to the campuses the class meets at', async () => {
+    await renderPage({ sessions, campuses: [], savedCampus: 'Okeechobee' });
+
+    const options = within(screen.getByLabelText('Choose a campus'));
+    expect(
+      options.getAllByRole('option').map(({ textContent }) => textContent),
+    ).toEqual(['Choose a campus', 'Jupiter', 'Stuart']);
+  });
+
+  it('says nothing about an on demand class without a link', async () => {
+    await renderPage({
+      classFacts: {
+        availability: 'on-demand',
+        formats: [],
+        languages: [],
+        campusCount: 0,
+      },
+    });
+
+    expect(screen.queryByText('No current sessions available')).toBeNull();
+  });
+
+  it('offers "I am interested in" only when Rock has it on', async () => {
+    const elsewhere = { sessions, savedCampus: 'Okeechobee' };
+    await renderPage(elsewhere);
+    expect(screen.queryByText(/^I am interested/)).toBeNull();
+
+    cleanup();
+    await renderPage({ ...elsewhere, isInterestEnabled: true });
+    expect(
+      screen.getByRole('button', { name: 'I am interested in Okeechobee' }),
+    ).toBeInTheDocument();
+  });
+
+  it('shows the dates when the next one is not known', async () => {
+    await renderPage({
+      sessions: [session('1', { next: null })],
+      savedCampus: 'Jupiter',
+    });
+
+    expect(
+      box('Jan 5 – Dec 28').getByText('Tuesday at 6:30 PM ET · English'),
+    ).toBeInTheDocument();
+  });
+
+  it('keeps the picker when the visitor denies their location', async () => {
+    vi.stubGlobal('navigator', {
+      ...navigator,
+      geolocation: {
+        getCurrentPosition: (_: unknown, onError: (e: unknown) => void) =>
+          onError({ code: 1, PERMISSION_DENIED: 1 }),
+      },
+    });
+    await renderPage({ sessions });
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Use my current location' }),
+    );
+
+    expect(screen.getByRole('alert')).toHaveTextContent(/access was denied/);
+    expect(screen.getByLabelText('Choose a campus')).toBeEnabled();
+  });
+
+  it('shows every session from "See all"', async () => {
+    await renderPage({ sessions, savedCampus: 'Jupiter' });
+    expect(sessionList().getByText('3 sessions')).toBeInTheDocument();
+    await userEvent.click(
+      screen.getByRole('link', { name: 'See all 5 sessions' }),
+    );
+    expect(sessionList().getByText('5 sessions')).toBeInTheDocument();
+    expect(document.getElementById('sessions')).toHaveFocus();
+    expect(Element.prototype.scrollIntoView).toHaveBeenCalled();
+  });
+
+  it('jumps to the online sessions', async () => {
+    await renderPage({ sessions, isWorkshop: true });
+    expect(screen.getByRole('link', { name: 'See all 5 dates' })).toBeVisible();
+    await userEvent.click(screen.getByRole('link', { name: 'Online' }));
+    expect(sessionList().getByText('1 session')).toBeInTheDocument();
+  });
+
+  it('opens the on demand link for a class that is only on demand', async () => {
+    await renderPage({
+      classFacts: null,
+      onDemandUrl: 'https://example.com/on-demand',
+      onDemandSummary: 'At your own pace.',
+    });
+
+    const onDemand = box('Start anytime');
+    expect(onDemand.getByText('At your own pace.')).toBeInTheDocument();
+    expect(onDemand.getByRole('link', { name: 'Register' })).toHaveAttribute(
       'href',
       'https://example.com/on-demand',
     );
+    expect(screen.queryByRole('link', { name: 'Start Class' })).toBeNull();
+  });
+
+  it('offers interest, or other classes, when nothing is scheduled', async () => {
+    await renderPage({ classFacts: null, isInterestEnabled: true });
+    expect(
+      box('Want to take this class?').getByRole('button', {
+        name: 'I am interested',
+      }),
+    ).toBeInTheDocument();
+
+    cleanup();
+    await renderPage({ classFacts: null });
+    expect(
+      box('Looking for something else?').getByRole('link', {
+        name: 'See other classes',
+      }),
+    ).toHaveAttribute('href', '/class-finder');
+  });
+});
+
+describe('phone sign-up bar', () => {
+  const bar = () => screen.queryByTestId('sign-up-bar');
+
+  it('shows the same session only once the box has scrolled up', async () => {
+    await renderPage({ sessions, savedCampus: 'Jupiter' });
+    expect(bar()).toHaveTextContent('Tue, Jan 5 · 6:30 PM');
+    moveBox({ isIntersecting: true, boundingClientRect: { top: 900 } });
+    expect(bar()).toHaveAttribute('inert');
+    moveBox({ isIntersecting: false, boundingClientRect: { top: -300 } });
+    expect(bar()).not.toHaveAttribute('inert');
+  });
+
+  it('is not there without a session at the campus', async () => {
+    await renderPage({ sessions, savedCampus: 'Okeechobee' });
+    expect(bar()).toBeNull();
   });
 });

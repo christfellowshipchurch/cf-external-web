@@ -16,6 +16,8 @@ import {
   CLASS_WORKSHOP_ATTRIBUTE_KEY,
 } from '../constants';
 import { getClassAlgoliaIndexes } from '../v2/class-algolia-indexes.server';
+import type { ClassCampus } from '../v2/class-campuses';
+import { fetchClassCampuses } from '../v2/class-campuses.server';
 import { type ClassFacts, getClassFacts } from '../v2/class-facts';
 import { readSavedCampus } from '../v2/saved-campus';
 import { filterScheduledClassSessions } from '../class-session.utils';
@@ -67,8 +69,12 @@ export type LoaderReturnType = {
   classFacts?: ClassFacts | null;
   /** Every session that isn't over, for the session list (CFDP-4701). */
   sessions: ClassSession[];
-  /** The campus the visitor picked in the finder, if any. */
+  /** The campus the visitor picked in the finder or on a class page, if any. */
   savedCampus?: string;
+  /** For the session box's picker. Empty when they couldn't be read. */
+  campuses: ClassCampus[];
+  /** Rock's one-line Summary, for the on demand box (CFDP-4700). */
+  onDemandSummary: string;
 };
 
 /**
@@ -129,6 +135,7 @@ export async function loader({ params, request }: LoaderFunctionArgs) {
   let discussionGuideUrl = '';
   let classTrailer = '';
   let onDemandUrl = '';
+  let onDemandSummary = '';
   let rockTitle = '';
   let rockSummary = '';
   let rockTopic = '';
@@ -153,6 +160,9 @@ export async function loader({ params, request }: LoaderFunctionArgs) {
       discussionGuideUrl = rockStringAttr(classData, 'discussionGuide');
       classTrailer = rockStringAttr(classData, 'classTrailer');
       onDemandUrl = rockStringAttr(classData, 'onDemandSignUpLink');
+      if (groupFinderV2 && onDemandUrl) {
+        onDemandSummary = rockStringAttr(classData, 'summary');
+      }
       rockTitle = classData.value?.trim() ?? '';
       rockSummary = classData.description?.trim() ?? '';
       rockTopic =
@@ -183,6 +193,9 @@ export async function loader({ params, request }: LoaderFunctionArgs) {
   // by client-side InstantSearch for interactions.
   const urlState = parseClassSingleUrlState(url.searchParams);
   const client = algoliasearch(appId, searchApiKey, {});
+  const campusesRead = groupFinderV2
+    ? fetchClassCampuses(client, algoliaIndexes.locations)
+    : [];
 
   try {
     const heroBuilt = buildClassSingleHeroSearchParams(
@@ -343,5 +356,7 @@ export async function loader({ params, request }: LoaderFunctionArgs) {
     savedCampus: groupFinderV2
       ? readSavedCampus(request.headers.get('Cookie'))
       : undefined,
+    campuses: await campusesRead,
+    onDemandSummary,
   };
 }

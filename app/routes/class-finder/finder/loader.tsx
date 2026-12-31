@@ -11,11 +11,8 @@ import type { AlgoliaIndexMap } from '~/lib/algolia-indexes';
 
 import type { ClassHitType } from '../types';
 import { getClassAlgoliaIndexes } from '../v2/class-algolia-indexes.server';
-import {
-  type ClassCampus,
-  type LocationRecord,
-  toClassCampuses,
-} from '../v2/class-campuses';
+import type { ClassCampus } from '../v2/class-campuses';
+import { fetchClassCampuses } from '../v2/class-campuses.server';
 import { parseClassFinderV2UrlState } from '../v2/class-finder-v2-url-state';
 import type { NextJourney } from '../v2/components/journey-card.component';
 import { readCampusToApply } from '../v2/saved-campus';
@@ -87,28 +84,6 @@ function buildRockCoverImagesByPath(
   }
 
   return coverImagesByPath;
-}
-
-/** Never throws: without it, the picker lists the campuses that have classes. */
-async function fetchClassCampuses(
-  client: ReturnType<typeof createAuditedServerAlgoliaClient>,
-  indexName: string,
-): Promise<ClassCampus[]> {
-  try {
-    const { hits } = await client.searchSingleIndex<LocationRecord>({
-      indexName,
-      searchParams: {
-        query: '',
-        hitsPerPage: 100,
-        attributesToRetrieve: ['campusName', 'order', '_geoloc'],
-        attributesToHighlight: [],
-      },
-    });
-    return toClassCampuses(hits);
-  } catch (error) {
-    console.error('[class-finder] campus fetch failed', error);
-    return [];
-  }
 }
 
 const JOURNEY_TIMEOUT_MS = 3000;

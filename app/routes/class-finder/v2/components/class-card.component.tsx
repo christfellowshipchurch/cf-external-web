@@ -51,7 +51,14 @@ export function ClassCard({
 
   return (
     <Link
-      to={`/class-finder/${encodeURIComponent(hit.pathName)}`}
+      to={{
+        pathname: `/class-finder/${encodeURIComponent(hit.pathName)}`,
+        // The class page starts on it, even if it came from a link and isn't saved.
+        search:
+          campuses?.length === 1
+            ? `?${new URLSearchParams({ campus: campuses[0] })}`
+            : '',
+      }}
       state={{ fromClassFinder: fromClassFinderUrl, location }}
       className='flex h-full flex-col overflow-hidden rounded-3xl border border-[#eef1f3] bg-white shadow-[0px_6px_16px_0px_rgba(0,53,77,0.1)] transition-transform duration-300 hover:-translate-y-0.5'
     >

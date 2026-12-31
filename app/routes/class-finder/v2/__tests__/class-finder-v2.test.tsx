@@ -240,6 +240,10 @@ describe('Classes and Workshops page (CFDP-4696)', () => {
       'Need help finding a group or class?',
     ]);
     expect(screen.getByText('Not at Okeechobee · Jupiter')).toBeInTheDocument();
+    // The class page starts on the campus, even if it isn't saved.
+    expect(
+      screen.getByRole('link', { name: /Celebrate Recovery/ }),
+    ).toHaveAttribute('href', expect.stringMatching(/\?campus=Okeechobee$/));
   });
 
   it.each([

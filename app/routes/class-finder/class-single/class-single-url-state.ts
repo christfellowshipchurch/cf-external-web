@@ -13,7 +13,11 @@ export type ClassSingleUrlState = AlgoliaUrlStateBase & {
 };
 
 /** Repeated `campus` query params ↔ InstantSearch `refinementList.campus`. */
-const REFINEMENT_LIST_ATTRIBUTES = ['campus', 'format', 'language'] as const;
+export const CLASS_SINGLE_FILTER_PARAMS = [
+  'campus',
+  'format',
+  'language',
+] as const;
 
 const {
   parse: parseClassSingleUrlState,
@@ -21,7 +25,7 @@ const {
   emptyState: classSingleEmptyState,
 } = createAlgoliaUrlStateConfig<ClassSingleUrlState>({
   queryParamKey: CLASS_SINGLE_PARAMS.QUERY,
-  refinementAttributes: REFINEMENT_LIST_ATTRIBUTES,
+  refinementAttributes: CLASS_SINGLE_FILTER_PARAMS,
   custom: {
     parse(params) {
       const state: Partial<ClassSingleUrlState> = {};

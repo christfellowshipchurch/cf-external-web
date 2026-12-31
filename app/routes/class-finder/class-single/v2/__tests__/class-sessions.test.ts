@@ -106,6 +106,25 @@ describe('which sessions are listed', () => {
     },
   );
 
+  it('knows the next meeting, or the range when the index does not say', () => {
+    const monthly = dated('2026-12-02T19:00:00', '2027-06-16T19:00:00', {
+      schedule: 'First Wednesday at 7:00 PM',
+      frequency: 'Monthly',
+    });
+    const underWay = dated('2026-12-01T18:30:00', '2027-02-23T18:30:00', {
+      frequency: 'Weekly',
+    });
+
+    // Tuesday's class at 6:30 PM is still to come at noon.
+    expect(getClassSessions([underWay], false, NOW)[0].next).toBe(
+      '2026-12-29T18:30',
+    );
+    expect(getClassSessions([monthly], false, NOW)[0]).toMatchObject({
+      next: null,
+      range: 'Dec 2 – Jun 16',
+    });
+  });
+
   it('leaves out sessions that are over and the on demand placeholder', () => {
     expect(
       getClassSessions(
