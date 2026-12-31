@@ -146,6 +146,14 @@ export function getClassSessions(
   });
 }
 
+/** "6:30 PM", or '' when we don't know the next date or its time. */
+export const getNextTime = ({ next }: ClassSession): string =>
+  next?.includes('T') ? formatSessionTime(next) : '';
+
+/** "Online", "Royal Palm Beach" */
+export const getSessionPlace = ({ isOnline, campus }: ClassSession): string =>
+  isOnline ? 'Online' : classCampusLabel(campus);
+
 /** The campuses to offer: those with an in-person session, by name. */
 export const getSessionCampuses = (sessions: ClassSession[]): string[] =>
   [

@@ -75,6 +75,8 @@ export type LoaderReturnType = {
   campuses: ClassCampus[];
   /** Rock's one-line Summary, for the on demand box (CFDP-4700). */
   onDemandSummary: string;
+  /** Server time the page loaded, for the sign-up form's bot check. */
+  formStartedAt: number;
 };
 
 /**
@@ -358,5 +360,6 @@ export async function loader({ params, request }: LoaderFunctionArgs) {
       : undefined,
     campuses: await campusesRead,
     onDemandSummary,
+    formStartedAt: Date.now(),
   };
 }

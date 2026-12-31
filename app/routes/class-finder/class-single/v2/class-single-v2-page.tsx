@@ -40,6 +40,7 @@ import { ClassGroups } from './components/class-groups.component';
 import { ClassSessionBox } from './components/class-session-box.component';
 import { ClassSessionList } from './components/class-session-list.component';
 import { ClassSignUpBar } from './components/class-sign-up-bar.component';
+import { ClassSignUpProvider } from './components/class-sign-up-sheet.component';
 
 const EYEBROW =
   'text-[13px] font-extrabold uppercase leading-[1.2] tracking-[0.8px]';
@@ -382,6 +383,16 @@ function ClassSingleV2Content() {
  * phone sign-up bar (CFDP-4700).
  */
 export function ClassSingleV2Page() {
-  const { classHit, classUrl } = useLoaderData<LoaderReturnType>();
-  return classHit ? <ClassSingleV2Content key={classUrl} /> : <ClassNotFound />;
+  const { classHit, classUrl, heroTitle, formStartedAt } =
+    useLoaderData<LoaderReturnType>();
+  if (!classHit) return <ClassNotFound />;
+  return (
+    <ClassSignUpProvider
+      key={classUrl}
+      classTitle={heroTitle}
+      formStartedAt={formStartedAt}
+    >
+      <ClassSingleV2Content />
+    </ClassSignUpProvider>
+  );
 }
