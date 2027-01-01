@@ -1,0 +1,35 @@
+name: Sync Groups Finder 2.0 preview
+
+# Keeps preview/groups-finder-v2 identical to main, so the Vercel preview domain pointed at that
+# branch always shows main with Groups Finder 2.0 on (the flag is on for previews when unset).
+# Force-pushes: anything committed to preview/groups-finder-v2 directly is overwritten.
+# See docs/architecture/group-finder-v2-flag.md.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write # to push the preview branch
+
+# One sync at a time; a newer push to main replaces a queued one.
+concurrency:
+  group: sync-groups-finder-v2-preview
+  cancel-in-progress: true
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 1
+
+      # Pushes main's tip as it is now, not the commit that started the run, so a slow run can't
+      # move the branch back to an older commit.
+      - name: Push main to preview/groups-finder-v2
+        run: |
+          git fetch --depth=1 origin main
+          git push --force origin FETCH_HEAD:refs/heads/preview/groups-finder-v2
